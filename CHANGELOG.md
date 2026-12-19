@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.2.0 (2026-12-20) — 휴대폰 ADB 여러 줄 전송 · 작은 파일 더 빠르게
+- **휴대폰 · 휴대용 게임기를 ADB 로 (USB 디버깅)**: 파일을 8줄로 나눠 줄마다 tar 흐름으로 동시에 보내고(PC 는 줄마다 다른 코어가 읽고 묶음, 기기도 줄마다 따로 풂) 동시에 가져옴. 안드로이드는 SD 카드에 파일을 하나 만들 때마다 미디어 처리를 기다리는데, 여러 줄이면 그 기다림이 겹침 — Retroid Pocket 5 (Android 13) SD 카드에 작은 파일 5,000개: `adb push` 약 33분 → **2분 3초**, 200개: MTP 16.3초 → **5.7초**. 가져오기 5,000개 5.5초. 수정 시간 보존, 같은 이름 처리(덮어쓰기 · 건너뛰기 · 새것만 · 바뀐 것만 · 이름 바꾸기 · 묻기), 일시정지 · 취소
+- MTP 로 고른 휴대폰 위치(mtp:기기\External\…)도 USB 디버깅이 켜져 있으면 저절로 ADB 로. '어디로?' · 새 작업에 **📱 기기 · 내장 저장공간 / SD 카드 (ADB)** 단추와 기기 안 폴더 고르기, 설정 › 휴대폰 (ADB) 에서 끄기 · 줄 수. CLI `adb:/storage/XXXX-XXXX/폴더`, `--streams`, `--mtp`, `mapnow devices` 에 ADB 저장소
+- **작은 파일 많은 작업 더 빠르게**: 같은 폴더의 파일을 32개씩 묶어 작업자에게 줌 (작업자들이 한 폴더에 동시에 만들며 서로 기다리던 것을 줄임) — 작은 파일 10만 개 17.9초 → 16.0초
+
+---
+
+- **Phones and handhelds over ADB (USB debugging)**: files are split into 8 streams, each a tar stream sent at the same time (each PC core reads and packs its own stream, and the device unpacks each separately), and brought back the same way. Android waits for media processing every time a file is created on the SD card; several streams overlap that wait — 5,000 small files to a Retroid Pocket 5 (Android 13) SD card: `adb push` about 33 min → **2 min 3 s**; 200 files: MTP 16.3 s → **5.7 s**; bringing 5,000 back takes 5.5 s. Keeps modified times, handles name conflicts, pause and cancel
+- Phone locations picked through MTP (mtp:device\External\…) switch to ADB automatically when USB debugging is on. **📱 device · internal storage / SD card (ADB)** buttons and an on-device folder browser in "Where?" and New job; Settings › Phones (ADB) to turn it off or set the number of streams. CLI `adb:/storage/XXXX-XXXX/folder`, `--streams`, `--mtp`, ADB storages in `mapnow devices`
+- **Faster with many small files**: files from the same folder are handed to a worker 32 at a time (workers no longer wait on each other creating files in one folder) — 100,000 small files 17.9 s → 16.0 s
+
 ## 1.1.0 (2026-12-19) — USB · SD 카드 · 휴대폰
 - **휴대폰 · 카메라 (MTP) 로 보내기 · 가져오기**: 드라이브 문자가 없는 기기도 대상 · 원본으로. '어디로?' · 새 작업의 **📱 휴대폰 · 기기…** 로 휴대폰 폴더를 고르고, **휴대폰 · 기기에서…** 로 사진 · 동영상 · DCIM 폴더를 가져옴. Windows 셸 복사 엔진(IFileOperation)으로 일시정지 · 취소 · 같은 이름 처리 · 없는 폴더 만들기까지. 휴대폰에서 복사(Ctrl+C) 한 항목도 'MapNow 로 붙여넣기' 로. CLI 는 `mtp:기기\저장소\폴더` (예: `mapnow copy D:\음악 "mtp:Galaxy S24\내부 저장공간\Music"`), `mapnow devices` 로 목록
 - **USB · SD 카드**: '어디로?' · 새 작업에 꽂혀 있는 USB · SD 카드 바로 가기 단추(이름 · 남은 공간 · 파일 시스템), **다 끝나면 안전하게 꺼내기** (`--eject`), FAT32 에 4 GB 넘는 파일을 넣으려 하면 바로 알려 줌 (exFAT · NTFS 로 포맷 안내)

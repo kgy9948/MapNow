@@ -163,6 +163,7 @@ namespace MapNow
                 ("  -x <패턴>  --retries <횟수>  --acl  --no-times  --no-attrs  --no-streams", "빼기(* ?) · 다시 시도 · 권한(ACL) 복사 · 시간 · 속성 · 추가 데이터 흐름(ADS) 보존 끄기"),
                 ("  --limit <MB/s>  --quiet", "속도 제한 · 뒤에서 조용히 (다른 프로그램이 버벅이지 않게 우선순위 낮춤)"),
                 ("  --eject", "다 끝나면 대상 USB · SD 카드를 안전하게 꺼내기"),
+                ("  --streams <줄 수>  --mtp", "휴대폰 ADB 동시 줄 수 (기본 8) · ADB 대신 MTP 로"),
                 ("devices", "USB · SD 카드와 휴대폰 · 기기(MTP) 목록 — 휴대폰은 mtp:기기\\저장소\\폴더 로 씀"),
                 ("disk <경로>...", "디스크 종류 · 물리 디스크 번호 · 자동으로 고를 설정 보기"),
                 ("shell on|off|status", "탐색기 오른쪽 클릭 · 보내기 · 오른쪽 끌기 메뉴"),
@@ -199,6 +200,13 @@ namespace MapNow
             Cli.Out(I18n.T("휴대폰 · 기기 (MTP)") + ":");
             if (dev.Count == 0) Cli.Out("  " + I18n.T("(없음 — 휴대폰을 USB 로 연결하고 '파일 전송' 을 고르세요)"));
             foreach (var d in dev) Cli.Out("  " + d);
+            Cli.Out(I18n.T("ADB (USB 디버깅)") + ":" + (Adb.Exe == null ? "  " + I18n.T("adb 없음") : ""));
+            if (Adb.Exe != null)
+            {
+                var ads = Adb.Devices();
+                if (ads.Count == 0) Cli.Out("  " + I18n.T("(없음)"));
+                foreach (var d in ads) foreach (var (n, p) in Adb.Storages(d.Serial)) Cli.Out("  " + d.Model + " · " + n + "   adb:" + d.Serial + ":" + p);
+            }
             return 0;
         }
 
@@ -240,6 +248,8 @@ namespace MapNow
             string lim = Cli.Opt(a, "--limit"); if (lim != null) s.LimitMBps = Math.Max(1, int.Parse(lim));
             s.Quiet = Cli.Flag(a, "--quiet");
             s.Eject = Cli.Flag(a, "--eject");
+            string ns = Cli.Opt(a, "--streams"); if (ns != null) Adb.StreamsOverride = Math.Max(1, Math.Min(32, int.Parse(ns)));
+            if (Cli.Flag(a, "--mtp")) Adb.ForceMtp = true;
             for (string x; (x = Cli.Opt(a, "-x")) != null;) s.Exclude.Add(x);
             s.Conflict = Cli.Flag(a, "--overwrite") ? Conflict.Overwrite : Cli.Flag(a, "--skip") ? Conflict.Skip : Cli.Flag(a, "--newer") ? Conflict.Newer : Cli.Flag(a, "--rename") ? Conflict.Rename : Cli.Flag(a, "--changed") ? Conflict.Changed : Cli.Yes ? Conflict.Overwrite : Conflict.Ask;
             if (s.Mirror && s.Conflict == Conflict.Ask) s.Conflict = Conflict.Changed;

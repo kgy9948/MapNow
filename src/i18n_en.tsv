@@ -326,3 +326,35 @@ USB · SD 카드	USB drives · SD cards
 USB · SD 카드의 폴더 고르기	Choose a folder on the USB drive / SD card
 휴대폰 · 기기…	Phone / device…
 휴대폰 · 기기의 폴더 고르기 (내 PC › 휴대폰 › 내부 저장공간 …)	Choose a folder on the phone / device (This PC › phone › Internal storage …)
+내장 저장공간	Internal storage
+SD 카드	SD card
+ADB 로 연결된 기기가 없습니다 (USB 디버깅을 켜고 이 PC 를 허용했는지 확인하세요).	No device is connected over ADB (turn on USB debugging and allow this PC).
+ADB 기기가 여러 대입니다 — adb:<기기 번호>:/경로 로 정해 주세요.	Several ADB devices are connected — use adb:<serial>:/path.
+기기 → 기기 복사는 아직 지원하지 않습니다. PC 로 가져온 뒤 보내세요.	Device-to-device copy isn't supported yet. Bring the files to the PC first, then send them.
+ADB · {0}줄 동시 · tar (USB 디버깅)	ADB · {0} streams at once · tar (USB debugging)
+기기에서 마무리하는 중 (SD 카드에 쓰는 중)…	Finishing on the device (writing to the SD card)…
+기기와 연결이 끊겼습니다 (USB 케이블 · USB 디버깅 확인)	Lost the connection to the device (check the USB cable and USB debugging)
+기기에서 풀기 실패	Unpacking on the device failed
+기기로 보내기 실패	Sending to the device failed
+여러 기기에서 한꺼번에 가져올 수는 없습니다.	Can't bring files from several devices at once.
+기기에서 가져올 때는 같은 폴더 안의 항목만 한 번에 고를 수 있습니다.	When bringing files from a device, pick items from one folder at a time.
+기기에서 읽기 실패	Reading from the device failed
+휴대폰 (ADB)	Phones (ADB)
+USB 디버깅을 켠 안드로이드 기기는 MTP 대신 ADB 로 — 작은 파일이 많을수록 훨씬 빠릅니다	Android devices with USB debugging use ADB instead of MTP — much faster the more small files there are
+휴대폰 · 휴대용 게임기는 가능하면 ADB 로 (USB 디버깅을 켜고 이 PC 를 허용한 경우)	Use ADB for phones and handhelds when possible (USB debugging on and this PC allowed)
+{0}줄	{0} streams
+동시에 보내는 줄	Streams at once
+adb 를 찾지 못했습니다 — Android SDK Platform-Tools 를 설치하면 씁니다 (없으면 MTP 로).	adb not found — install Android SDK Platform-Tools to use it (MTP is used otherwise).
+연결된 기기 없음 (USB 디버깅을 켜고 '이 컴퓨터 허용')	No device connected (turn on USB debugging and "Allow this computer")
+안드로이드는 SD 카드에 파일을 하나 만들 때마다 미디어 처리를 기다려 한 줄로는 매우 느립니다. 여러 줄로 동시에 보내 그 기다림을 겹칩니다 (SD 카드에 작은 파일 5,000개: adb push 약 33분 → MapNow 8줄 2분).	Android waits for media processing every time a file is created on the SD card, so a single stream is very slow. Sending several streams at once overlaps that waiting (5,000 small files to an SD card: adb push about 33 min → MapNow 8 streams 2 min).
+  --streams <줄 수>  --mtp	  --streams <n>  --mtp
+휴대폰 ADB 동시 줄 수 (기본 8) · ADB 대신 MTP 로	Phone ADB streams at once (default 8) · use MTP instead of ADB
+ADB (USB 디버깅)	ADB (USB debugging)
+adb 없음	no adb
+고른 것 가져오기	Bring selected
+이 폴더 통째로	This whole folder
+새 폴더…	New folder…
+두 번 눌러 폴더로 들어가기 · Ctrl / Shift 로 여러 개	Double-click to open a folder · Ctrl / Shift for several
+두 번 눌러 폴더로 들어가기	Double-click to open a folder
+가져올 항목을 고르세요.	Choose the items to bring.
+새 폴더 이름	New folder name

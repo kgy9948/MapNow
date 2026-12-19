@@ -21,7 +21,7 @@
 ## 기능
 - **엔진**: 작은 파일은 여러 작업자가 동시에 Windows CopyFile 로 (Defender 가 '복사본' 으로 알아봐 다시 검사하지 않아 직접 읽고 쓰는 것보다 2~3배 빠름), 큰 파일(8 MB 이상)은 무버퍼(FILE_FLAG_NO_BUFFERING) 읽기 스레드 ↔ 쓰기 스레드 파이프라인 (미리 공간 잡기, 임시 이름 → 바꾸기), 같은 볼륨 이동은 이름만 바꾸기
 - **디스크 자동 감지**: SSD · HDD(탐색 지연) · 네트워크 · 이동식, 물리 디스크 번호까지 — `mapnow disk` 로 확인
-- **USB · SD 카드 · 휴대폰**: 꽂힌 USB · SD 카드 바로 가기 · 다 끝나면 안전하게 꺼내기 · FAT32 4 GB 안내, 휴대폰 · 카메라(MTP) 로 보내기 · 가져오기 (`mtp:기기\저장소\폴더`, Windows 셸 복사 엔진)
+- **USB · SD 카드 · 휴대폰**: 꽂힌 USB · SD 카드 바로 가기 · 다 끝나면 안전하게 꺼내기 · FAT32 4 GB 안내, 휴대폰 · 카메라(MTP) 로 보내기 · 가져오기 (`mtp:기기\저장소\폴더`, Windows 셸 복사 엔진). USB 디버깅을 켠 안드로이드는 **ADB 8줄 동시 전송** — SD 카드에 작은 파일 5,000개 `adb push` 약 33분 → 2분
 - **대기열 · 진행**: 속도 그래프 · 남은 시간 · 일시정지 · 계속 · 취소 · 보류 · 끝나면 알림 · 소리 · 절전 · PC 끄기
 - **미러**: 대상을 원본과 똑같이 (바뀐 것만 + 원본에 없는 것은 휴지통으로)
 - **탐색기**: 오른쪽 클릭 › MapNow › 복사할 곳 · 이동할 곳 · 이 폴더에 붙여넣기 · 폴더 빈 곳 'MapNow 로 붙여넣기' · 보내기 · 오른쪽 끌기 메뉴 · Windows 11 첫 메뉴 · **끌어서 놓기 대체** (선택, 기본 꺼짐)
@@ -60,6 +60,7 @@ mapnow copy D:\영상 E:\ --limit 80 --quiet
 mapnow copy src dst --json
 mapnow disk D:\ E:\
 mapnow devices
+mapnow copy D:\게임 adb:/storage/6FA6-92B2/ROMs --streams 8
 mapnow copy D:\음악 "mtp:Galaxy S24\내부 저장공간\Music" 
 mapnow copy D:\영상 E:\ --eject
 mapnow shell on | off | status

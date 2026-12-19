@@ -376,6 +376,17 @@ namespace MapNow
                 var m = new ContextMenuStrip { Renderer = new TMenuRenderer() };
                 m.Items.Add(I18n.T("파일 고르기 (사진 · 동영상 …)"), null, (o, a) => { try { var l = Device.PickFiles(this, "휴대폰 · 기기의 파일"); if (l != null && l.Count > 0) AddSources(l.ToArray()); } catch (Exception ex) { Dialogs.Error(this, ex.Message); } });
                 m.Items.Add(I18n.T("폴더 고르기 (DCIM …)"), null, (o, a) => { try { var p = Device.PickFolder(this, "휴대폰 · 기기의 폴더", true); if (p != null) AddSources(new[] { p }); } catch (Exception ex) { Dialogs.Error(this, ex.Message); } });
+                try
+                {
+                    foreach (var dev in Adb.Pref && Adb.Exe != null ? Adb.Devices() : new List<Adb.Dev>())
+                        foreach (var (sname, spath) in Adb.Storages(dev.Serial))
+                        {
+                            string ser = dev.Serial, sp = spath, model = dev.Model;
+                            m.Items.Add(new ToolStripSeparator());
+                            m.Items.Add("⚡ " + model + " · " + sname + " (ADB)…", null, (o, a) => { var l = AdbBrowser.Pick(this, ser, model, sp, true); if (l != null) AddSources(l.ToArray()); });
+                        }
+                }
+                catch (Exception ex) { Kit.Log("ADB 목록 실패: " + ex.Message); }
                 I18n.HookStrip(m);
                 m.Show(bP, new Point(0, bP.Height));
             };
@@ -475,6 +486,19 @@ namespace MapNow
             }
             Full(c, Sub(Shell.DllAvailable ? "Windows 11 에서는 오른쪽 클릭 → '더 많은 옵션 표시' 안에 나타납니다. 끌어서 놓기 대체는 기본으로 꺼져 있습니다." : "끌기 메뉴 · 끌어서 놓기 대체는 64비트 Windows 의 설치 판에서 쓸 수 있습니다 (MapNowShell.dll)."));
             f.Controls.Add(c);
+
+            var ac2 = new TCard("휴대폰 (ADB)", "USB 디버깅을 켠 안드로이드 기기는 MTP 대신 ADB 로 — 작은 파일이 많을수록 훨씬 빠릅니다");
+            var au = new TCheck("휴대폰 · 휴대용 게임기는 가능하면 ADB 로 (USB 디버깅을 켜고 이 PC 를 허용한 경우)") { Checked = Adb.Pref };
+            au.CheckedChanged += (s, e) => Adb.Pref = au.Checked;
+            var stOpts = new[] { 1, 2, 4, 6, 8, 12, 16 };
+            var sc = new TCombo(T.Dpi(200), stOpts.Select(n => (object)I18n.F("{0}줄", n)).ToArray()) { SelectedIndex = Math.Max(0, Array.IndexOf(stOpts, Adb.Streams)) };
+            sc.SelectedIndexChanged += (s, e) => Adb.Streams = stOpts[sc.SelectedIndex];
+            Full(ac2, au); Row(ac2, "동시에 보내는 줄", sc);
+            string adbInfo;
+            try { var ds = Adb.Exe != null ? Adb.Devices() : null; adbInfo = Adb.Exe == null ? I18n.T("adb 를 찾지 못했습니다 — Android SDK Platform-Tools 를 설치하면 씁니다 (없으면 MTP 로).") : I18n.F("adb: {0}", Adb.Exe) + "\n" + (ds.Count == 0 ? I18n.T("연결된 기기 없음 (USB 디버깅을 켜고 '이 컴퓨터 허용')") : string.Join("   ", ds.Select(d => "📱 " + d.ToString()))); }
+            catch { adbInfo = ""; }
+            Full(ac2, Sub(adbInfo + "\n" + I18n.T("안드로이드는 SD 카드에 파일을 하나 만들 때마다 미디어 처리를 기다려 한 줄로는 매우 느립니다. 여러 줄로 동시에 보내 그 기다림을 겹칩니다 (SD 카드에 작은 파일 5,000개: adb push 약 33분 → MapNow 8줄 2분).")));
+            f.Controls.Add(ac2);
 
             var dc = new TCard("기본값", "탐색기 메뉴 · 끌어서 놓기 · 새 작업에서 씁니다");
             var cf = new TCombo(T.Dpi(420), Prefs.ConflictNames.Select(x => (object)I18n.T(x)).ToArray()) { SelectedIndex = (int)Prefs.Conflict };

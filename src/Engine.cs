@@ -226,7 +226,9 @@ namespace MapNow
         sealed class Ctx
         {
             public Job Job; public JobSpec S; public Tuning T;
-            public BlockingCollection<FileItem> Q;
+            public BlockingCollection<List<FileItem>> Q;
+            /// <summary>한 작업자에게 한 번에 주는 같은 폴더 파일 수 (폴더 잠금 다툼 줄이기)</summary>
+            public int Batch = 32;
             public SemaphoreSlim Big;
             public readonly object DiskLock = new object();
             public readonly List<(string src, string dst, Native.WIN32_FIND_DATA d)> Dirs = new List<(string, string, Native.WIN32_FIND_DATA)>();
@@ -243,7 +245,7 @@ namespace MapNow
             var s = job.Spec;
             if (s.Sources.Count == 0) throw new InvalidOperationException(I18n.T("옮길 항목이 없습니다."));
             // 휴대폰 · 카메라처럼 드라이브 문자가 없는 기기 → Windows 셸 복사 엔진
-            if (Device.Is(s.Dest) || s.Sources.Any(Device.Is)) { Device.Run(job); return; }
+            if (Device.Is(s.Dest) || s.Sources.Any(Device.Is)) { if (!Adb.TryRun(job)) Device.Run(job); return; }   // USB 디버깅이면 ADB 여러 줄, 아니면 MTP
             string dest = Path.GetFullPath(s.Dest.TrimEnd('\\') + (s.Dest.EndsWith(":") || s.Dest.EndsWith(":\\") ? "\\" : ""));
             s.Dest = dest;
             if (!Native.IsDir(dest))
@@ -296,14 +298,16 @@ namespace MapNow
             var t = ctx.T = Tune(s);
             ctx.Fat32 = (t.Dst?.FS ?? "").StartsWith("FAT", StringComparison.OrdinalIgnoreCase);
             job.Plan = walk.All(w => w.rename) ? I18n.T("같은 디스크 — 이름만 바꿈") : t.ToString();
-            ctx.Q = new BlockingCollection<FileItem>(new ConcurrentQueue<FileItem>(), 200_000);
+            ctx.Q = new BlockingCollection<List<FileItem>>(new ConcurrentQueue<List<FileItem>>(), 20_000);
+            if (int.TryParse(Environment.GetEnvironmentVariable("MAPNOW_BATCH"), out int bt) && bt > 0) ctx.Batch = bt;
             ctx.Big = new SemaphoreSlim(t.BigSlots);
 
             // ── 훑기 (복사와 동시에) ──
             Exception scanErr = null;
+            var swScan = Stopwatch.StartNew();
             var scanner = new Thread(() =>
             {
-                try { foreach (var (p, rn) in walk) Scan(ctx, p, dest, rn); }
+                try { foreach (var (p, rn) in walk) Scan(ctx, p, dest, rn); Kit.Log($"훑기 {swScan.Elapsed.TotalSeconds:0.00}초 · 파일 {job.TotalFiles} · 폴더 {ctx.Dirs.Count}"); }
                 catch (OperationCanceledException) { }
                 catch (Exception ex) { scanErr = ex; }
                 finally { job.ScanDone = true; ctx.Q.CompleteAdding(); }
@@ -334,7 +338,7 @@ namespace MapNow
                     IntPtr buf = Native.Alloc(SmallBuf);
                     try
                     {
-                        foreach (var it in ctx.Q.GetConsumingEnumerable(job.Cts.Token)) Process(ctx, it, buf);
+                        foreach (var batch in ctx.Q.GetConsumingEnumerable(job.Cts.Token)) foreach (var it in batch) Process(ctx, it, buf);
                     }
                     catch (OperationCanceledException) { }
                     catch (Exception ex) { fatal = ex; job.Cancel(); }
@@ -347,6 +351,7 @@ namespace MapNow
             if (fatal != null) throw fatal;
             if (scanErr != null) throw scanErr;
             job.Wait();
+            Kit.Log($"복사 끝 {swScan.Elapsed.TotalSeconds:0.00}초");
 
             // ── 폴더 시간 · 속성 (깊은 것부터) ──
             job.Current = I18n.T("폴더 정리 중");
@@ -355,6 +360,7 @@ namespace MapNow
                 var (sd, dd, d) = ctx.Dirs[i];
                 try { FixDir(ctx, sd, dd, d); } catch (Exception ex) { Kit.Log("폴더 속성 실패 " + dd + ": " + ex.Message); }
             }
+            Kit.Log($"폴더 정리 끝 {swScan.Elapsed.TotalSeconds:0.00}초");
             // ── 미러: 원본에 없는 것 지우기 ──
             if (s.Mirror && s.Op == OpKind.Copy && !job.Canceled) Purge(ctx);
             // ── 이동: 빈 원본 폴더 지우기 ──
@@ -399,6 +405,7 @@ namespace MapNow
                 try { items = Native.List(sd).ToList(); }
                 catch (Exception ex) { lock (job.Failed) job.Failed.Add(new FileItem { Src = sd, Dst = dd, Error = ex.Message }); continue; }
                 var subs = new List<(string, string, bool)>();
+                var pend = new List<FileItem>();
                 foreach (var d in items)
                 {
                     keep?.Add(d.Name);   // 뺀 항목도 미러 정리에서 지우지 않음
@@ -409,8 +416,9 @@ namespace MapNow
                         if ((d.Attr & Native.A_REPARSE) != 0) { lock (job.Notes) job.Notes.Add(I18n.F("연결 폴더(정션 · 심볼릭 링크)는 따라가지 않고 건너뜀: {0}", s2)); continue; }
                         if (EnsureDir(c, s2, d2, d, out bool f2)) subs.Add((s2, d2, f2));
                     }
-                    else Add(c, d, s2, d2, rename, fresh);
+                    else Add(c, d, s2, d2, rename, fresh, pend);
                 }
+                Flush(c, pend);
                 // 이름 순서대로 꺼내도록 거꾸로 넣음
                 for (int i = subs.Count - 1; i >= 0; i--) stack.Push(subs[i]);
             }
@@ -454,12 +462,22 @@ namespace MapNow
             return true;
         }
 
-        static void Add(Ctx c, Native.WIN32_FIND_DATA d, string src, string dst, bool rename, bool fresh = false)
+        // 같은 폴더의 파일은 묶어서 한 작업자에게: 여러 작업자가 한 폴더에 동시에 만들면 NTFS 폴더 잠금을 서로 기다려 느려짐
+        // (작업자 수를 늘릴수록 오히려 느려지던 원인). 큰 파일은 따로 — 파이프라인이 알아서 빠름.
+        static void Add(Ctx c, Native.WIN32_FIND_DATA d, string src, string dst, bool rename, bool fresh = false, List<FileItem> pend = null)
         {
             var it = new FileItem { Src = src, Dst = dst, Size = ((long)d.SizeHigh << 32) | d.SizeLow, Attr = d.Attr, Created = d.Created, Accessed = d.Accessed, Written = d.Written, Rename = rename, Fresh = fresh && !rename };
             Interlocked.Increment(ref c.Job.TotalFiles);
             Interlocked.Add(ref c.Job.TotalBytes, it.Size);
-            c.Q.Add(it, c.Job.Cts.Token);
+            if (pend == null || it.Size >= BigFile) { c.Q.Add(new List<FileItem> { it }, c.Job.Cts.Token); return; }
+            pend.Add(it);
+            if (pend.Count >= c.Batch) Flush(c, pend);
+        }
+        static void Flush(Ctx c, List<FileItem> pend)
+        {
+            if (pend.Count == 0) return;
+            c.Q.Add(new List<FileItem>(pend), c.Job.Cts.Token);
+            pend.Clear();
         }
 
         // ═══════════ 파일 하나 ═══════════

@@ -188,6 +188,57 @@ namespace MapNow
         }
     }
 
+    /// <summary>ADB 기기 안 폴더 · 파일 고르기 (folder=false: 대상 폴더 하나, items=true: 원본 여러 개)</summary>
+    static class AdbBrowser
+    {
+        public static List<string> Pick(IWin32Window owner, string serial, string model, string start, bool items)
+        {
+            string cur = start; List<string> result = null;
+            while (true)
+            {
+                List<(string name, bool dir)> list;
+                try { list = Adb.Items(serial, cur); } catch (Exception ex) { Dialogs.Error(owner, ex.Message); return null; }
+                if (!items) list = list.Where(x => x.dir).ToList();
+                TList l = null; string go = null;
+                var btns = items ? new[] { "고른 것 가져오기", "이 폴더 통째로", "취소" } : new[] { "이 폴더로", "새 폴더…", "취소" };
+                int r = Dialogs.Custom(owner, model + " (ADB)", "adb:" + cur, btns, b =>
+                {
+                    l = new TList { Width = T.Dpi(620), Height = T.Dpi(340), Sortable = false };
+                    l.Col("이름", T.Dpi(600));
+                    var rows = new List<TRow>();
+                    if (cur.Count(c => c == '/') > 2) rows.Add(new TRow("..", "📁 .."));
+                    rows.AddRange(list.Select(x => new TRow(x.name + (x.dir ? "/" : ""), (x.dir ? "📁 " : "📄 ") + x.name)));
+                    l.SetRows(rows);
+                    l.RowActivated += row => { var t = (string)row.Tag; if (t == ".." || t.EndsWith("/")) { go = t; b.Close(); } };
+                    b.Body.Controls.Add(l);
+                    b.Body.Controls.Add(L.Text(I18n.T(items ? "두 번 눌러 폴더로 들어가기 · Ctrl / Shift 로 여러 개" : "두 번 눌러 폴더로 들어가기"), true));
+                }, 680);
+                if (go != null)
+                {
+                    cur = go == ".." ? cur.Substring(0, cur.TrimEnd('/').LastIndexOf('/')) : cur.TrimEnd('/') + "/" + go.TrimEnd('/');
+                    if (cur.Length == 0) cur = "/";
+                    continue;
+                }
+                string Spec(string pth) => "adb:" + serial + ":" + pth;
+                if (r == 0)
+                {
+                    if (!items) return new List<string> { Spec(cur) };
+                    var sel = l.SelectedRows.Select(x => (string)x.Tag).Where(t => t != "..").ToList();
+                    if (sel.Count == 0) { Dialogs.Info(owner, I18n.T("가져올 항목을 고르세요.")); continue; }
+                    return sel.Select(t => Spec(cur.TrimEnd('/') + "/" + t.TrimEnd('/'))).ToList();
+                }
+                if (r == 1)
+                {
+                    if (items) return new List<string> { Spec(cur) };
+                    var name = Dialogs.Input(owner, I18n.T("새 폴더 이름"), "", model);
+                    if (!string.IsNullOrWhiteSpace(name)) { Adb.Sh(serial, "mkdir -p '" + (cur.TrimEnd('/') + "/" + name.Trim()).Replace("'", "'\\''") + "'", out _); cur = cur.TrimEnd('/') + "/" + name.Trim(); }
+                    continue;
+                }
+                return result;
+            }
+        }
+    }
+
     static class Dlg
     {
         /// <summary>같은 이름이 있을 때 묻기 (원본 · 대상 크기 · 날짜를 보여 줌)</summary>
@@ -302,6 +353,18 @@ namespace MapNow
                 rb.Click += (s, e) => { var p = FolderPicker.Pick(owner, "USB · SD 카드의 폴더 고르기", root); set(p ?? root); };
                 row.Controls.Add(rb);
             }
+            try
+            {
+                foreach (var dev in Adb.Pref && Adb.Exe != null ? Adb.Devices() : new List<Adb.Dev>())
+                    foreach (var (sname, spath) in Adb.Storages(dev.Serial))
+                    {
+                        string ser = dev.Serial, sp = spath, label = "📱 " + dev.Model + " · " + sname + " (ADB)";
+                        var ab = new TButton(label, BtnKind.Ghost, "") { Margin = new Padding(0, 0, T.Dpi(4), T.Dpi(4)) };
+                        ab.Click += (s, e) => { var r = AdbBrowser.Pick(owner, ser, dev.Model, sp, false); if (r != null && r.Count == 1) set(r[0]); };
+                        row.Controls.Add(ab);
+                    }
+            }
+            catch (Exception ex) { Kit.Log("ADB 목록 실패: " + ex.Message); }
             var ph = new TButton("📱 " + I18n.T("휴대폰 · 기기…"), BtnKind.Ghost, "") { Margin = new Padding(0, 0, T.Dpi(4), T.Dpi(4)) };
             ph.Click += (s, e) =>
             {

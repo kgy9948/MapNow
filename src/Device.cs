@@ -104,7 +104,7 @@ namespace MapNow
         static uint Attrs(IShellItem it, uint mask) { it.GetAttributes(mask, out uint a); return a; }
 
         /// <summary>드라이브 문자 · UNC 가 아닌 위치 (mtp: 또는 셸 구문 이름)</summary>
-        public static bool Is(string p) => p != null && (p.StartsWith("mtp:", StringComparison.OrdinalIgnoreCase) || p.StartsWith("::") || p.StartsWith("shell:", StringComparison.OrdinalIgnoreCase));
+        public static bool Is(string p) => p != null && (p.StartsWith("mtp:", StringComparison.OrdinalIgnoreCase) || p.StartsWith("adb:", StringComparison.OrdinalIgnoreCase) || p.StartsWith("::") || p.StartsWith("shell:", StringComparison.OrdinalIgnoreCase));
 
         static List<IShellItem> Children(IShellItem folder)
         {
