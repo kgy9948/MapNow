@@ -25,6 +25,7 @@ namespace MapNow
             {
                 try
                 {
+                    if (Device.Is(p)) { keys.Add("dev:" + Device.Leaf(p.Split('\\')[0]).ToLowerInvariant()); continue; }
                     var v = Native.Volume(p);
                     if (v.Kind == Native.Kind.Network) keys.Add("net:" + v.Root.ToLowerInvariant());
                     else if (v.Disks.Length > 0) foreach (var d in v.Disks) keys.Add("disk:" + d);

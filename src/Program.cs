@@ -112,10 +112,10 @@ namespace MapNow
                 {
                     var d = Clipboard.GetDataObject();
                     if (d != null && d.GetDataPresent(DataFormats.FileDrop))
-                    {
                         files = ((string[])d.GetData(DataFormats.FileDrop)).ToList();
-                        if (d.GetData("Preferred DropEffect") is MemoryStream ms && ms.Length >= 4) { var b = new byte[4]; ms.Read(b, 0, 4); move = (BitConverter.ToInt32(b, 0) & 2) != 0; }
-                    }
+                    else if (d != null && d.GetData("Shell IDList Array") is MemoryStream ids)
+                        files = Device.FromIdList(ids.ToArray());   // 휴대폰 안에서 복사한 항목 (드라이브 문자 없음)
+                    if (files.Count > 0 && d.GetData("Preferred DropEffect") is MemoryStream ms && ms.Length >= 4) { var b = new byte[4]; ms.Read(b, 0, 4); move = (BitConverter.ToInt32(b, 0) & 2) != 0; }
                     break;
                 }
                 catch (System.Runtime.InteropServices.ExternalException) { Thread.Sleep(100); }
@@ -136,6 +136,7 @@ namespace MapNow
                     case "copy": case "cp": case "c": return CopyCmd(a, OpKind.Copy);
                     case "move": case "mv": case "m": return CopyCmd(a, OpKind.Move);
                     case "disk": case "disks": return DiskCmd(a);
+                    case "devices": case "device": return DevicesCmd();
                     case "shell": return ShellCmd(a);
                     case "version": Cli.Out("MapNow " + Kit.Version); return 0;
                     case "help": case "-h": case "--help": case "/?": Help(); return 0;
@@ -161,12 +162,15 @@ namespace MapNow
                 ("  -t <작업자 수>  --buf <MB>  --buffered | --unbuffered", "성능 (기본: 디스크 종류(SSD · HDD · 네트워크)를 보고 자동)"),
                 ("  -x <패턴>  --retries <횟수>  --acl  --no-times  --no-attrs  --no-streams", "빼기(* ?) · 다시 시도 · 권한(ACL) 복사 · 시간 · 속성 · 추가 데이터 흐름(ADS) 보존 끄기"),
                 ("  --limit <MB/s>  --quiet", "속도 제한 · 뒤에서 조용히 (다른 프로그램이 버벅이지 않게 우선순위 낮춤)"),
+                ("  --eject", "다 끝나면 대상 USB · SD 카드를 안전하게 꺼내기"),
+                ("devices", "USB · SD 카드와 휴대폰 · 기기(MTP) 목록 — 휴대폰은 mtp:기기\\저장소\\폴더 로 씀"),
                 ("disk <경로>...", "디스크 종류 · 물리 디스크 번호 · 자동으로 고를 설정 보기"),
                 ("shell on|off|status", "탐색기 오른쪽 클릭 · 보내기 · 오른쪽 끌기 메뉴"),
                 ("version", "버전") })
             { Cli.Out("  " + I18n.T(u)); Cli.Out("      " + I18n.T(d)); }
             Cli.Out("");
             Cli.Out(I18n.T("예: mapnow copy D:\\사진 E:\\백업 --verify   ·   mapnow move *.iso E:\\이미지 --skip"));
+            Cli.Out(I18n.T("    mapnow copy D:\\음악 \"mtp:Galaxy S24\\내부 저장공간\\Music\"   ·   mapnow copy \"mtp:Galaxy S24\\내부 저장공간\\DCIM\" D:\\사진"));
         }
 
         static int DiskCmd(List<string> a)
@@ -182,6 +186,19 @@ namespace MapNow
             if (Cli.Json) { Cli.JsonOut(rows.Select(r => (object)MiniJson.O("path", r[0], "kind", r[1], "disks", r[2], "fs", r[3], "free", r[4])).ToList()); return 0; }
             Cli.Table(new[] { I18n.T("경로"), I18n.T("종류"), I18n.T("디스크"), I18n.T("파일 시스템"), I18n.T("남은 공간") }, rows);
             if (a.Count == 2 && argsGiven) Cli.Out(I18n.T("자동 설정") + ": " + Engine.Tune(new JobSpec { Sources = { Path.GetFullPath(a[0]) }, Dest = Path.GetFullPath(a[1]) }));
+            return 0;
+        }
+
+        static int DevicesCmd()
+        {
+            var rem = Device.Removable(); var dev = Device.List();
+            if (Cli.Json) { Cli.JsonOut(MiniJson.O("removable", rem.Select(d => (object)MiniJson.O("path", d.Name, "label", d.VolumeLabel, "fs", d.DriveFormat, "free", d.AvailableFreeSpace)).ToList(), "devices", dev.Cast<object>().ToList())); return 0; }
+            Cli.Out(I18n.T("USB · SD 카드") + ":");
+            if (rem.Count == 0) Cli.Out("  " + I18n.T("(없음)"));
+            foreach (var d in rem) Cli.Out("  " + Device.DriveLabel(d));
+            Cli.Out(I18n.T("휴대폰 · 기기 (MTP)") + ":");
+            if (dev.Count == 0) Cli.Out("  " + I18n.T("(없음 — 휴대폰을 USB 로 연결하고 '파일 전송' 을 고르세요)"));
+            foreach (var d in dev) Cli.Out("  " + d);
             return 0;
         }
 
@@ -222,14 +239,16 @@ namespace MapNow
             if (rt != null) s.Retries = Math.Max(0, int.Parse(rt));
             string lim = Cli.Opt(a, "--limit"); if (lim != null) s.LimitMBps = Math.Max(1, int.Parse(lim));
             s.Quiet = Cli.Flag(a, "--quiet");
+            s.Eject = Cli.Flag(a, "--eject");
             for (string x; (x = Cli.Opt(a, "-x")) != null;) s.Exclude.Add(x);
             s.Conflict = Cli.Flag(a, "--overwrite") ? Conflict.Overwrite : Cli.Flag(a, "--skip") ? Conflict.Skip : Cli.Flag(a, "--newer") ? Conflict.Newer : Cli.Flag(a, "--rename") ? Conflict.Rename : Cli.Flag(a, "--changed") ? Conflict.Changed : Cli.Yes ? Conflict.Overwrite : Conflict.Ask;
             if (s.Mirror && s.Conflict == Conflict.Ask) s.Conflict = Conflict.Changed;
             if (s.Mirror && op == OpKind.Move) { Cli.Err(I18n.T("--mirror 는 copy 에서만 쓸 수 있습니다.")); return 2; }
             if (a.Count < 2) { Cli.Err(I18n.T("원본과 대상 폴더를 주세요. 예: mapnow copy D:\\사진 E:\\백업")); return 2; }
-            s.Dest = Path.GetFullPath(a[a.Count - 1]);
+            s.Dest = Device.Is(a[a.Count - 1]) ? a[a.Count - 1] : Path.GetFullPath(a[a.Count - 1]);
             foreach (var p in a.Take(a.Count - 1))
             {
+                if (Device.Is(p)) { s.Sources.Add(p); continue; }
                 if (p.IndexOfAny(new[] { '*', '?' }) >= 0)
                 {
                     string dir = Path.GetDirectoryName(Path.GetFullPath(p)); string pat = Path.GetFileName(p);
@@ -239,7 +258,7 @@ namespace MapNow
                 }
                 else s.Sources.Add(Path.GetFullPath(p));
             }
-            var missing = s.Sources.Where(p => !Native.Exists(p)).ToList();
+            var missing = s.Sources.Where(p => !Device.Is(p) && !Native.Exists(p)).ToList();
             if (missing.Count > 0) { Cli.Err(I18n.F("찾을 수 없음: {0}", string.Join(", ", missing))); return 2; }
             if (s.Mirror && s.MirrorPurge && !Cli.Yes && !Cli.Confirm(I18n.T("--purge: 대상에만 있는 파일을 휴지통을 거치지 않고 바로 지웁니다. 계속할까요?"))) return 1;
 

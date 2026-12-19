@@ -163,6 +163,7 @@ namespace MapNow
         public static string NoBuf { get => Kit.Get("nobuf", "auto"); set => Kit.Set("nobuf", value == "auto" ? null : value); }
         public static bool Notify { get => Kit.GetBool("notify", true); set => Kit.Set("notify", value ? null : (object)false); }
         public static bool Sound { get => Kit.GetBool("sound", false); set => Kit.Set("sound", value ? (object)true : null); }
+        public static bool Eject { get => Kit.GetBool("eject", false); set => Kit.Set("eject", value ? (object)true : null); }
         public static List<string> Recent
         {
             get => (Kit.Get("recent.dest", "") ?? "").Split('|').Where(x => x.Length > 0).ToList();
@@ -216,11 +217,11 @@ namespace MapNow
         public static JobSpec Where(IWin32Window owner, List<string> src, OpKind? op)
         {
             string dest = null;
-            var recent = Prefs.Recent.Where(Directory.Exists).ToList();
-            TSegment seg = null; TCombo cf = null; TCheck vf = null; TInput box = null;
-            string what = src.Count == 1 ? Path.GetFileName(src[0].TrimEnd('\\')) : I18n.F("{0}개 항목", src.Count);
+            var recent = Prefs.Recent.Where(x => Device.Is(x) || Directory.Exists(x)).ToList();
+            TSegment seg = null; TCombo cf = null; TCheck vf = null, ej = null; TInput box = null;
+            string what = src.Count == 1 ? Device.Leaf(src[0]) : I18n.F("{0}개 항목", src.Count);
             int r = Dialogs.Custom(owner, op == OpKind.Move ? I18n.T("어디로 이동할까요?") : op == OpKind.Copy ? I18n.T("어디로 복사할까요?") : I18n.T("어디로 보낼까요?"),
-                I18n.F("{0} — {1}", what, Path.GetDirectoryName(src[0].TrimEnd('\\')) ?? src[0]),
+                I18n.F("{0} — {1}", what, Device.Is(src[0]) ? src[0] : Path.GetDirectoryName(src[0].TrimEnd('\\')) ?? src[0]),
                 new[] { "시작", "취소" },
                 b =>
                 {
@@ -230,6 +231,7 @@ namespace MapNow
                     br.Click += (s, e) => { var p = FolderPicker.Pick(b, "대상 폴더 고르기", box.Box.Text); if (p != null) box.Box.Text = p; };
                     b.Body.Controls.Add(L.Text(I18n.T("대상 폴더"), false));
                     b.Body.Controls.Add(L.Row(box, br));
+                    b.Body.Controls.Add(Quick(b, p => box.Box.Text = p));
                     if (recent.Count > 0)
                     {
                         var rr = new FlowLayoutPanel { AutoSize = true, MaximumSize = new Size(T.Dpi(560), 0), BackColor = t.Window, Margin = new Padding(0, T.Dpi(4), 0, T.Dpi(6)) };
@@ -250,22 +252,64 @@ namespace MapNow
                     b.Body.Controls.Add(cf);
                     vf = new TCheck("다 쓴 뒤 검증 (디스크에서 다시 읽어 해시 비교)") { Checked = Prefs.Verify, Margin = new Padding(0, T.Dpi(8), 0, 0) };
                     b.Body.Controls.Add(vf);
+                    ej = new TCheck("다 끝나면 USB · SD 카드 안전하게 꺼내기 (대상이 이동식일 때)") { Checked = Prefs.Eject };
+                    b.Body.Controls.Add(ej);
                     b.CanClose = i =>
                     {
                         if (i != 0) return true;
-                        string p = box.Box.Text.Trim().Trim('"');
-                        if (p.Length == 0) { Dialogs.Error(b, I18n.T("대상 폴더를 고르세요.")); return false; }
-                        try { p = Path.GetFullPath(p); } catch { Dialogs.Error(b, I18n.T("폴더 경로가 올바르지 않습니다.")); return false; }
-                        if (!Directory.Exists(p) && !Dialogs.Confirm(b, I18n.F("{0} 폴더가 없습니다. 만들까요?", p), "만들기")) return false;
-                        dest = p; return true;
+                        dest = CheckDest(b, box.Box.Text); return dest != null;
                     };
                 }, 620);
             if (r != 0 || dest == null) return null;
             var spec = Prefs.Spec(seg.SelectedIndex == 1 ? OpKind.Move : OpKind.Copy, src, dest);
             spec.Conflict = (MapNow.Conflict)Math.Max(0, cf.SelectedIndex);
             spec.Verify = vf.Checked;
+            spec.Eject = ej.Checked && IsRemovable(dest);
+            Prefs.Eject = ej.Checked;
             Prefs.AddRecent(dest);
             return spec;
+        }
+
+        /// <summary>대상 확인: 경로 · mtp:… 를 받아 정리, 없으면 만들지 묻기. 문제 있으면 null</summary>
+        public static string CheckDest(IWin32Window owner, string text)
+        {
+            string p = (text ?? "").Trim().Trim('"');
+            if (p.Length == 0) { Dialogs.Error(owner, I18n.T("대상 폴더를 고르세요.")); return null; }
+            if (Device.Is(p))
+            {
+                try { Device.Resolve(p); return p; }
+                catch (Exception ex) { Dialogs.Error(owner, ex.Message); return null; }
+            }
+            try { p = Path.GetFullPath(p); } catch { Dialogs.Error(owner, I18n.T("폴더 경로가 올바르지 않습니다.")); return null; }
+            if (!Directory.Exists(p) && !Dialogs.Confirm(owner, I18n.F("{0} 폴더가 없습니다. 만들까요?", p), "만들기")) return null;
+            return p;
+        }
+
+        public static bool IsRemovable(string p)
+        {
+            try { return !Device.Is(p) && Native.Volume(Path.GetFullPath(p)).Kind == Native.Kind.Removable; } catch { return false; }
+        }
+
+        /// <summary>빠른 대상: 꽂혀 있는 USB · SD 카드 + 휴대폰 · 기기 폴더 고르기</summary>
+        public static Control Quick(IWin32Window owner, Action<string> set)
+        {
+            var t = T.Cur;
+            var row = new FlowLayoutPanel { AutoSize = true, MaximumSize = new Size(T.Dpi(640), 0), BackColor = Color.Transparent, Margin = new Padding(0, T.Dpi(4), 0, T.Dpi(4)) };
+            foreach (var d in Device.Removable())
+            {
+                string root = d.Name;
+                var rb = new TButton("💾 " + Device.DriveLabel(d), BtnKind.Ghost, "") { Margin = new Padding(0, 0, T.Dpi(4), T.Dpi(4)) };
+                rb.Click += (s, e) => { var p = FolderPicker.Pick(owner, "USB · SD 카드의 폴더 고르기", root); set(p ?? root); };
+                row.Controls.Add(rb);
+            }
+            var ph = new TButton("📱 " + I18n.T("휴대폰 · 기기…"), BtnKind.Ghost, "") { Margin = new Padding(0, 0, T.Dpi(4), T.Dpi(4)) };
+            ph.Click += (s, e) =>
+            {
+                try { var p = Device.PickFolder(owner, "휴대폰 · 기기의 폴더 고르기 (내 PC › 휴대폰 › 내부 저장공간 …)", true); if (p != null) set(p); }
+                catch (Exception ex) { Dialogs.Error(owner, ex.Message); }
+            };
+            row.Controls.Add(ph);
+            return row;
         }
 
         public static string ShortName(string d)

@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.1.0 (2026-12-19) — USB · SD 카드 · 휴대폰
+- **휴대폰 · 카메라 (MTP) 로 보내기 · 가져오기**: 드라이브 문자가 없는 기기도 대상 · 원본으로. '어디로?' · 새 작업의 **📱 휴대폰 · 기기…** 로 휴대폰 폴더를 고르고, **휴대폰 · 기기에서…** 로 사진 · 동영상 · DCIM 폴더를 가져옴. Windows 셸 복사 엔진(IFileOperation)으로 일시정지 · 취소 · 같은 이름 처리 · 없는 폴더 만들기까지. 휴대폰에서 복사(Ctrl+C) 한 항목도 'MapNow 로 붙여넣기' 로. CLI 는 `mtp:기기\저장소\폴더` (예: `mapnow copy D:\음악 "mtp:Galaxy S24\내부 저장공간\Music"`), `mapnow devices` 로 목록
+- **USB · SD 카드**: '어디로?' · 새 작업에 꽂혀 있는 USB · SD 카드 바로 가기 단추(이름 · 남은 공간 · 파일 시스템), **다 끝나면 안전하게 꺼내기** (`--eject`), FAT32 에 4 GB 넘는 파일을 넣으려 하면 바로 알려 줌 (exFAT · NTFS 로 포맷 안내)
+
+---
+
+- **Send to and from phones and cameras (MTP)**: devices without a drive letter can be the destination or the source. Pick a phone folder with **📱 Phone / device…** in "Where?" and New job, or bring photos, videos and DCIM folders in with **From a phone / device…**. Uses the Windows shell copy engine (IFileOperation) with pause, cancel, name-conflict handling and creating missing folders. Items copied (Ctrl+C) on a phone also work with "Paste with MapNow". CLI: `mtp:device\storage\folder` (e.g. `mapnow copy D:\Music "mtp:Galaxy S24\Internal storage\Music"`), list with `mapnow devices`
+- **USB drives and SD cards**: quick buttons for plugged-in USB drives and SD cards (label, free space, file system) in "Where?" and New job, **safely eject when done** (`--eject`), and an immediate explanation when a file over 4 GB can't go onto FAT32 (format as exFAT or NTFS)
+
 ## 1.0.0 (2026-12-19) — 첫 판
 - **복사 · 이동 엔진**: 훑기와 복사를 동시에 (탐색기처럼 '계산 중' 을 기다리지 않음) · 디스크 종류(SSD · HDD · 네트워크 · 이동식)와 물리 디스크 번호를 알아내 동시성 · 버퍼를 자동으로 · 작은 파일은 여러 작업자가 동시에 Windows CopyFile 로 (Defender 가 '복사본' 으로 알아봐 다시 검사하지 않음) · 큰 파일(8 MB 이상)은 무버퍼(FILE_FLAG_NO_BUFFERING) 읽기 스레드 ↔ 쓰기 스레드 파이프라인, 미리 공간 잡기, 임시 이름으로 쓰고 다 되면 바꾸기 · 같은 HDD 안에서는 읽기 · 쓰기를 64 MB 씩 번갈아 · 같은 볼륨 이동은 이름만 바꾸기 (이미 있는 폴더에 합칠 때도 파일마다 이름 바꾸기)
 - **검증**: xxHash64 (기본) · CRC32 — 쓰는 동안 원본 해시, 다 쓴 뒤 무버퍼로 디스크에서 다시 읽어 비교

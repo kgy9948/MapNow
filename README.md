@@ -21,6 +21,7 @@
 ## 기능
 - **엔진**: 작은 파일은 여러 작업자가 동시에 Windows CopyFile 로 (Defender 가 '복사본' 으로 알아봐 다시 검사하지 않아 직접 읽고 쓰는 것보다 2~3배 빠름), 큰 파일(8 MB 이상)은 무버퍼(FILE_FLAG_NO_BUFFERING) 읽기 스레드 ↔ 쓰기 스레드 파이프라인 (미리 공간 잡기, 임시 이름 → 바꾸기), 같은 볼륨 이동은 이름만 바꾸기
 - **디스크 자동 감지**: SSD · HDD(탐색 지연) · 네트워크 · 이동식, 물리 디스크 번호까지 — `mapnow disk` 로 확인
+- **USB · SD 카드 · 휴대폰**: 꽂힌 USB · SD 카드 바로 가기 · 다 끝나면 안전하게 꺼내기 · FAT32 4 GB 안내, 휴대폰 · 카메라(MTP) 로 보내기 · 가져오기 (`mtp:기기\저장소\폴더`, Windows 셸 복사 엔진)
 - **대기열 · 진행**: 속도 그래프 · 남은 시간 · 일시정지 · 계속 · 취소 · 보류 · 끝나면 알림 · 소리 · 절전 · PC 끄기
 - **미러**: 대상을 원본과 똑같이 (바뀐 것만 + 원본에 없는 것은 휴지통으로)
 - **탐색기**: 오른쪽 클릭 › MapNow › 복사할 곳 · 이동할 곳 · 이 폴더에 붙여넣기 · 폴더 빈 곳 'MapNow 로 붙여넣기' · 보내기 · 오른쪽 끌기 메뉴 · Windows 11 첫 메뉴 · **끌어서 놓기 대체** (선택, 기본 꺼짐)
@@ -58,6 +59,9 @@ mapnow copy D:\프로젝트 \\NAS\백업 --mirror
 mapnow copy D:\영상 E:\ --limit 80 --quiet
 mapnow copy src dst --json
 mapnow disk D:\ E:\
+mapnow devices
+mapnow copy D:\음악 "mtp:Galaxy S24\내부 저장공간\Music" 
+mapnow copy D:\영상 E:\ --eject
 mapnow shell on | off | status
 mapnow shell dragdrop on | off
 ```
@@ -80,4 +84,4 @@ mapnow shell dragdrop on | off
 - 설치 파일 · 포터블: `bash NowKit/package.sh MapNow`
 
 ## English
-MapNow replaces Explorer's slow copy and move. It starts copying while still scanning, detects SSDs, HDDs, network and removable drives (and the physical disk) to choose parallelism and buffers, copies many small files at once through Windows CopyFile, streams big files through an unbuffered reader/writer pipeline, alternates reads and writes in 64 MB blocks on the same HDD, and renames instead of copying for same-volume moves. It verifies with xxHash64 or CRC32 by reading the copy back from disk, retries locked files and lists failures, queues jobs per disk, keeps long paths, timestamps, attributes, alternate data streams and optionally ACLs, and plugs into Explorer: right-click menus, Paste with MapNow, Send to, the right-drag menu, the Windows 11 main menu and an optional drag-and-drop replacement. MIT License.
+MapNow replaces Explorer's slow copy and move. It starts copying while still scanning, detects SSDs, HDDs, network and removable drives (and the physical disk) to choose parallelism and buffers, copies many small files at once through Windows CopyFile, streams big files through an unbuffered reader/writer pipeline, alternates reads and writes in 64 MB blocks on the same HDD, and renames instead of copying for same-volume moves. It verifies with xxHash64 or CRC32 by reading the copy back from disk, retries locked files and lists failures, queues jobs per disk, keeps long paths, timestamps, attributes, alternate data streams and optionally ACLs, copies to and from USB drives, SD cards (with safe eject) and phones/cameras over MTP, and plugs into Explorer: right-click menus, Paste with MapNow, Send to, the right-drag menu, the Windows 11 main menu and an optional drag-and-drop replacement. MIT License.

@@ -39,6 +39,8 @@ namespace MapNow
         public int Retries = 2;
         /// <summary>실험실: 속도 제한 (MB/s, 0 = 없음) · 뒤에서 조용히 (백그라운드 모드)</summary>
         public int LimitMBps; public bool Quiet;
+        /// <summary>다 끝나면 대상 USB · SD 카드를 안전하게 꺼내기</summary>
+        public bool Eject;
         public List<string> Exclude = new List<string>();
         /// <summary>새로 만든 작업에 붙이는 이름 (화면용)</summary>
         public string Title;
@@ -108,7 +110,7 @@ namespace MapNow
         public event Action<Job> Finished;
         internal void RaiseFinished() { try { Finished?.Invoke(this); } catch (Exception ex) { Kit.Log("Finished 처리 실패: " + ex.Message); } }
 
-        public string Name => Spec.Title ?? ((Spec.Op == OpKind.Move ? I18n.T("이동") : I18n.T("복사")) + " · " + (Spec.Sources.Count == 1 ? Path.GetFileName(Spec.Sources[0].TrimEnd('\\')) : I18n.F("{0}개", Spec.Sources.Count)) + " → " + Spec.Dest);
+        public string Name => Spec.Title ?? ((Spec.Op == OpKind.Move ? I18n.T("이동") : I18n.T("복사")) + " · " + (Spec.Sources.Count == 1 ? Device.Leaf(Spec.Sources[0]) : I18n.F("{0}개", Spec.Sources.Count)) + " → " + Spec.Dest);
     }
 
     sealed class ExistsException : Exception { }
@@ -188,6 +190,7 @@ namespace MapNow
                 job.Ended = DateTime.Now;
                 job.Current = null;
                 Native.SetThreadExecutionState(Native.ES_CONTINUOUS);
+                if (s.Eject && job.State == JobState.Done) try { job.Notes.Add(Device.Eject(s.Dest) ? I18n.T("USB · SD 카드를 안전하게 꺼냈습니다.") : I18n.T("꺼내지 못했습니다 — 다른 프로그램이 쓰고 있을 수 있습니다.")); } catch (Exception ex) { Kit.Log("꺼내기 실패: " + ex.Message); }
                 Kit.Log($"작업 끝 #{job.Id} {job.State}: {job.Name} · 파일 {job.DoneFiles}/{job.TotalFiles} · {Kit.Size(job.CopiedBytes)} · {job.Elapsed.TotalSeconds:0.00}초 · 실패 {job.Failed.Count} · {job.Plan}");
                 job.RaiseFinished();
             }
@@ -232,12 +235,15 @@ namespace MapNow
             public readonly object AskLock = new object();
             public Conflict? AllChoice;
             public Func<string, bool> Excluded = n => false;
+            public bool Fat32;
         }
 
         static void Execute(Job job)
         {
             var s = job.Spec;
             if (s.Sources.Count == 0) throw new InvalidOperationException(I18n.T("옮길 항목이 없습니다."));
+            // 휴대폰 · 카메라처럼 드라이브 문자가 없는 기기 → Windows 셸 복사 엔진
+            if (Device.Is(s.Dest) || s.Sources.Any(Device.Is)) { Device.Run(job); return; }
             string dest = Path.GetFullPath(s.Dest.TrimEnd('\\') + (s.Dest.EndsWith(":") || s.Dest.EndsWith(":\\") ? "\\" : ""));
             s.Dest = dest;
             if (!Native.IsDir(dest))
@@ -288,6 +294,7 @@ namespace MapNow
             if (walk.Count == 0) { job.ScanDone = true; job.Plan = I18n.T("같은 디스크 — 이름만 바꿈"); return; }
 
             var t = ctx.T = Tune(s);
+            ctx.Fat32 = (t.Dst?.FS ?? "").StartsWith("FAT", StringComparison.OrdinalIgnoreCase);
             job.Plan = walk.All(w => w.rename) ? I18n.T("같은 디스크 — 이름만 바꿈") : t.ToString();
             ctx.Q = new BlockingCollection<FileItem>(new ConcurrentQueue<FileItem>(), 200_000);
             ctx.Big = new SemaphoreSlim(t.BigSlots);
@@ -478,6 +485,13 @@ namespace MapNow
                 if (ch == ConflictChoice.Skip) { Skip(job, it); if (c.S.Op == OpKind.Move && c.S.Conflict == Conflict.Changed && SameFile(it, da)) DeleteSource(job, it); return; }
                 if (ch == ConflictChoice.Rename) dst = Unique(dst);
                 else Native.SetFileAttributesW(Native.L(dst), Native.A_NORMAL);   // 읽기 전용 · 숨김이어도 덮어쓰기
+            }
+            if (c.Fat32 && it.Size > 0xFFFFFFFFL)
+            {
+                it.Error = I18n.T("FAT32 는 4 GB 넘는 파일을 담을 수 없습니다 — USB · SD 카드를 exFAT 또는 NTFS 로 포맷하세요.");
+                lock (job.Failed) job.Failed.Add(it);
+                Interlocked.Add(ref job.DoneBytes, it.Size); Interlocked.Add(ref job.Work, it.Size * (c.S.Verify ? 2 : 1));
+                return;
             }
             for (int attempt = 0; ; attempt++)
             {

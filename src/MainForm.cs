@@ -250,7 +250,7 @@ namespace MapNow
             bHold.Click += (s, e) => { var j = Sel(); if (j == null || j.State != JobState.Queued) return; j.Held = !j.Held; Jobs.Pump(); _refresh?.Invoke(); };
             bRetry.Click += (s, e) => { var j = Sel(); if (j == null) return; var n = Jobs.RetryFailed(j); if (n != null) { foreach (var x in Jobs.All.Where(x => x.Ask == null)) { x.Ask = AskUi; x.Confirm = ConfirmUi; } n.Finished += OnFinished; _sel = n; } else Dialogs.Info(this, I18n.T("다시 할 항목이 없습니다 (원본이 없어졌거나 실패가 없음).")); };
             bFail.Click += (s, e) => { var j = Sel(); if (j != null) ShowFailed(j); };
-            bOpen.Click += (s, e) => { var j = Sel(); if (j != null) Kit.Open(j.Spec.Dest); };
+            bOpen.Click += (s, e) => { var j = Sel(); if (j == null) return; if (Device.Is(j.Spec.Dest)) { try { Kit.Open("explorer.exe"); } catch { } } else Kit.Open(j.Spec.Dest); };
             bRemove.Click += (s, e) => { var j = Sel(); if (j == null) return; if (j.State == JobState.Running || j.State == JobState.Paused) { Dialogs.Info(this, I18n.T("진행 중인 작업은 먼저 취소하세요.")); return; } Jobs.Remove(j); _sel = null; };
 
             var rows = new Dictionary<Job, TRow>();
@@ -294,8 +294,8 @@ namespace MapNow
                 foreach (var c in new Control[] { title, path, prog, stats, graph, cur, plan, btns }) c.Visible = has;
                 empty.Visible = !has && Jobs.All.Count == 0;
                 if (!has) return;
-                title.Text = StateText(j) + " — " + (j.Spec.Sources.Count == 1 ? Path.GetFileName(j.Spec.Sources[0].TrimEnd('\\')) : I18n.F("{0}개 항목", j.Spec.Sources.Count));
-                path.Text = (j.Spec.Sources.Count == 1 ? j.Spec.Sources[0] : Path.GetDirectoryName(j.Spec.Sources[0].TrimEnd('\\'))) + "  →  " + j.Spec.Dest;
+                title.Text = StateText(j) + " — " + (j.Spec.Sources.Count == 1 ? Device.Leaf(j.Spec.Sources[0]) : I18n.F("{0}개 항목", j.Spec.Sources.Count));
+                path.Text = (j.Spec.Sources.Count == 1 || Device.Is(j.Spec.Sources[0]) ? j.Spec.Sources[0] : Path.GetDirectoryName(j.Spec.Sources[0].TrimEnd('\\'))) + "  →  " + j.Spec.Dest;
                 prog.Value = j.State == JobState.Done ? 1 : j.WorkTotal > 0 ? (double)j.Work / j.WorkTotal : 0;
                 prog.BarColor = j.Failed.Count > 0 ? t.Danger : j.State == JobState.Paused ? t.Warn : (Color?)null;
                 double spd = j.State == JobState.Running ? Program.Speed(j) : 0;
@@ -361,7 +361,7 @@ namespace MapNow
             var c1 = new TCard("무엇을", I18n.F("{0}개 항목", _newSrc.Count));
             var list = new TList { Width = T.Dpi(760), Height = T.Dpi(170), Sortable = false };
             list.Col("이름", T.Dpi(260)).Col("위치", T.Dpi(480));
-            list.SetRows(_newSrc.Select(p => new TRow(p, Path.GetFileName(p.TrimEnd('\\')) is string n && n.Length > 0 ? n : p, Path.GetDirectoryName(p.TrimEnd('\\')) ?? "")));
+            list.SetRows(_newSrc.Select(p => new TRow(p, Device.Leaf(p), Device.Is(p) ? I18n.T("휴대폰 · 기기") + " · " + p : Path.GetDirectoryName(p.TrimEnd('\\')) ?? "")));
             var bF = new TButton("파일 추가…", BtnKind.Normal, "");
             bF.Click += (s, e) =>
             {
@@ -370,11 +370,20 @@ namespace MapNow
             };
             var bD = new TButton("폴더 추가…", BtnKind.Normal, "");
             bD.Click += (s, e) => { var p = FolderPicker.Pick(this, "복사 · 이동할 폴더", null); if (p != null) AddSources(new[] { p }); };
+            var bP = new TButton("📱 휴대폰 · 기기에서…", BtnKind.Normal, "");
+            bP.Click += (s, e) =>
+            {
+                var m = new ContextMenuStrip { Renderer = new TMenuRenderer() };
+                m.Items.Add(I18n.T("파일 고르기 (사진 · 동영상 …)"), null, (o, a) => { try { var l = Device.PickFiles(this, "휴대폰 · 기기의 파일"); if (l != null && l.Count > 0) AddSources(l.ToArray()); } catch (Exception ex) { Dialogs.Error(this, ex.Message); } });
+                m.Items.Add(I18n.T("폴더 고르기 (DCIM …)"), null, (o, a) => { try { var p = Device.PickFolder(this, "휴대폰 · 기기의 폴더", true); if (p != null) AddSources(new[] { p }); } catch (Exception ex) { Dialogs.Error(this, ex.Message); } });
+                I18n.HookStrip(m);
+                m.Show(bP, new Point(0, bP.Height));
+            };
             var bX = new TButton("고른 것 빼기", BtnKind.Normal, "");
             bX.Click += (s, e) => { foreach (var r in list.SelectedRows) _newSrc.Remove((string)r.Tag); RefreshPage(); };
             var bC = new TButton("비우기", BtnKind.Ghost, "");
             bC.Click += (s, e) => { _newSrc.Clear(); RefreshPage(); };
-            Full(c1, list); Full(c1, L.Row(bF, bD, bX, bC));
+            Full(c1, list); Full(c1, L.Row(bF, bD, bP, bX, bC));
             f.Controls.Add(c1);
 
             var c2 = new TCard("어디로");
@@ -383,7 +392,11 @@ namespace MapNow
             var br = new TButton("찾아보기…", BtnKind.Normal, "");
             br.Click += (s, e) => { var p = FolderPicker.Pick(this, "대상 폴더 고르기", box.Box.Text); if (p != null) box.Box.Text = p; };
             Row(c2, "대상 폴더", L.Row(box, br));
-            var rec = Prefs.Recent.Where(Directory.Exists).Take(6).ToList();
+            Row(c2, "USB · SD · 휴대폰", Dlg.Quick(this, p => box.Box.Text = p));
+            var ej = new TCheck("다 끝나면 USB · SD 카드 안전하게 꺼내기 (대상이 이동식일 때)") { Checked = Prefs.Eject };
+            ej.CheckedChanged += (s, e) => Prefs.Eject = ej.Checked;
+            Full(c2, ej);
+            var rec = Prefs.Recent.Where(x => Device.Is(x) || Directory.Exists(x)).Take(6).ToList();
             if (rec.Count > 0)
             {
                 var rr = new FlowLayoutPanel { AutoSize = true, MaximumSize = new Size(T.Dpi(640), 0), BackColor = TCard.CardFill };
@@ -405,16 +418,15 @@ namespace MapNow
             go.Click += (s, e) =>
             {
                 if (_newSrc.Count == 0) { Dialogs.Error(this, I18n.T("복사 · 이동할 파일이나 폴더를 넣으세요.")); return; }
-                string d = box.Box.Text.Trim().Trim('"');
-                if (d.Length == 0) { Dialogs.Error(this, I18n.T("대상 폴더를 고르세요.")); return; }
-                try { d = Path.GetFullPath(d); } catch { Dialogs.Error(this, I18n.T("폴더 경로가 올바르지 않습니다.")); return; }
-                if (!Directory.Exists(d) && !Dialogs.Confirm(this, I18n.F("{0} 폴더가 없습니다. 만들까요?", d), "만들기")) return;
+                string d = Dlg.CheckDest(this, box.Box.Text);
+                if (d == null) return;
                 if (mr.Checked && seg.SelectedIndex == 1) { Dialogs.Error(this, I18n.T("미러는 복사에서만 쓸 수 있습니다.")); return; }
                 if (mr.Checked && !Dialogs.Confirm(this, I18n.T("미러: 대상 폴더 안에서 원본에 없는 파일 · 폴더를 휴지통으로 보냅니다. 계속할까요?"), "미러 시작", "취소", true)) return;
                 var spec = Prefs.Spec(seg.SelectedIndex == 1 ? OpKind.Move : OpKind.Copy, _newSrc, d);
                 spec.Conflict = (Conflict)Math.Max(0, cf.SelectedIndex);
                 spec.Verify = vf.Checked;
-                if (mr.Checked) { spec.Mirror = true; if (spec.Conflict == Conflict.Ask) spec.Conflict = Conflict.Changed; }
+                if (mr.Checked) { if (Device.Is(d) || _newSrc.Any(Device.Is)) { Dialogs.Error(this, I18n.T("미러는 휴대폰 · 기기에서는 쓸 수 없습니다.")); return; } spec.Mirror = true; if (spec.Conflict == Conflict.Ask) spec.Conflict = Conflict.Changed; }
+                spec.Eject = ej.Checked && Dlg.IsRemovable(d);
                 Prefs.AddRecent(d);
                 _newSrc.Clear();
                 Start(spec);
