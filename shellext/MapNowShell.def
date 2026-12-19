@@ -1,0 +1,4 @@
+LIBRARY MapNowShell
+EXPORTS
+    DllGetClassObject PRIVATE
+    DllCanUnloadNow PRIVATE

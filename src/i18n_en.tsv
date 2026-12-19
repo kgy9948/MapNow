@@ -1,0 +1,297 @@
+이동	Move
+복사	Copy
+(같은 HDD)	(same HDD)
+{0} → {1}{2} · 작업자 {3} · 큰 파일 동시 {4} · 버퍼 {5}MB×{6}{7}	{0} → {1}{2} · {3} workers · {4} big files at once · buffer {5}MB×{6}{7}
+무버퍼	unbuffered
+옮길 항목이 없습니다.	Nothing to copy or move.
+대상이 폴더가 아닙니다: {0}	The destination is not a folder: {0}
+찾을 수 없음	Not found
+폴더를 그 안으로 복사 · 이동할 수 없습니다: {0}	Can't copy or move a folder into itself: {0}
+이미 그 폴더에 있음: {0}	Already in that folder: {0}
+같은 디스크 — 이름만 바꿈	Same disk — renamed only
+대상 디스크 공간이 모자랄 수 있습니다. 남은 복사 {0}, 남은 공간 {1}. 계속할까요?	The destination may run out of space. Left to copy: {0}, free space: {1}. Continue?
+공간이 부족해 멈췄습니다.	Stopped: not enough space.
+폴더 정리 중	Finishing folders
+연결 폴더(정션 · 심볼릭 링크)는 따라가지 않고 건너뜀: {0}	Linked folder (junction or symlink) skipped, not followed: {0}
+읽지 못함	Couldn't read
+같은 이름의 파일이 있어 폴더를 만들 수 없음	A file with the same name exists, so the folder can't be created
+이름 바꾸기 실패	Rename failed
+복사는 했지만 원본을 지우지 못함	Copied, but the original couldn't be deleted
+원본을 열지 못함	Couldn't open the source
+대상을 만들지 못함	Couldn't create the destination
+추가 데이터 흐름 {0} 을(를) 옮기지 못함: {1}	Couldn't copy alternate data stream {0}: {1}
+권한(ACL)을 옮기지 못함: {0} — {1}	Couldn't copy permissions (ACL): {0} — {1}
+복사 실패	Copy failed
+읽기 실패	Read failed
+쓰기 실패	Write failed
+파일 크기 맞추기 실패	Couldn't set the file size
+검증	Verify
+검증하려고 열지 못함	Couldn't open for verification
+검증 중 읽기 실패	Read failed while verifying
+검증 실패 — 복사본 내용이 원본과 다릅니다 ({0})	Verification failed — the copy differs from the original ({0})
+원본에 없는 항목 정리 중	Removing items not in the source
+원본에 없어 지움: {0}	Removed (not in source): {0}
+미러 정리 실패	Mirror cleanup failed
+다시 시도	Retry
+실험 기능은 불안정하거나 예고 없이 바뀌거나 빠질 수 있습니다. 문제가 생기면 끄세요.	Experimental features may be unstable, change or disappear without notice. Turn them off if something goes wrong.
+뒤에서 조용히 복사	Copy quietly in the background
+복사 · 이동하는 동안 MapNow 를 Windows 의 '백그라운드 모드'(CPU · 디스크 · 메모리 우선순위 낮춤)로 돌려, 큰 작업 중에도 게임 · 다른 프로그램이 버벅이지 않게 합니다. 작업은 느려질 수 있습니다.	While copying or moving, runs MapNow in Windows "background mode" (lower CPU, disk and memory priority) so games and other apps stay smooth during big jobs. Jobs may take longer.
+속도 제한	Speed limit
+작업마다 정한 속도(MB/s)를 넘지 않게 합니다. 네트워크 공유 폴더로 보낼 때 다른 사람의 인터넷 · NAS 가 느려지지 않게, 또는 외장 디스크가 뜨거워지지 않게.	Keeps each job under a set speed (MB/s) — so copying to a network share doesn't slow down everyone's internet or NAS, or an external disk doesn't overheat.
+다 끝나면 창 닫기	Close the window when done
+탐색기 메뉴 · 끌어서 놓기로 시작한 작업이 모두 오류 없이 끝나면 MapNow 창을 자동으로 닫습니다 (실패한 항목이 있으면 열어 둠).	When jobs started from the Explorer menu or drag and drop all finish without errors, the MapNow window closes by itself (it stays open if anything failed).
+작업	Jobs
+새 작업	New job
+진행 중이거나 기다리는 작업이 {0}개 있습니다. 닫으면 모두 취소합니다 (다 쓴 파일은 남고, 쓰던 파일은 지웁니다). 닫을까요?	{0} jobs are running or waiting. Closing cancels them all (finished files stay, the file being written is removed). Close?
+취소하고 닫기	Cancel and close
+계속 작업	Keep working
+계속	Continue
+멈추기	Stop
+다 됐습니다	All done
+취소했습니다	Canceled
+끝났지만 실패한 항목이 있습니다	Finished, but some items failed
+작업이 모두 끝나 PC 를 절전 모드로 바꿉니다.	All jobs are done — putting the PC to sleep.
+MapNow: 작업이 모두 끝나 1분 뒤 PC 를 끕니다.	MapNow: all jobs are done, shutting down in 1 minute.
+작업이 모두 끝나 1분 뒤 PC 를 끕니다.	All jobs are done — the PC shuts down in 1 minute.
+끄기 취소	Cancel shutdown
+파일 {0}개 · {1} · {2} ({3}/s)	{0} files · {1} · {2} ({3}/s)
+건너뜀 {0}개	{0} skipped
+이름만 바꿈 {0}개	{0} renamed only
+실패 {0}개	{0} failed
+검증 통과	verified
+{0}초	{0} s
+{0}분 {1}초	{0} min {1} s
+{0}시간 {1}분	{0} h {1} min
+보류	Hold
+대기	Waiting
+준비 중	Preparing
+이동 중	Moving
+복사 중	Copying
+일시정지	Pause
+완료	Done
+취소됨	Canceled
+실패 있음	Has failures
+새 작업…	New job…
+모두 일시정지	Pause all
+모두 계속	Resume all
+끝난 것 지우기	Clear finished
+아무것도 안 함	Do nothing
+절전	Sleep
+PC 끄기	Shut down
+MapNow 닫기	Close MapNow
+작업이 모두 끝나면 1분 뒤 PC 를 끕니다 (그 사이 '끄기 취소' 가능). 저장하지 않은 문서가 있으면 잃을 수 있습니다. 켤까요?	When all jobs finish, the PC shuts down after 1 minute (you can cancel in that time). Unsaved documents may be lost. Turn it on?
+켜기	Turn on
+다 끝나면	When done
+상태	Status
+진행	Progress
+속도	Speed
+남은 시간	Time left
+실패한 것 다시	Retry failed
+실패 · 알림 보기	Failures and notes
+대상 폴더 열기	Open destination
+목록에서 빼기	Remove from list
+작업이 없습니다	No jobs
+파일 · 폴더를 여기에 끌어다 놓거나, 탐색기에서 오른쪽 클릭 › MapNow 를 쓰세요.\n같은 디스크를 쓰는 작업은 차례로, 다른 디스크끼리는 동시에 처리합니다.	Drop files or folders here, or right-click in Explorer › MapNow.\nJobs on the same disk run one after another; jobs on different disks run at the same time.
+이 작업을 취소할까요? 다 쓴 파일은 남고, 쓰던 파일은 지웁니다.	Cancel this job? Finished files stay; the file being written is removed.
+작업 취소	Cancel job
+다시 할 항목이 없습니다 (원본이 없어졌거나 실패가 없음).	Nothing to retry (the sources are gone or nothing failed).
+진행 중인 작업은 먼저 취소하세요.	Cancel the running job first.
+{0}개 항목	{0} items
+파일 {0} / {1}{2} · {3} / {4}	Files {0} / {1}{2} · {3} / {4}
+걸린 시간 {0}	elapsed {0}
+검증: {0}	Verify: {0}
+같은 디스크를 쓰는 앞 작업이 끝나면 시작합니다.	Starts when the job ahead of it on the same disk finishes.
+방식	Mode
+보류 풀기	Release hold
+실패 {0}개 · 알림 {1}개	{0} failed · {1} notes
+목록 복사	Copy list
+항목	Item
+내용	Details
+복사 · 이동할 파일과 폴더를 고르고 대상 폴더를 정하세요. 이 창에 끌어다 놓아도 됩니다.	Pick the files and folders to copy or move and choose a destination. You can also drop them on this window.
+무엇을	What
+이름	Name
+위치	Location
+파일 추가…	Add files…
+복사 · 이동할 파일	Files to copy or move
+폴더 추가…	Add folder…
+복사 · 이동할 폴더	Folder to copy or move
+고른 것 빼기	Remove selected
+비우기	Clear
+어디로	Where
+찾아보기…	Browse…
+대상 폴더 고르기	Choose the destination folder
+대상 폴더	Destination folder
+최근	Recent
+어떻게	How
+다 쓴 뒤 검증 (디스크에서 다시 읽어 해시 비교)	Verify after writing (read back from disk and compare hashes)
+미러 — 대상을 원본과 똑같이 (원본에 없는 대상 항목은 휴지통으로, 복사에서만)	Mirror — make the destination match the source (items not in the source go to the Recycle Bin; copy only)
+같은 이름이 있으면	If the name exists
+시작	Start
+복사 · 이동할 파일이나 폴더를 넣으세요.	Add files or folders to copy or move.
+대상 폴더를 고르세요.	Choose a destination folder.
+폴더 경로가 올바르지 않습니다.	The folder path isn't valid.
+{0} 폴더가 없습니다. 만들까요?	The folder {0} doesn't exist. Create it?
+만들기	Create
+미러는 복사에서만 쓸 수 있습니다.	Mirror works with Copy only.
+미러: 대상 폴더 안에서 원본에 없는 파일 · 폴더를 휴지통으로 보냅니다. 계속할까요?	Mirror: files and folders in the destination that aren't in the source go to the Recycle Bin. Continue?
+미러 시작	Start mirror
+같은 디스크를 쓰는 작업이 이미 있으면 대기열에서 차례를 기다립니다.	If a job is already using the same disk, this one waits its turn in the queue.
+처음 설정	First-run setup
+처음 실행할 때 본 설정 마법사를 다시 엽니다	Opens the setup wizard you saw on first run
+처음 설정 다시…	Run setup again…
+모양 · 탐색기 연결 · 복사 방식 · 실험실을 한 단계씩 (건너뛰어도 됨)	Look, Explorer integration, copy defaults and Labs, one step at a time (you can skip)
+탐색기 연결	Explorer integration
+현재 사용자에게만 등록합니다 (관리자 권한 필요 없음)	Registered for the current user only (no admin rights needed)
+오른쪽 클릭 메뉴 (MapNow › 복사할 곳 · 이동할 곳 · 여기에 붙여넣기)	Right-click menu (MapNow › Copy to · Move to · Paste here)
+보내기 메뉴에 MapNow	MapNow in the Send to menu
+오른쪽 단추로 끌어 놓으면 'MapNow 로 여기에 복사 · 이동' 메뉴	Right-drag menu: "Copy / Move here with MapNow"
+끌어서 놓기를 MapNow 가 맡기 (탐색기 복사 · 이동 대신)	Let MapNow handle drag and drop (instead of Explorer's copy/move)
+탐색기에서 파일을 끌어 다른 폴더에 놓으면 탐색기 대신 MapNow 가 복사 · 이동합니다 (Shift = 이동, Ctrl = 복사 규칙은 같음).\n\n알아 둘 점: 탐색기 안에서만 동작하고, 압축 파일 안 · 휴대폰 · 클라우드 같은 특수 폴더는 탐색기가 그대로 처리합니다. 바로 가기 만들기(Alt)도 그대로입니다. 문제가 생기면 이 항목을 끄면 즉시 원래대로 돌아갑니다.	When you drag files in Explorer and drop them on another folder, MapNow copies or moves them instead of Explorer (same rules: Shift = move, Ctrl = copy).\n\nGood to know: it only works inside Explorer; special folders (inside archives, phones, cloud) are still handled by Explorer, and so is creating shortcuts (Alt). If anything goes wrong, turn this off and everything is back to normal immediately.
+끌어서 놓기 대체	Drag-and-drop replacement
+Windows 11 첫 오른쪽 클릭 메뉴에도 MapNow ('더 많은 옵션 표시' 없이)	MapNow in the Windows 11 main right-click menu (without "Show more options")
+Windows 11 첫 메뉴에 넣으려면 MapNow 메뉴 패키지의 서명 인증서(공개 키)를 이 PC 가 믿도록 한 번 등록해야 합니다. 관리자 권한(UAC)을 한 번 묻습니다. 끄면 패키지를 지웁니다.	To appear in the Windows 11 main menu, this PC has to trust the signing certificate (public key) of the MapNow menu package once. It asks for admin rights (UAC) once. Turning it off removes the package.
+Windows 11 에서는 오른쪽 클릭 → '더 많은 옵션 표시' 안에 나타납니다. 끌어서 놓기 대체는 기본으로 꺼져 있습니다.	On Windows 11 these appear under right-click → "Show more options". Drag-and-drop replacement is off by default.
+끌기 메뉴 · 끌어서 놓기 대체는 64비트 Windows 의 설치 판에서 쓸 수 있습니다 (MapNowShell.dll).	The drag menu and drag-and-drop replacement need the installed version on 64-bit Windows (MapNowShell.dll).
+기본값	Defaults
+탐색기 메뉴 · 끌어서 놓기 · 새 작업에서 씁니다	Used by the Explorer menu, drag and drop and new jobs
+다 쓴 뒤 검증 (디스크에서 다시 읽어 해시 비교 — 시간이 더 걸림)	Verify after writing (read back from disk and compare hashes — takes longer)
+만든 · 수정한 · 접근한 시간 보존	Keep created, modified and accessed times
+속성 보존 (읽기 전용 · 숨김 · 시스템)	Keep attributes (read-only, hidden, system)
+추가 데이터 흐름(ADS, 예: 인터넷에서 받은 표시) 보존	Keep alternate data streams (ADS, e.g. the downloaded-from-internet mark)
+권한(ACL) 복사 — 대상 폴더의 권한 대신 원본 권한을 그대로	Copy permissions (ACL) — keep the source's permissions instead of inheriting the destination's
+검증 해시	Verify hash
+성능	Performance
+기본은 자동 — 디스크 종류를 보고 정합니다	Automatic by default — decided from the disk type
+자동	Auto
+자동 (로컬 디스크는 켬)	Auto (on for local disks)
+항상 켬	Always on
+끔 (Windows 캐시 사용)	Off (use the Windows cache)
+같은 디스크를 쓰는 작업은 차례로 (다른 디스크끼리는 동시에)	Run jobs on the same disk one after another (different disks run at the same time)
+작은 파일 동시 처리	Small files at once
+큰 파일 버퍼	Big-file buffer
+무버퍼 입출력	Unbuffered I/O
+이 PC 의 디스크	Disks on this PC
+SSD 끼리는 작은 파일을 여러 개 동시에, HDD 는 하나씩 큰 덩어리로, 같은 HDD 안에서는 읽기 · 쓰기를 64 MB 씩 번갈아 합니다. 큰 파일(8 MB 이상)은 무버퍼로 읽는 스레드와 쓰는 스레드가 동시에 일합니다.	Between SSDs, many small files are copied at once; HDDs get one file at a time in big chunks; within the same HDD, reads and writes alternate in 64 MB chunks. Big files (8 MB and up) use an unbuffered reader thread and writer thread working at the same time.
+알림 띄우기 (MapNow 창이 앞에 없을 때)	Show a notification (when MapNow isn't in front)
+소리 내기	Play a sound
+절전 · PC 끄기 · MapNow 닫기는 '작업' 화면 위쪽의 '다 끝나면' 에서 이번만 고릅니다.	Sleep, shut down or close MapNow is chosen per session under "When done" at the top of the Jobs screen.
+실험실	Labs
+최대 속도 (MB/s)	Max speed (MB/s)
+모두 끄기	Turn all off
+실험 기능을 모두 끕니다 (시스템 설정은 바꾸지 않음)	Turns off all experimental features (no system settings are changed)
+네트워크	network
+이동식	removable
+SSD → SSD · 작업자 16 · 큰 파일 동시 2 · 버퍼 32MB×4 · 무버퍼	SSD → SSD · 16 workers · 2 big files at once · buffer 32MB×4 · unbuffered
+다른 프로세스가 파일을 사용 중이기 때문에 프로세스가 액세스 할 수 없습니다.	The process cannot access the file because it is being used by another process.
+폴더를 읽지 못함	Couldn't read the folder
+탐색기보다 빠른 파일 복사 · 이동	Fast file copy and move
+클립보드에 복사하거나 잘라 낸 파일이 없습니다.\n탐색기에서 파일을 복사(Ctrl+C) · 잘라내기(Ctrl+X) 한 뒤 다시 해 보세요.	There are no copied or cut files on the clipboard.\nCopy (Ctrl+C) or cut (Ctrl+X) files in Explorer, then try again.
+알 수 없는 명령: {0}	Unknown command: {0}
+사용법: mapnow <명령> [옵션] [--json] [-q] [-y]	Usage: mapnow <command> [options] [--json] [-q] [-y]
+copy <원본>... <대상 폴더> [옵션]	copy <source>... <destination folder> [options]
+복사 — 원본(파일 · 폴더)을 대상 폴더 안으로	Copy — the sources (files, folders) into the destination folder
+move <원본>... <대상 폴더> [옵션]	move <source>... <destination folder> [options]
+이동 — 같은 디스크면 이름만 바꿔 바로 끝남	Move — on the same disk it's just a rename, done instantly
+다 쓴 뒤 디스크에서 다시 읽어 원본 해시와 비교	After writing, read back from disk and compare with the source hash
+같은 이름이 있을 때 (기본: 물어보기, -y = 덮어쓰기, 입력이 없으면 건너뛰기)	When the name exists (default: ask; -y = overwrite; no input = skip)
+대상을 원본과 똑같이 (바뀐 것만 복사 + 원본에 없는 것은 휴지통으로, --purge 는 바로 지움)	Make the destination match the source (copy changes only + items not in the source go to the Recycle Bin; --purge deletes them)
+  -t <작업자 수>  --buf <MB>  --buffered | --unbuffered	  -t <workers>  --buf <MB>  --buffered | --unbuffered
+성능 (기본: 디스크 종류(SSD · HDD · 네트워크)를 보고 자동)	Performance (default: automatic from the disk type — SSD, HDD, network)
+  -x <패턴>  --retries <횟수>  --acl  --no-times  --no-attrs  --no-streams	  -x <pattern>  --retries <n>  --acl  --no-times  --no-attrs  --no-streams
+빼기(* ?) · 다시 시도 · 권한(ACL) 복사 · 시간 · 속성 · 추가 데이터 흐름(ADS) 보존 끄기	Exclude (* ?) · retries · copy permissions (ACL) · don't keep times, attributes, alternate data streams (ADS)
+속도 제한 · 뒤에서 조용히 (다른 프로그램이 버벅이지 않게 우선순위 낮춤)	Speed limit · run quietly (lower priority so other apps stay smooth)
+disk <경로>...	disk <path>...
+디스크 종류 · 물리 디스크 번호 · 자동으로 고를 설정 보기	Show disk type, physical disk number and the automatic settings
+탐색기 오른쪽 클릭 · 보내기 · 오른쪽 끌기 메뉴	Explorer right-click, Send to and right-drag menus
+끌어서 놓기를 MapNow 가 맡기 (기본 꺼짐)	Let MapNow handle drag and drop (off by default)
+버전	Version
+예: mapnow copy D:\\사진 E:\\백업 --verify   ·   mapnow move *.iso E:\\이미지 --skip	e.g. mapnow copy D:\\Photos E:\\Backup --verify   ·   mapnow move *.iso E:\\Images --skip
+경로	Path
+종류	Kind
+디스크	Disk
+파일 시스템	File system
+남은 공간	Free
+자동 설정	Auto settings
+오른쪽 클릭 메뉴	Right-click menu
+켜짐	on
+꺼짐	off
+보내기	Send to
+오른쪽 끌기 메뉴	Right-drag menu
+탐색기 메뉴	Explorer menu
+MapNowShell.dll 이 없어 켤 수 없습니다.	Can't turn it on: MapNowShell.dll is missing.
+--mirror 는 copy 에서만 쓸 수 있습니다.	--mirror works with copy only.
+원본과 대상 폴더를 주세요. 예: mapnow copy D:\\사진 E:\\백업	Give the sources and a destination folder, e.g. mapnow copy D:\\Photos E:\\Backup
+찾을 수 없음: {0}	Not found: {0}
+--purge: 대상에만 있는 파일을 휴지통을 거치지 않고 바로 지웁니다. 계속할까요?	--purge: files that exist only in the destination are deleted right away, without the Recycle Bin. Continue?
+이미 있음: {0}	Already exists: {0}
+  원본 {0} · {1}   대상 {2} · {3}	  source {0} · {1}   destination {2} · {3}
+  [o] 덮어쓰기  [s] 건너뛰기  [r] 이름 바꾸기  [n] 새것만  [c] 취소   (대문자 = 모두에 적용) > 	  [o] overwrite  [s] skip  [r] rename  [n] newer only  [c] cancel   (capital = apply to all) >
+… 실패 {0}개 더	… {0} more failures
+{0}: 파일 {1}개 · {2} · {3}초 ({4} MB/s){5}{6}{7}	{0}: {1} files · {2} · {3} s ({4} MB/s){5}{6}{7}
+ · 건너뜀 {0}개	 · {0} skipped
+ · 이름만 바꿈 {0}개	 · {0} renamed only
+{0}초 남음	{0} s left
+{0}분 {1}초 남음	{0} min {1} s left
+{0}시간 {1}분 남음	{0} h {1} min left
+모양	Look
+탐색기 · 업데이트	Explorer · updates
+복사 방식	Copy defaults
+준비 완료	Ready
+MapNow 에 오신 것을 환영합니다. 몇 가지만 정하면 바로 쓸 수 있습니다 — 아무것도 바꾸지 않고 넘어가면 지금 기본값 그대로입니다.	Welcome to MapNow. Pick a few things and you're ready — skip ahead and the current defaults stay as they are.
+탐색기 오른쪽 클릭 메뉴 · 보내기 · 끌기 메뉴, 그리고 자동 업데이트	Explorer right-click, Send to and drag menus, plus automatic updates
+탐색기 메뉴 · 끌어서 놓기 · 새 작업에서 쓰는 기본값	Defaults for the Explorer menu, drag and drop and new jobs
+다 됐습니다. 고른 내용은 설정에서 언제든 바꿀 수 있습니다.	All set. You can change any of this in Settings.
+MapNow 처음 설정	MapNow setup
+모두 건너뛰기	Skip all
+이전	Back
+다음	Next
+{0} / {1} 단계	Step {0} of {1}
+시작하기	Get started
+기본은 '자동' — Windows 의 밝은/어두운 모드와 표시 언어를 따라갑니다. 바꾸면 바로 적용됩니다.	"Auto" by default — follows Windows light/dark mode and display language. Changes apply right away.
+조작	Keys
+Enter · Alt+→ 다음   ·   Alt+← 이전   ·   Esc 닫기 (닫아도 다시 뜨지 않음)\n언제든 '모두 건너뛰기' 를 누르면 지금 기본값 그대로 시작합니다.	Enter · Alt+→ next   ·   Alt+← back   ·   Esc close (it won't come back)\nPress "Skip all" any time to start with the current defaults.
+탐색기에서 파일을 끌어 다른 폴더에 놓으면 탐색기 대신 MapNow 가 복사 · 이동합니다 (Shift = 이동, Ctrl = 복사 규칙은 같음). 특수 폴더(압축 파일 안 · 휴대폰 · 클라우드)와 바로 가기 만들기는 탐색기가 그대로 처리합니다. 끄면 즉시 원래대로 돌아갑니다.	When you drag files in Explorer and drop them on another folder, MapNow copies or moves them instead of Explorer (same rules: Shift = move, Ctrl = copy). Special folders (inside archives, phones, cloud) and creating shortcuts are still handled by Explorer. Turn it off and everything is back to normal immediately.
+포터블 판은 기본으로 꺼져 있습니다 (켜면 이 폴더의 MapNow 를 등록).	Off by default in the portable version (turning it on registers the MapNow in this folder).
+설치 판은 메뉴 · 보내기 · 끌기 메뉴가 기본으로 켜져 있습니다. Windows 11 에서는 오른쪽 클릭 → '더 많은 옵션 표시' 안에 나타납니다.	The installed version turns on the menus, Send to and the drag menu by default. On Windows 11 they appear under right-click → "Show more options".
+MapNow 는 트레이 · 자동 실행 없이, 쓸 때만 켜집니다.	MapNow has no tray icon or autostart; it runs only when you use it.
+다 끝나면 알림 (MapNow 창이 앞에 없을 때)	Notify when done (when MapNow isn't in front)
+더 있어요	There's more
+시간 · 속성 · 추가 데이터 흐름(ADS) 보존(기본 켬) · 권한(ACL) 복사 · 동시 처리 수 · 버퍼 크기는 설정에서 바꿀 수 있습니다. 기본은 디스크 종류(SSD · HDD · 네트워크)를 보고 자동으로 정합니다.	Keeping times, attributes and alternate data streams (on by default), copying permissions (ACL), parallel files and buffer size can be changed in Settings. By default they're chosen automatically from the disk type (SSD, HDD, network).
+모두 기본 꺼짐 · 설정 맨 아래에서도 켜고 끌 수 있습니다	All off by default · also at the bottom of Settings
+고른 내용	Your choices
+끌기 메뉴	drag menu
+자동 업데이트	Automatic updates
+{0}개 켜짐	{0} on
+이렇게 쓰세요	How to use it
+• 탐색기에서 오른쪽 클릭 → MapNow → 복사할 곳 · 이동할 곳을 고르세요.\n• 탐색기에서 복사(Ctrl+C) · 잘라내기(Ctrl+X) 한 뒤 대상 폴더 빈 곳을 오른쪽 클릭 → 'MapNow 로 붙여넣기'.\n• 파일을 MapNow 창에 끌어다 놓아도 됩니다.\n• 명령 줄: mapnow copy D:\\사진 E:\\백업 --verify\n\n이 마법사는 설정 › 처음 설정 다시 에서 언제든 다시 열 수 있습니다.	• In Explorer, right-click → MapNow → Copy to / Move to.\n• Copy (Ctrl+C) or cut (Ctrl+X) files in Explorer, then right-click an empty spot in the destination folder → "Paste with MapNow".\n• Or drop files on the MapNow window.\n• Command line: mapnow copy D:\\Photos E:\\Backup --verify\n\nYou can open this wizard again any time from Settings › Run setup again.
+복사할 곳 고르기…	Copy to…
+이동할 곳 고르기…	Move to…
+이 폴더에 붙여넣기	Paste into this folder
+MapNow 로 붙여넣기	Paste with MapNow
+MapNow 로 여기에 복사	Copy here with MapNow
+MapNow 로 여기에 이동	Move here with MapNow
+속도 그래프 — 작업이 시작되면 그려집니다	Speed graph — drawn once the job starts
+최고 {0}/s · 지금 {1}/s	peak {0}/s · now {1}/s
+이 폴더로	Select folder
+물어보기	Ask
+덮어쓰기	Overwrite
+건너뛰기	Skip
+새것만 (원본이 더 새로우면 덮어쓰기)	Newer only (overwrite if the source is newer)
+이름 바꾸기 (둘 다 남김)	Rename (keep both)
+바뀐 것만 (크기 · 시간이 같으면 건너뛰기)	Changed only (skip if size and time match)
+원본이 더 새롭습니다	The source is newer
+대상이 더 새롭습니다	The destination is newer
+수정한 시간이 같습니다	Same modified time
+같은 이름이 있습니다	The name already exists
+원본	Source
+대상	Destination
+새것만	Newer only
+이름 바꾸기	Rename
+남은 것 모두에 같은 선택 적용	Apply the same choice to all remaining
+어디로 이동할까요?	Move where?
+어디로 복사할까요?	Copy where?
+어디로 보낼까요?	Send where?
+Windows 11 에서 설치 판만 쓸 수 있습니다.	Only available in the installed version on Windows 11.
+관리자 권한을 허용해야 켤 수 있습니다.	Admin rights are needed to turn this on.
+Windows 11 메뉴를 등록하지 못했습니다: 	Couldn't register the Windows 11 menu:
+작업 내용	Job

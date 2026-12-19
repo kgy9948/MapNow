@@ -1,0 +1,30 @@
+# Changelog
+
+## 1.0.0 (2026-12-19) — 첫 판
+- **복사 · 이동 엔진**: 훑기와 복사를 동시에 (탐색기처럼 '계산 중' 을 기다리지 않음) · 디스크 종류(SSD · HDD · 네트워크 · 이동식)와 물리 디스크 번호를 알아내 동시성 · 버퍼를 자동으로 · 작은 파일은 여러 작업자가 동시에 Windows CopyFile 로 (Defender 가 '복사본' 으로 알아봐 다시 검사하지 않음) · 큰 파일(8 MB 이상)은 무버퍼(FILE_FLAG_NO_BUFFERING) 읽기 스레드 ↔ 쓰기 스레드 파이프라인, 미리 공간 잡기, 임시 이름으로 쓰고 다 되면 바꾸기 · 같은 HDD 안에서는 읽기 · 쓰기를 64 MB 씩 번갈아 · 같은 볼륨 이동은 이름만 바꾸기 (이미 있는 폴더에 합칠 때도 파일마다 이름 바꾸기)
+- **검증**: xxHash64 (기본) · CRC32 — 쓰는 동안 원본 해시, 다 쓴 뒤 무버퍼로 디스크에서 다시 읽어 비교
+- **같은 이름**: 묻기 · 덮어쓰기 · 건너뛰기 · 새것만 · 이름 바꾸기 · 바뀐 것만 + '남은 것 모두에 적용'. 읽기 전용 · 숨김 대상도 덮어쓰기
+- **실패 처리**: 잠긴 파일 · 네트워크 끊김은 자동으로 다시 시도한 뒤 실패 목록에, '실패한 것 다시' · 목록 복사
+- **보존**: 긴 경로(260자 넘게) · 만든 · 수정한 · 접근한 시간 · 속성 · 추가 데이터 흐름(ADS) · 선택하면 권한(ACL) · 폴더 시간과 속성
+- **대기열**: 같은 디스크를 쓰는 작업은 차례로, 다른 디스크끼리는 동시에 · 일시정지 · 계속 · 취소 · 보류 · 속도 그래프 · 남은 시간 · 다 끝나면 알림 · 소리 · 절전 · PC 끄기 · MapNow 닫기
+- **미러**: 대상을 원본과 똑같이 (바뀐 것만 복사 + 원본에 없는 것은 휴지통으로)
+- **탐색기 연결** (현재 사용자, 관리자 권한 없이): 오른쪽 클릭 › MapNow › 복사할 곳 · 이동할 곳 · 이 폴더에 붙여넣기, 폴더 빈 곳 'MapNow 로 붙여넣기' (복사 · 잘라내기 모두), 보내기, 오른쪽 끌기 메뉴 'MapNow 로 여기에 복사 · 이동', **끌어서 놓기 대체** (기본 꺼짐, 켤 때 경고) — MapNowShell.dll(x64), 버전별 사본을 등록해 업데이트 때 잠기지 않음. **Windows 11 첫 오른쪽 클릭 메뉴** (ZipNow 와 같은 IExplorerCommand + 서명된 sparse 패키지, 처음 한 번 UAC)
+- 여러 파일을 골라 메뉴를 눌러도 작업 하나로, 이미 켜진 MapNow 가 있으면 그 대기열로
+- **CLI**: `mapnow copy` · `move` (`--verify` `--hash` `--mirror` `--purge` `--overwrite|--skip|--newer|--rename|--changed` `-t` `--buf` `--buffered|--unbuffered` `-x` `--retries` `--acl` `--no-times` `--limit` `--quiet` `--json`) · `disk` · `shell on|off|status` · `shell dragdrop on|off`
+- 실험실 (기본 꺼짐): 🧪 뒤에서 조용히 복사 · 🧪 속도 제한 · 🧪 다 끝나면 창 닫기
+- 처음 설정 마법사 · 심플 다크 / 심플 라이트 (시스템 따름) · 한국어 / English · 자체 업데이트 (사이트 releases.json 먼저) · 버그 리포트
+
+---
+
+- **Copy/move engine**: scanning and copying run together (no "calculating…" wait) · detects SSD, HDD, network and removable drives plus the physical disk and tunes parallelism and buffers automatically · small files are copied by several workers at once through Windows CopyFile (Defender recognises them as copies and doesn't rescan) · big files (8 MB+) go through an unbuffered (FILE_FLAG_NO_BUFFERING) reader thread ↔ writer thread pipeline with preallocation, written under a temporary name and renamed when complete · on the same HDD, reads and writes alternate in 64 MB blocks · same-volume moves are renames (also file by file when merging into an existing folder)
+- **Verification**: xxHash64 (default) or CRC32 — the source is hashed while writing, then the copy is read back unbuffered from disk and compared
+- **Name conflicts**: ask, overwrite, skip, newer only, rename, changed only + "apply to all"; read-only and hidden targets are overwritten too
+- **Failures**: locked files and network drops are retried automatically, then listed; "Retry failed", copy the list
+- **Keeps**: long paths (over 260 characters), created/modified/accessed times, attributes, alternate data streams (ADS), optionally permissions (ACL), folder times and attributes
+- **Queue**: jobs on the same disk run one after another, different disks at the same time · pause, resume, cancel, hold · speed graph · time left · when done: notification, sound, sleep, shut down or close MapNow
+- **Mirror**: make the destination match the source (copy changes only + items not in the source go to the Recycle Bin)
+- **Explorer integration** (current user, no admin): right-click › MapNow › Copy to · Move to · Paste into this folder, "Paste with MapNow" on a folder background (copy and cut), Send to, the right-drag menu "Copy / Move here with MapNow", **drag-and-drop replacement** (off by default, warns when turned on) — MapNowShell.dll (x64), registered as a per-version copy so updates are never blocked by a locked file. **Windows 11 main right-click menu** (same IExplorerCommand + signed sparse package as ZipNow, one UAC prompt the first time)
+- Selecting many files still makes one job, and an already running MapNow takes it into its queue
+- **CLI**: `mapnow copy` · `move` (`--verify` `--hash` `--mirror` `--purge` `--overwrite|--skip|--newer|--rename|--changed` `-t` `--buf` `--buffered|--unbuffered` `-x` `--retries` `--acl` `--no-times` `--limit` `--quiet` `--json`) · `disk` · `shell on|off|status` · `shell dragdrop on|off`
+- Labs (off by default): 🧪 copy quietly in the background · 🧪 speed limit · 🧪 close the window when done
+- First-run setup wizard · simple dark / simple light (follows the system) · Korean / English · self-update (site releases.json first) · bug report

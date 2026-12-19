@@ -1,0 +1,83 @@
+# MapNow
+
+**탐색기보다 빠른 파일 복사 · 이동 (Move And coPy Now) — 디스크를 알아보고, 기다리지 않고, 검증까지.**
+**File copy and move that beats Explorer — disk-aware, no waiting, verified.**
+
+**[🌐 웹사이트 · Website](https://kgy9948.github.io/MapNow/)** · [다운로드 · Download](../../releases/latest)
+
+## 탐색기 복사 · 이동의 단점과 MapNow
+| 탐색기 | MapNow |
+|---|---|
+| '시간 계산 중' 을 한참 기다림 | 훑기와 복사를 동시에 — 바로 시작, 남은 시간은 훑기가 끝나면 정확해짐 |
+| 작은 파일 수만 개는 하나씩 → 매우 느림 | SSD 끼리는 16개 동시에 (작은 파일 3만 개를 탐색기보다 17배 빠르게) |
+| HDD · 같은 디스크에서 읽기 · 쓰기가 섞여 헤드가 왔다 갔다 | HDD 는 하나씩 큰 덩어리로, 같은 HDD 안에서는 64 MB 씩 번갈아 |
+| 끝나도 제대로 복사됐는지 알 수 없음 | 검증: 쓰는 동안 원본 해시(xxHash64 · CRC32), 다 쓴 뒤 디스크에서 다시 읽어 비교 |
+| 오류가 나면 거기서 멈추고 처음부터 | 잠긴 파일은 다시 시도한 뒤 실패 목록에, 나머지는 계속, 실패한 것만 다시 |
+| 여러 복사를 동시에 하면 서로 느려짐 | 대기열: 같은 디스크 작업은 차례로, 다른 디스크끼리는 동시에 |
+| 같은 이름: 하나씩 묻거나 전부 | 묻기 · 덮어쓰기 · 건너뛰기 · 새것만 · 이름 바꾸기 · 바뀐 것만 + 모두에 적용 |
+| 260자 넘는 경로 · ADS · 만든 시간을 잃기도 | 긴 경로 · 만든/수정한/접근한 시간 · 속성 · ADS · (선택) 권한(ACL) 보존 |
+| 일시정지는 되지만 끄면 처음부터, 반쯤 쓴 파일이 남음 | 일시정지 · 계속 · 취소, 큰 파일은 임시 이름으로 써서 반쯤 쓴 파일이 남지 않음 |
+
+## 기능
+- **엔진**: 작은 파일은 여러 작업자가 동시에 Windows CopyFile 로 (Defender 가 '복사본' 으로 알아봐 다시 검사하지 않아 직접 읽고 쓰는 것보다 2~3배 빠름), 큰 파일(8 MB 이상)은 무버퍼(FILE_FLAG_NO_BUFFERING) 읽기 스레드 ↔ 쓰기 스레드 파이프라인 (미리 공간 잡기, 임시 이름 → 바꾸기), 같은 볼륨 이동은 이름만 바꾸기
+- **디스크 자동 감지**: SSD · HDD(탐색 지연) · 네트워크 · 이동식, 물리 디스크 번호까지 — `mapnow disk` 로 확인
+- **대기열 · 진행**: 속도 그래프 · 남은 시간 · 일시정지 · 계속 · 취소 · 보류 · 끝나면 알림 · 소리 · 절전 · PC 끄기
+- **미러**: 대상을 원본과 똑같이 (바뀐 것만 + 원본에 없는 것은 휴지통으로)
+- **탐색기**: 오른쪽 클릭 › MapNow › 복사할 곳 · 이동할 곳 · 이 폴더에 붙여넣기 · 폴더 빈 곳 'MapNow 로 붙여넣기' · 보내기 · 오른쪽 끌기 메뉴 · Windows 11 첫 메뉴 · **끌어서 놓기 대체** (선택, 기본 꺼짐)
+- 실험실 (기본 꺼짐): 🧪 뒤에서 조용히 복사 · 🧪 속도 제한 · 🧪 다 끝나면 창 닫기
+- 처음 설정 마법사 · 심플 다크 / 심플 라이트 (시스템 따름) · 한국어 / English · 자체 업데이트 · 버그 리포트
+
+## 속도
+같은 PC 에서 잰 값 (i5-12400F · 32 GB · Samsung 980 PRO 2TB → ADATA SX8200 Pro / 같은 980 PRO / WD 1TB 7200rpm HDD, Windows 11 · Defender 켬). 괄호는 탐색기 대비. `bench/bench.ps1` 로 다시 잴 수 있습니다.
+Measured on one PC (i5-12400F, 32 GB, Samsung 980 PRO 2TB → ADATA SX8200 Pro / the same 980 PRO / WD 1TB 7200 rpm HDD, Windows 11 with Defender on). Brackets: speed-up over Explorer. Re-run with `bench/bench.ps1`.
+**큰 파일 1개 (8 GB) · one big file (8 GB)** — 디스크에 다 기록될 때까지 (FlushFileBuffers 포함) · until written to disk
+
+| | 다른 NVMe SSD · other NVMe SSD | 같은 NVMe SSD · same NVMe SSD | HDD (7200rpm) · HDD (7200 rpm) |
+|---|---|---|---|
+| 탐색기 (셸 복사) | 8.4초 | 4.3초 | 80.4초 |
+| robocopy (기본) | 8.1초 (1.0×) | 4.0초 (1.1×) | 73.3초 (1.1×) |
+| FastCopy 5.11.3 | 8.3초 (1.0×) | 3.4초 (1.3×) | 75.5초 (1.1×) |
+| MapNow 1.0.0 | **6.7초** (1.3×) | **3.3초** (1.3×) | **70.1초** (1.1×) |
+
+**작은 파일 30,000개 (944 MB) · 30,000 small files (944 MB)** — 도구가 끝날 때까지 · until the tool finishes
+
+| | 다른 NVMe SSD · other NVMe SSD | 같은 NVMe SSD · same NVMe SSD | HDD (7200rpm) · HDD (7200 rpm) |
+|---|---|---|---|
+| 탐색기 (셸 복사) | 89.8초 | 102.7초 | 96.2초 |
+| robocopy (기본) | 15.0초 (6.0×) | 25.4초 (4.0×) | 29.5초 (3.3×) |
+| FastCopy 5.11.3 | 33.6초 (2.7×) | 51.5초 (2.0×) | 43.3초 (2.2×) |
+| MapNow 1.0.0 | **5.4초** (16.7×) | **8.2초** (12.6×) | **22.8초** (4.2×) |
+- 큰 파일 원본은 도구마다 캐시에 없는 새 사본(무버퍼로 씀)을 써서 버퍼를 쓰는 도구가 캐시 덕을 보지 않게 했습니다. 큰 파일은 '디스크에 다 기록될 때까지' 로 잽니다 (탐색기 · robocopy 는 8 GB 가 메모리 캐시에 들어가 창이 먼저 닫힘).
+- For big files each tool gets a fresh uncached copy (written unbuffered) so buffered tools don't profit from the cache; big-file times run until the data is on disk (Explorer and robocopy finish early because 8 GB fits in the RAM cache).
+
+## CLI
+```
+mapnow copy D:\사진 E:\백업 --verify
+mapnow move D:\다운로드\*.iso E:\이미지 --skip
+mapnow copy D:\프로젝트 \\NAS\백업 --mirror
+mapnow copy D:\영상 E:\ --limit 80 --quiet
+mapnow copy src dst --json
+mapnow disk D:\ E:\
+mapnow shell on | off | status
+mapnow shell dragdrop on | off
+```
+종료 코드: 0 성공 · 2 잘못된 인자 · 3 일부 실패 · 130 취소. 설치하면 PATH 에 등록됩니다.
+
+## 앱 성격
+| 항목 | |
+|---|---|
+| 관리자 권한 | X (Windows 11 첫 메뉴를 켤 때 인증서 신뢰에 한 번만) |
+| 자동 실행 | X |
+| LauncherNow 실행 · 관리 · 업데이트 | O |
+| 앱 자체 자동 업데이트 | O |
+| 추가 테마 | X (심플 다크 / 라이트) |
+| CLI | O |
+
+## 빌드
+- 앱: `dotnet build -c Release` (.NET Framework 4.8, 런타임 설치 필요 없음)
+- 끌기 메뉴 DLL: `shellext\build.cmd` (MSVC x64) → `shellext\MapNowShell.dll`
+- Windows 11 메뉴 패키지: `shell11\pack.ps1` (서명 키 `signing\` 은 저장소에 없음)
+- 설치 파일 · 포터블: `bash NowKit/package.sh MapNow`
+
+## English
+MapNow replaces Explorer's slow copy and move. It starts copying while still scanning, detects SSDs, HDDs, network and removable drives (and the physical disk) to choose parallelism and buffers, copies many small files at once through Windows CopyFile, streams big files through an unbuffered reader/writer pipeline, alternates reads and writes in 64 MB blocks on the same HDD, and renames instead of copying for same-volume moves. It verifies with xxHash64 or CRC32 by reading the copy back from disk, retries locked files and lists failures, queues jobs per disk, keeps long paths, timestamps, attributes, alternate data streams and optionally ACLs, and plugs into Explorer: right-click menus, Paste with MapNow, Send to, the right-drag menu, the Windows 11 main menu and an optional drag-and-drop replacement. MIT License.

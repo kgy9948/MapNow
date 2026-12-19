@@ -1,0 +1,34 @@
+# build output
+bin/
+obj/
+out/
+*.user
+.vs/
+
+# Android (android/)
+android/**/build/
+android/.gradle/
+android/.kotlin/
+android/**/.cxx/
+android/.idea/
+*.apk
+*.aab
+# local / secret files - never publish
+android/local.properties
+android/signing/
+android/keystore/
+*.jks
+*.keystore
+keystore.properties
+
+# Windows 11 menu package signing key (never commit)
+signing/
+
+# shell extension build output
+shell11/out/
+shellext/*.obj
+shellext/*.exp
+shellext/*.lib
+shellext/build.log
+bench/results-raw/
+shellext/MapNowShell.dll
