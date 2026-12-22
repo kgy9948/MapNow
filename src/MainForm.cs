@@ -23,6 +23,7 @@ namespace MapNow
         Timer _tick;
         Action _refresh;
 
+        public override string UpdateBlock => Jobs.Active.Any() ? "아직 복사 · 이동하는 중입니다. 끝나면 업데이트할 수 있습니다." : null;
         public MainForm(Dictionary<string, object> req) : base(1080, 740)
         {
             Cur = this;

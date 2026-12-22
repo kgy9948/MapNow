@@ -19,6 +19,8 @@ namespace MapNow
             {
                 Name = "MapNow", Repo = "kgy9948/MapNow", Brand = Color.FromArgb(0x3E, 0x6F, 0xF2),
                 DescKo = "탐색기보다 빠른 파일 복사 · 이동", DescEn = "Fast file copy and move",
+                UpdateKo = "복사 · 이동이 모두 끝난 뒤에 설치합니다. 작업이 남아 있으면 시작하지 않습니다.",
+                UpdateEn = "This installs only after every copy and move has finished. It will not start while jobs remain.",
                 NeedsAdmin = false, ExtraThemes = false, Cli = true,
             };
             if (Updater.HandleApplyUpdate(args)) return 0;
