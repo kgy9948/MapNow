@@ -125,7 +125,7 @@ namespace MapNow
             {
                 try
                 {
-                    if (_tray == null) { _tray = new NotifyIcon { Icon = Icon, Text = "MapNow", Visible = true }; _tray.BalloonTipClicked += (s, e) => { Post(() => { var f = Cur; if (f == null) return; if (f.WindowState == FormWindowState.Minimized) f.WindowState = FormWindowState.Normal; f.Activate(); }); }; }
+                    if (_tray == null) { _tray = new NotifyIcon { Icon = Icon, Text = "MapNow", Visible = true }; NoFlicker.KeepTrayIcon(_tray); _tray.BalloonTipClicked += (s, e) => { Post(() => { var f = Cur; if (f == null) return; if (f.WindowState == FormWindowState.Minimized) f.WindowState = FormWindowState.Normal; f.Activate(); }); }; }
                     _tray.Visible = true;
                     _tray.ShowBalloonTip(6000, "MapNow — " + title, body, j.Failed.Count > 0 ? ToolTipIcon.Warning : ToolTipIcon.Info);
                 }

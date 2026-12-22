@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.2.1 (2026-12-22) — 깜빡임 · 끊김 고침 · Flicker fixes
+- **페이지를 바꿀 때 깜빡이던 것 고침**: 예전에는 덜 그려진 화면이 최대 0.1초 동안 조각조각 보였습니다. 이제 다 그린 뒤 한 번에 바뀝니다
+- **창이 사라졌다 나타나지 않음**: 테마 · 언어 · 모니터 배율이 바뀔 때 새 창을 다 그린 뒤 바꿔 끼웁니다. 알림 영역에 있거나 최소화한 창은 저절로 튀어나오지 않고, 다른 프로그램(게임)을 쓰는 중이면 포커스를 가져오지 않으며, 최대화한 창은 그대로 최대화됩니다
+- 게임 전체 화면 전환처럼 배율이 잠깐 바뀔 때 여러 번 다시 그리지 않음 · 같은 페이지를 다시 그려도 보던 자리 유지
+- **알림 영역 아이콘이 없어졌다 생기지 않음**: 탐색기가 다시 시작되거나 화면 배율이 바뀌어도 아이콘을 다시 넣고 (관리자 권한으로 켠 경우 포함), 끝낼 때 남는 유령 아이콘을 지웁니다
+
+---
+- **No more flicker when switching pages**: half-drawn pages used to show for up to 0.1 s; the new page now appears all at once
+- **The window no longer vanishes and comes back** when the theme, language or monitor scale changes. Hidden or minimized windows stay put, focus is not taken from the app or game you are using, and maximized windows stay maximized
+- Brief scale changes (a game going full screen) no longer redraw the window several times; refreshing a page keeps your scroll position
+- **The notification area icon stays**: it is put back when Explorer restarts or the scale changes (also when running as administrator), and no ghost icon is left after exit
+
 ## 1.2.0 (2026-12-20) — 휴대폰 ADB 여러 줄 전송 · 작은 파일 더 빠르게
 - **휴대폰 · 휴대용 게임기를 ADB 로 (USB 디버깅)**: 파일을 8줄로 나눠 줄마다 tar 흐름으로 동시에 보내고(PC 는 줄마다 다른 코어가 읽고 묶음, 기기도 줄마다 따로 풂) 동시에 가져옴. 안드로이드는 SD 카드에 파일을 하나 만들 때마다 미디어 처리를 기다리는데, 여러 줄이면 그 기다림이 겹침 — Retroid Pocket 5 (Android 13) SD 카드에 작은 파일 5,000개: `adb push` 약 33분 → **2분 3초**, 200개: MTP 16.3초 → **5.7초**. 가져오기 5,000개 5.5초. 수정 시간 보존, 같은 이름 처리(덮어쓰기 · 건너뛰기 · 새것만 · 바뀐 것만 · 이름 바꾸기 · 묻기), 일시정지 · 취소
 - MTP 로 고른 휴대폰 위치(mtp:기기\External\…)도 USB 디버깅이 켜져 있으면 저절로 ADB 로. '어디로?' · 새 작업에 **📱 기기 · 내장 저장공간 / SD 카드 (ADB)** 단추와 기기 안 폴더 고르기, 설정 › 휴대폰 (ADB) 에서 끄기 · 줄 수. CLI `adb:/storage/XXXX-XXXX/폴더`, `--streams`, `--mtp`, `mapnow devices` 에 ADB 저장소
