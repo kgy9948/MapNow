@@ -25,6 +25,10 @@ namespace MapNow
             {
                 try
                 {
+                    var pk = Vfs.KindOf(p);
+                    if (pk == Place.Archive) { foreach (var d in Native.Volume(Vfs.ArcFile(p)).Disks) keys.Add("disk:" + d); continue; }
+                    if (pk == Place.Net) { keys.Add("srv:" + Vfs.NetSite(p).ToLowerInvariant()); continue; }
+                    if (pk == Place.Registry || pk == Place.Set || pk == Place.Home) continue;
                     if (Device.Is(p)) { keys.Add("dev:" + Device.Leaf(p.Split('\\')[0]).ToLowerInvariant()); continue; }
                     var v = Native.Volume(p);
                     if (v.Kind == Native.Kind.Network) keys.Add("net:" + v.Root.ToLowerInvariant());
@@ -75,6 +79,7 @@ namespace MapNow
         /// <summary>실패한 항목만 새 작업으로 다시</summary>
         public static Job RetryFailed(Job j)
         {
+            if (j.Spec.Runner != null) return Add(j.Spec.Clone(), x => { x.Ask = j.Ask; x.Confirm = j.Confirm; });   // 압축 · 서버 작업은 통째로 다시
             var items = j.Failed.Where(f => f.Src != null && Native.Exists(f.Src)).ToList();
             if (items.Count == 0) return null;
             // 원본 폴더 구조를 지키려고 파일마다 대상 폴더를 따로: 같은 대상 폴더끼리 묶어 작업 하나씩

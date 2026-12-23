@@ -35,6 +35,8 @@ namespace MapNow
                 return 0;
             }
             if (args.Length > 0 && (args[0] == "--copy-to" || args[0] == "--move-to" || args[0] == "--sendto" || args[0] == "--paste" || args[0] == "--drop")) return Verb(args[0], args.Skip(1).ToList());
+            if (args.Length > 0 && args[0] == "--fm-admin") return Links.Admin(args);
+            if (args.Length > 0 && args[0] == "open") return Verb("open", args.Skip(1).ToList());
             if (args.Length > 0 && !args[0].StartsWith("--")) return CliMain(args);
             if (args.Length > 0 && (args[0] == "--help" || args[0] == "-h" || args[0] == "/?")) return CliMain(new[] { "help" });
             if (!Kit.SingleInstance()) return 0;
@@ -69,6 +71,7 @@ namespace MapNow
                     if (move) try { Clipboard.Clear(); } catch { }   // 잘라내기는 한 번만 붙여넣음 (탐색기와 같게)
                     req = MiniJson.O("op", move ? "move" : "copy", "src", files.Cast<object>().ToList(), "dest", dest);
                 }
+                else if (verb == "open") req = MiniJson.O("op", "open", "dest", a.Count == 0 ? "" : Vfs.KindOf(a[0]) == Place.Local ? Path.GetFullPath(a[0]) : a[0], "dest2", a.Count > 1 ? Vfs.KindOf(a[1]) == Place.Local ? Path.GetFullPath(a[1]) : a[1] : null);
                 else if (verb == "--drop")
                 {
                     // MapNowShell.dll 이 부름: --drop copy|move <대상 폴더> @목록파일
@@ -168,6 +171,7 @@ namespace MapNow
                 ("  --streams <줄 수>  --mtp", "휴대폰 ADB 동시 줄 수 (기본 8) · ADB 대신 MTP 로"),
                 ("devices", "USB · SD 카드와 휴대폰 · 기기(MTP) 목록 — 휴대폰은 mtp:기기\\저장소\\폴더 로 씀"),
                 ("disk <경로>...", "디스크 종류 · 물리 디스크 번호 · 자동으로 고를 설정 보기"),
+                ("open <폴더> [반대쪽 폴더]", "파일 화면(두 창)을 그 폴더로 열기"),
                 ("shell on|off|status", "탐색기 오른쪽 클릭 · 보내기 · 오른쪽 끌기 메뉴"),
                 ("version", "버전") })
             { Cli.Out("  " + I18n.T(u)); Cli.Out("      " + I18n.T(d)); }

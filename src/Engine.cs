@@ -41,6 +41,8 @@ namespace MapNow
         public int LimitMBps; public bool Quiet;
         /// <summary>다 끝나면 대상 USB · SD 카드를 안전하게 꺼내기</summary>
         public bool Eject;
+        /// <summary>엔진 대신 할 일 (압축 · 서버 전송 · 지우기처럼 대기열만 같이 쓰는 작업)</summary>
+        public Action<Job> Runner;
         public List<string> Exclude = new List<string>();
         /// <summary>새로 만든 작업에 붙이는 이름 (화면용)</summary>
         public string Title;
@@ -240,9 +242,10 @@ namespace MapNow
             public bool Fat32;
         }
 
-        static void Execute(Job job)
+        internal static void Execute(Job job)
         {
             var s = job.Spec;
+            if (s.Runner != null) { s.Runner(job); job.ScanDone = true; return; }
             if (s.Sources.Count == 0) throw new InvalidOperationException(I18n.T("옮길 항목이 없습니다."));
             // 휴대폰 · 카메라처럼 드라이브 문자가 없는 기기 → Windows 셸 복사 엔진
             if (Device.Is(s.Dest) || s.Sources.Any(Device.Is)) { if (!Adb.TryRun(job)) Device.Run(job); return; }   // USB 디버깅이면 ADB 여러 줄, 아니면 MTP

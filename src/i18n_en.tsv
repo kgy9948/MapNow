@@ -359,3 +359,783 @@ adb 없음	no adb
 가져올 항목을 고르세요.	Choose the items to bring.
 새 폴더 이름	New folder name
 아직 복사 · 이동하는 중입니다. 끝나면 업데이트할 수 있습니다.	Still copying or moving files. You can update when that is done.
+내부	Internal
+내장	Built-in
+기기 쪽에서 쓰기가 끊겨 3번 시도했지만 다 넣지 못했습니다	Writing on the device kept breaking off. Tried 3 times, but not everything was copied
+기기 쪽 줄이 끊겨 {0}개를 다시 보냈습니다 ({1}번째)	A stream broke on the device; resent {0} files (round {1})
+기기 쪽에서 줄이 끊겼습니다	The stream broke off on the device
+이 ZIP 은 암호 · 특수 압축 방식을 써서 Windows 의 tar 가 필요합니다 (Windows 10 1803 이상).	This ZIP uses a password or a special compression method, so it needs Windows tar (Windows 10 1803 or later).
+이 형식을 풀려면 Windows 의 tar 가 필요합니다 (Windows 10 1803 이상).	Extracting this format needs Windows tar (Windows 10 1803 or later).
+: 안전하지 않은 경로라 건너뜀	: skipped (unsafe path)
+이 형식으로 만들려면 Windows 의 tar 가 필요합니다 (Windows 10 1803 이상).	Creating this format needs Windows tar (Windows 10 1803 or later).
+빈 압축 파일입니다	The archive is empty
+압축 파일을 읽지 못했습니다	Couldn't read the archive
+암호가 필요하거나 틀렸습니다	A password is needed or it's wrong
+지원하지 않는 형식이거나 손상된 압축 파일입니다	Unsupported format or damaged archive
+압축 파일이 잘렸습니다 (다운로드가 덜 됐거나 손상됨)	The archive is truncated (incomplete download or damaged)
+한 번에 고른 항목이 너무 많습니다. 상위 폴더를 골라 압축하세요.	Too many items selected at once. Compress their parent folder instead.
+: 찾을 수 없음	: not found
+: 압축하는 동안 파일이 줄어들었습니다	: the file shrank while being compressed
+암호가 걸린 ZIP 은 고칠 수 없습니다.	Password-protected ZIP files cannot be edited.
+이 ZIP 은 ZipNow 가 고칠 수 없는 압축 방식을 씁니다.	This ZIP uses a compression method ZipNow cannot edit.
+ZIP 이 잘려 있습니다	The ZIP is truncated
+ZIP 파일이 아니거나 손상되었습니다 (끝 레코드 없음)	Not a ZIP file, or it's damaged (no end record)
+로컬 헤더가 손상되었습니다	Local header is damaged
+크기가 맞지 않음 (손상)	Size mismatch (damaged)
+CRC 오류 (손상)	CRC error (damaged)
+앱	App
+명령 찾기	Find a command
+모든 명령 보기	Show all commands
+단축키 바꾸기…	Change shortcuts…
+내 명령 만들기 · 고치기…	Create or edit my commands…
+파일 색 규칙…	File color rules…
+설정 내보내기…	Export settings…
+설정 가져오기…	Import settings…
+관리자로 다시 켜기	Restart as administrator
+작업이 끝난 뒤에 다시 켜 주세요.	Restart after the jobs have finished.
+기록 지우기	Clear the log
+위 폴더	Parent folder
+뒤로	Back
+앞으로	Forward
+맨 위로	Go to the root
+새로 고침	Refresh
+주소 입력	Enter an address
+내 PC	My PC
+새 탭에서 열기	Open in a new tab
+반대쪽 창에서 열기	Open in the other pane
+있는 폴더로	Go to its folder
+즐겨찾기에 넣기 · 빼기	Add or remove favorite
+최근에 간 곳…	Recent places…
+드라이브 고르기	Pick a drive
+링크가 가리키는 곳으로	Go to the link target
+레지스트리 열기	Open the registry
+여기서 PowerShell 열기	Open PowerShell here
+여기서 명령 프롬프트 열기	Open Command Prompt here
+여기서 PowerShell 열기 (관리자)	Open PowerShell here (administrator)
+탐색기로 열기	Open in File Explorer
+창 · 탭	Panes · tabs
+반대쪽 창으로	Switch to the other pane
+두 창 맞바꾸기	Swap the two panes
+반대쪽도 이 폴더로	Show this folder in the other pane
+두 창 · 한 창	Two panes or one
+위아래로 나누기	Split top and bottom
+왼쪽 창 	Left pane 
+장소 보이기	Show places
+새 탭	New tab
+이 탭을 반대쪽에도	Open this tab in the other pane too
+탭 닫기	Close tab
+닫은 탭 다시 열기	Reopen closed tab
+다른 탭 모두 닫기	Close all other tabs
+탭 고정	Lock tab
+탭을 반대쪽으로 옮기기	Move tab to the other pane
+다음 탭	Next tab
+이전 탭	Previous tab
+탭 묶음 저장…	Save tab set…
+탭 묶음 열기…	Open tab set…
+보기	View
+자세히	Details
+간단히	Compact
+미리보기 그림	Thumbnails
+그림 크게	Larger thumbnails
+그림 작게	Smaller thumbnails
+이름순	Sort by name
+확장자순	Sort by extension
+날짜순	Sort by date
+크기순	Sort by size
+숨긴 파일 보이기	Show hidden files
+시스템 파일 보이기	Show system files
+목록 거르기	Filter the list
+열 고르기	Choose columns
+폴더 크기 모두 재기	Measure all folder sizes
+미리보기 선반	Preview shelf
+기록 선반	Log shelf
+작업 선반	Jobs shelf
+명령 줄로	Go to the command line
+이름을 명령 줄에 넣기	Put names on the command line
+고르기	Select
+모두 표시	Mark all
+표시 모두 풀기	Clear all marks
+표시 뒤집기	Invert marks
+파일만 표시	Mark files only
+폴더만 표시	Mark folders only
+무늬로 표시…	Mark by pattern…
+무늬로 표시 풀기…	Unmark by pattern…
+같은 확장자 표시	Mark the same extension
+이름이 같은 것 표시 (확장자 무시)	Mark the same name (ignore extension)
+표시 기억하기	Remember marks
+기억한 표시 되살리기	Restore remembered marks
+클립보드의 이름으로 표시	Mark names from the clipboard
+열기	Open
+연결 프로그램…	Open with…
+관리자로 실행	Run as administrator
+고치기	Edit
+반대쪽으로 복사	Copy to the other pane
+반대쪽으로 이동	Move to the other pane
+묻지 않고 반대쪽으로 복사	Copy to the other pane without asking
+여기에 복사본 만들기	Make a copy here
+새 폴더	New folder
+새 파일	New file
+지우기 (휴지통)	Delete (Recycle Bin)
+지우기	Delete
+완전히 지우기	Delete permanently
+속성 · 시간 바꾸기…	Change attributes and times…
+권한 · 소유자…	Permissions and owner…
+링크 만들기…	Create a link…
+파일 나누기…	Split a file…
+나눈 파일 합치기…	Join split files…
+Windows 메뉴…	Windows menu…
+Windows 속성	Windows properties
+클립보드	Clipboard
+클립보드에 복사: {0}개	Copied to the clipboard: {0}
+잘라내기	Cut
+붙여넣기	Paste
+전체 경로 복사	Copy full path
+이름만 복사	Copy name only
+네트워크 경로(UNC)로 복사	Copy as network path (UNC)
+목록을 표로 복사	Copy the list as a table
+목록을 CSV 로 저장…	Save the list as CSV…
+찾기 · 비교	Find · compare
+파일 찾기…	Find files…
+같은 파일(중복) 찾기…	Find duplicate files…
+두 창 비교해서 표시	Compare the panes and mark
+비교 색 지우기	Clear comparison colors
+두 폴더 맞추기(동기화)…	Sync two folders…
+두 파일 비교…	Compare two files…
+비교할 다른 파일을 고르세요 (두 개 표시하거나 반대쪽 창에서 하나).	Pick another file to compare (mark two, or one in the other pane).
+이름 도구	Name tools
+이름 여러 개 바꾸기…	Rename many…
+마지막 여러 개 이름 바꾸기 되돌리기	Undo the last bulk rename
+압축	Archives
+압축하기…	Compress…
+압축 풀기…	Extract…
+여기에 바로 풀기	Extract here now
+압축 파일 검사	Test archives
+압축 비밀번호 입력…	Enter archive password…
+'{0}' 의 비밀번호	Password for '{0}'
+체크섬	Checksums
+체크섬 만들기…	Create checksums…
+체크섬 확인	Verify checksums
+체크섬 바로 보기	Show checksums
+글 도구	Text tools
+글 파일 고치기 도구…	Text file tools…
+줄 · 낱말 · 글자 세기	Count lines, words, characters
+Base64 로 바꾸기	Encode as Base64
+Base64 풀기	Decode Base64
+16진수로 보기	View as hex
+그림 · 소리	Pictures · audio
+그림 바꾸기 (형식 · 크기 · 돌리기)…	Convert pictures (format, size, rotate)…
+오른쪽으로 90° 돌리기	Rotate right 90°
+왼쪽으로 90° 돌리기	Rotate left 90°
+촬영 정보(EXIF · 위치) 지우기	Remove photo info (EXIF, location)
+찍은 날짜 도구…	Date taken tools…
+바탕 화면으로	Set as wallpaper
+듣기 · 이어 듣기	Play in order
+소리 멈추기	Stop audio
+상세 정보 보기	Show details
+상세 정보를 CSV 로 저장…	Save details as CSV…
+소리 파일 태그 지우기	Remove audio tags
+모음 · 서버	Collections · servers
+모음에 넣기…	Add to a collection…
+모음에서 빼기 (파일은 그대로)	Remove from the collection (files stay)
+서버 추가…	Add a server…
+ClientNow 서버 가져오기	Import servers from ClientNow
+서버 연결 끊기	Disconnect from the server
+네트워크 드라이브 연결…	Map network drive…
+네트워크 드라이브 끊기…	Disconnect network drive…
+레지스트리	Registry
+새 값 · 새 키…	New value or key…
+reg 파일로 내보내기…	Export to a .reg file…
+저장: {0}	Saved: {0}
+제어판	Control Panel
+Windows 설정	Windows Settings
+앱 제거	Uninstall apps
+장치 관리자	Device Manager
+디스크 관리	Disk Management
+서비스	Services
+이벤트 보기	Event Viewer
+작업 관리자	Task Manager
+작업 스케줄러	Task Scheduler
+컴퓨터 관리	Computer Management
+네트워크 연결	Network Connections
+디스플레이	Display
+소리	Sound
+전원 옵션	Power Options
+방화벽	Firewall
+환경 변수	Environment variables
+시스템 속성	System Properties
+레지스트리 편집기	Registry Editor
+날짜 · 시간	Date and time
+프린터	Printers
+휴지통 열기	Open the Recycle Bin
+휴지통 비우기…	Empty the Recycle Bin…
+화면 잠그기	Lock the screen
+클립보드에 복사했습니다	Copied to the clipboard
+표시할 이름 무늬 (예: *.jpg;*.png · !*.tmp 는 빼기 · /정규식/)	Name pattern to mark (e.g. *.jpg;*.png · !*.tmp excludes · /regex/)
+표시를 풀 이름 무늬	Name pattern to unmark
+{file} 고른 파일 · {files} 표시한 파일 모두 · {name} 이름 · {base} 확장자 뺀 이름 · {ext} 확장자 · {dir} 이 폴더 · {other} 반대쪽 폴더 · {list} 표시한 경로를 적은 임시 글 파일 · {ask:질문} 실행할 때 물어봄 · {args} 명령 줄에 덧붙인 글	{file} current file · {files} all marked files · {name} name · {base} name without extension · {ext} extension · {dir} this folder · {other} the other folder · {list} temporary text file listing the marked paths · {ask:question} ask when run · {args} text added on the command line
+값을 입력하세요	Enter a value
+내 명령: {0}	My command: {0}
+이름의 일부를 치고 Enter — 흐린 글자는 지금 쓸 수 없는 명령	Type part of a name and press Enter — dimmed commands can't be used right now
+내 명령	My commands
+최근에 간 곳과 즐겨찾기 — 이름의 일부를 치고 Enter	Recent places and favorites — type part of a name and press Enter
+즐겨찾기	Favorites
+멈췄습니다	Stopped
+{0} 을(를) 여기로 이동합니다.	Move {0} here.
+{0} 을(를) 여기로 복사합니다.	Copy {0} here.
+빼고 복사할 이름 (예: *.tmp;node_modules)	Names to leave out (e.g. *.tmp;node_modules)
+권한(ACL)도 함께	Include permissions (ACL)
+폴더가 없습니다. 만들까요?\n\n{0}	The folder doesn't exist. Create it?\n\n{0}
+여러 단계는 \\ 로, 여러 개는 ; 로 나눠 한 번에 만들 수 있습니다.	Use \\ for nested folders and ; to create several at once.
+새 폴더: {0}	New folder: {0}
+새 파일 이름	New file name
+새 파일.txt	New file.txt
+새 파일: {0}	New file: {0}
+{0} — 모음에서만 뺄까요, 파일을 지울까요?	{0} — remove from the collection only, or delete the files?
+모음에서 빼기	Remove from collection
+파일을 휴지통으로	Files to Recycle Bin
+{0} 을(를) 휴지통으로 보낼까요?	Move {0} to the Recycle Bin?
+{0} 을(를) 완전히 지울까요? 되돌릴 수 없습니다.	Permanently delete {0}? This can't be undone.
+휴지통으로	Recycle
+클립보드의 그림을 파일로 저장합니다.	Saves the clipboard picture as a file.
+클립보드의 글을 파일로 저장합니다.	Saves the clipboard text as a file.
+읽기 전용	Read-only
+숨김	Hidden
+보관	Archive
+색인 안 함	Not indexed
+만든 시간	Created
+바뀐 시간	Modified
+연 시간	Accessed
+속성 · 시간 바꾸기	Change attributes and times
+바꾸기	Change
+그대로	Keep
+끄기	Off
+시간 — 비워 두면 그대로 (예: 2026-01-31 14:00 · now)	Times — leave empty to keep (e.g. 2026-01-31 14:00 · now)
+폴더 안의 모든 것에도	Also everything inside folders
+날짜를 읽지 못했습니다: {0}	Couldn't read the date: {0}
+속성 바꾸기: {0}개	Attributes changed: {0}
+실패 {0}: {1}	{0} failed: {1}
+권한 · 소유자	Permissions and owner
+소유자: {0}	Owner: {0}
+내가 소유하기	Take ownership
+모든 권한 주기	Grant full control
+권한 초기화	Reset permissions
+누구	Who
+물려받음	Inherited
+거부	Deny
+허용	Allow
+사용자 · 그룹	User or group
+바꿀 때는 관리자 확인(UAC)이 한 번 뜹니다.	Changing these asks for administrator approval (UAC) once.
+{0} 의 권한을 정말 바꿀까요? Windows 폴더나 프로그램 폴더라면 바꾸지 않는 편이 안전합니다.	Really change the permissions of {0}? It is safer not to change Windows or program folders.
+권한 바꾸기	Change permissions
+링크 만들기	Create a link
+바로 가기	Shortcut
+하드 링크	Hard link
+만들 폴더	Create in folder
+링크 이름	Link name
+하드 링크: 같은 드라이브의 파일 · 심볼릭: 어디든(관리자 확인이 필요할 수 있음) · 정션: 폴더	Hard link: files on the same drive · Symbolic: anywhere (may need administrator approval) · Junction: folders
+링크: {0} → {1}	Link: {0} → {1}
+파일 나누기	Split a file
+나누기	Split
+직접 입력	Custom
+크기를 숫자로 적으세요.	Enter the size as a number.
+조각이 999개를 넘습니다. 크기를 키우세요.	That makes more than 999 parts. Use a larger size.
+합칠 파일을 두 개 이상 표시하거나, 이름.001 조각 위에서 쓰세요.	Mark two or more files to join, or use this on a name.001 part.
+{0}개 조각을 이 순서로 합칩니다: {1}	Joins {0} parts in this order: {1}
+나눈 파일 합치기	Join split files
+파일 합치기	Join files
+무엇으로 비교할까요?	Compare by what?
+이름 · 크기 · 날짜	Name · size · date
+내용까지 (느림)	Contents too (slow)
+두 창 비교	Compare panes
+비교하는 중	Comparing
+두 창 비교: 같음 {0} · 다름 {1}	Panes compared: {0} same · {1} different
+두 폴더의 파일이 모두 같습니다. (하위 폴더는 '맞추기'로)	All files in both folders match. (Use Sync for subfolders)
+다른 항목 {0}개를 표시했습니다. 파랑 = 한쪽에만 · 초록 = 더 새것 · 노랑 = 더 옛것 · 빨강 = 내용이 다름	Marked {0} differences. Blue = one side only · Green = newer · Yellow = older · Red = contents differ
+{0} 을(를) 어느 모음에 넣을까요?	Add {0} to which collection?
+＋ 새 모음	＋ New collection
+모음에 넣기	Add to a collection
+새 모음 이름 — 여러 폴더의 파일을 한 목록에 모아 둡니다 (파일은 옮기지 않음).	Name for the new collection — gathers files from many folders in one list (files are not moved).
+모음	Collections
+압축하기	Compress
+묶기만	Store only
+압축 세기	Compression level
+비밀번호 (zip · AES-256, 비우면 없음)	Password (zip · AES-256, empty = none)
+빼기	Exclude
+항목마다 따로 압축	Compress each item separately
+비밀번호는 zip 에서만 쓸 수 있습니다.	Passwords work with zip only.
+이미 있습니다. 덮어쓸까요?\n\n{0}	It already exists. Overwrite?\n\n{0}
+압축 풀기	Extract
+풀기	Extract
+알아서	Smart
+여기에 바로	Right here
+이름 폴더에	Into a named folder
+비밀번호 (있으면)	Password (if any)
+알아서 = 안에 여러 개가 흩어져 있으면 새 폴더를 만들어 풉니다. 같은 이름이 있으면 '설정 → 기본값'을 따릅니다.	Smart = makes a new folder when the archive holds several loose items. For matching names it follows Settings → Defaults.
+서버 추가	Add a server
+서버 고치기	Edit server
+비밀번호 저장 (이 Windows 사용자만 풀 수 있게 암호화)	Save password (encrypted so only this Windows user can read it)
+주소	Address
+포트	Port
+0 = 기본	0 = default
+사용자	User
+비밀번호	Password
+시작 폴더	Start folder
+SSH 키 파일	SSH key file
+FTP 는 비밀번호와 파일이 암호화되지 않습니다. 될 수 있으면 SFTP · FTPS 를 쓰세요.	FTP does not encrypt passwords or files. Use SFTP or FTPS when you can.
+연결 시험	Test connection
+연결하는 중…	Connecting…
+연결됩니다	Connected successfully
+주소를 적으세요.	Enter an address.
+같은 이름의 서버가 이미 있습니다.	A server with that name already exists.
+서버 {0}개를 가져왔습니다.	Imported {0} servers.
+새 값	New value
+값 고치기	Edit value
+형식	Type
+숫자는 10진 또는 0x16진 · 이진은 16진 바이트 · 여러 줄은 줄바꿈으로	Numbers: decimal or 0x hex · Binary: hex bytes · Multi-line: one per line
+쓸 수 없는 키입니다 (관리자 권한이 필요할 수 있습니다).	This key can't be written (it may need administrator rights).
+레지스트리 값: {0}\\{1}	Registry value: {0}\\{1}
+무엇을 만들까요?	What do you want to create?
+새 키(폴더)	New key (folder)
+새 키 이름	New key name
+찾기	Find
+파일 찾기	Find files
+같은 파일(중복)	Duplicate files
+하위 폴더까지	Include subfolders
+어디서 (; 로 여럿)	Where (separate with ;)
+대소문자	Match case
+낱말 단위	Whole word
+정규식	Regex
+없는 것	Without it
+안에 든 글	Containing text
+또는 16진	or hex
+압축 파일 안도	Inside archives too
+크기 (예: 10M)	Size (e.g. 10M)
+날짜 (예: 2026-01-31 · 7d)	Date (e.g. 2026-01-31 · 7d)
+이름도 같아야	Names must match too
+내용 비교 (해시)	Compare contents (hash)
+날짜	Date
+목록을 창에 펼치기	Show the list in a pane
+찾은 것	Found
+표시한 것 지우기	Delete checked
+{0}개를 휴지통으로 보낼까요?	Move {0} items to the Recycle Bin?
+이름은 *.jpg;*.png 처럼 여럿 · 결과를 두 번 누르면 그 폴더로 갑니다	Use several names like *.jpg;*.png · Double-click a result to go to its folder
+크기를 읽지 못했습니다: {0}	Couldn't read the size: {0}
+찾은 것 {0} · 본 것 {1} · {2}	Found {0} · Checked {1} · {2}
+내용 비교 {0} / {1}	Comparing contents {0} / {1}
+{0} × {1}개	{0} × {1}
+같은 파일 {0}묶음 · 지우면 {1} 확보 (묶음마다 가장 오래된 것 하나는 남기고 표시해 둠)	{0} sets of duplicates · Deleting frees {1} (all but the oldest in each set are checked)
+{0}개를 찾았습니다 · {1}	Found {0} · {1}
+이름 바꾸기: {0}개	Renamed: {0}
+이름 여러 개 바꾸기	Rename many
+넣기 ▾	Insert ▾
+확장자	Ext.
+저장해 둔 것	Saved rules
+찾을 글	Find
+바꿀 글	Replace with
+이름에서	In the name
+확장자에서	In the extension
+전체에서	In the whole name
+번호 시작	Number from
+간격	Step
+자릿수	Digits
+지금 이름	Current name
+새 이름	New name
+이 규칙 저장	Save this rule
+이름의 1~5번째 글자	Characters 1–5 of the name
+이름 끝 3글자	Last 3 characters of the name
+번호	Number
+폴더 이름	Folder name
+수정한 날짜	Modified
+수정한 시각	Modified time
+오늘 날짜	Today's date
+크기(바이트)	Size (bytes)
+{0}개 중 {1}개가 바뀝니다	{1} of {0} will change
+문제 {0}개	{0} problems
+규칙 이름	Rule name
+두 폴더 맞추기	Sync two folders
+양쪽을 최신으로 (지우지 않음)	Update both sides (never deletes)
+오른쪽을 왼쪽과 똑같이 (남는 것은 지움)	Make the right match the left (deletes extras)
+왼쪽을 오른쪽과 똑같이 (남는 것은 지움)	Make the left match the right (deletes extras)
+왼쪽에서 오른쪽으로 더하기만	Only add from left to right
+내용까지 비교 (느림)	Compare contents too (slow)
+같은 것도 보기	Show matching items
+왼쪽	Left
+할 일	Action
+오른쪽	Right
+까닭	Reason
+맞추기	Sync
+다시 비교	Compare again
+같음	Same
+왼쪽에만	Left only
+오른쪽에만	Right only
+왼쪽이 새것	Left is newer
+오른쪽이 새것	Right is newer
+내용이 다름	Contents differ
+→ {0} · ← {1} · 지우기 {2} · {3}   (줄을 두 번 누르면 할 일이 바뀜)	→ {0} · ← {1} · Delete {2} · {3}   (double-click a row to change its action)
+{0}개를 지웁니다 (이 PC 의 파일은 휴지통으로). 계속할까요?	This deletes {0} items (files on this PC go to the Recycle Bin). Continue?
+체크섬 계산 중	Calculating checksums
+체크섬 만들기	Create checksums
+표시한 파일과 폴더 안의 모든 파일을 계산해 목록 파일로 저장합니다.	Calculates every marked file, including those inside folders, and saves a list file.
+체크섬: {0} · 파일 {1}개	Checksums: {0} · {1} files
+체크섬 목록이 아닙니다.	This is not a checksum list.
+다름	Different
+맞음 {0} · 다름 {1} · 없음 {2}	{0} OK · {1} different · {2} missing
+결과	Result
+줄 끝 바꾸기	Change line endings
+탭을 빈칸으로	Tabs to spaces
+줄 정렬	Sort lines
+찾아 바꾸기	Find and replace
+XML 보기 좋게	Format XML
+XML 한 줄로	Minify XML
+JSON 보기 좋게	Format JSON
+JSON 한 줄로	Minify JSON
+인코딩 바꾸기	Change encoding
+줄 끝 빈칸 지우기	Trim line-end spaces
+글 파일 고치기 도구	Text file tools
+{0}개 파일	{0} files
+LF (유닉스)	LF (Unix)
+글자 순	By character
+숫자를 아는 글자 순	By character, number-aware
+숫자 순	By number
+날짜 순	By date
+거꾸로	Reverse
+겹치는 줄 지우기	Remove duplicate lines
+대소문자 무시	Ignore case
+한국어 (949)	Korean (949)
+탭 너비	Tab width
+나누는 글자 (표의 칸으로 정렬할 때)	Separator (to sort by a column)
+몇 번째 칸	Column number
+고치기 전 파일을 .bak 으로 남기기	Keep the original as .bak
+찾을 글을 적으세요.	Enter the text to find.
+글 파일이 아닙니다	Not a text file
+낱말	Words
+글자	Characters
+200 MB 까지 됩니다.	Works up to 200 MB.
+그림 바꾸기	Convert pictures
+{0}개 그림	{0} pictures
+JPG 품질	JPG quality
+긴 변 픽셀 (0 = 그대로)	Longest side in pixels (0 = keep)
+또는 비율 % (0 = 그대로)	or scale % (0 = keep)
+돌리지 않음	No rotation
+좌우 뒤집기	Flip horizontally
+위아래 뒤집기	Flip vertically
+촬영 정보 남기기 (JPG)	Keep photo info (JPG)
+저장할 폴더 · 이름 뒤에 붙일 글	Save to folder · text to add to the name
+원본은 그대로 둡니다. 같은 이름이 있으면 (2) 를 붙입니다.	Originals are kept. If a name exists, (2) is added.
+그림 {0}개를 돌려서 저장합니다. JPG 는 다시 압축됩니다 (품질 95).	This rotates and saves {0} pictures. JPG files are recompressed (quality 95).
+돌리기	Rotate
+그림 돌리기	Rotate pictures
+이 형식은 저장할 수 없습니다. '그림 바꾸기' 를 쓰세요.	This format can't be saved. Use Convert pictures.
+{0}개 파일에서 촬영 정보(카메라 · 날짜 · 위치)를 지웁니다. 그림은 다시 압축하지 않습니다. 되돌릴 수 없습니다.	This removes photo info (camera, date, location) from {0} files. The picture itself is not recompressed. This can't be undone.
+촬영 정보 지우기	Remove photo info
+{0}개 파일에서 제목 · 가수 · 앨범 그림 같은 태그를 지웁니다. 되돌릴 수 없습니다.	This removes tags such as title, artist and cover art from {0} files. This can't be undone.
+태그 지우기	Remove tags
+찍은 날짜로 무엇을 할까요?	What should be done with the date taken?
+파일의 수정 날짜를 찍은 날짜로	Set the file's modified date to the date taken
+파일 이름을 찍은 날짜로 (2026-01-31 14.05.09)	Rename files to the date taken (2026-01-31 14.05.09)
+찍은 날짜를 밀기 (카메라 시계가 틀렸을 때)	Shift the date taken (when the camera clock was wrong)
+찍은 날짜를 파일의 수정 날짜로	Set the date taken to the file's modified date
+찍은 날짜 도구	Date taken tools
+얼마나 밀까요? 예: +1:30 (1시간 30분 뒤로) · -9:00 · +2d	Shift by how much? e.g. +1:30 (1 h 30 min later) · -9:00 · +2d
+찍은 날짜가 없습니다	No date taken
+상세 정보	Details
+단축키 바꾸기	Change shortcuts
+명령을 고르고 아래 칸에서 새 키를 누르세요. 이미 쓰는 키면 새 명령이 가져갑니다.	Pick a command and press the new key in the box below. If the key is in use, the new command takes it.
+모두 처음대로	Reset all
+분류	Category
+키	Key
+키 없애기	Remove key
+처음대로	Reset
+새 키	New key
+프로그램 · PowerShell · MapNow 명령을 이름 붙여 저장합니다. 명령 찾기 · 단축키 · 명령 줄 별칭으로 쓸 수 있습니다.	Save programs, PowerShell or MapNow commands under a name. Use them from Find a command, shortcuts, or command-line aliases.
+새로 만들기	New
+별칭	Alias
+'{0}' 을(를) 지울까요?	Delete '{0}'?
+프로그램	Program
+명령 이어 하기	Command sequence
+덧붙일 인수	Extra arguments
+없애기	Remove
+단축키	Shortcut key
+오른쪽 단추 메뉴에도	Also in the right-click menu
+관리자로	As administrator
+표시한 파일마다 따로	Once per marked file
+프로그램 경로와 인수에 쓸 수 있는 것: 	You can use these in the program path and arguments: 
+PowerShell 에서는 $File $Files $Dir $Other $Args_ 를 쓰세요. 인수에 -NoExit 를 적으면 창을 닫지 않습니다.	In PowerShell use $File $Files $Dir $Other $Args_. Put -NoExit in the arguments to keep the window open.
+한 줄에 하나씩: 명령 id(예: file.copynow) · cd 경로 · 실행할 글. 	One per line: a command id (e.g. file.copynow) · cd path · text to run. 
+이름과 내용을 적으세요.	Enter a name and the contents.
+파일 색 규칙	File color rules
+한 줄에 하나: 무늬=밝은 테마 색,어두운 테마 색 (위에 있는 규칙이 먼저)	One per line: pattern=light theme color,dark theme color (earlier rules win)
+색 고르기…	Pick a color…
+설정을 저장했습니다. 서버 목록과 비밀번호는 넣지 않았습니다.	Settings saved. The server list and passwords are not included.
+MapNow 설정 파일이 아닙니다.	This is not a MapNow settings file.
+지금 설정을 이 파일의 설정으로 바꿉니다. 내 명령(프로그램 실행)도 함께 바뀌니, 믿는 파일만 가져오세요.	This replaces your current settings with the ones in this file. My commands (which run programs) change too, so import only files you trust.
+가져오기	Import
+지금 열어 둔 두 창의 탭을 이름 붙여 저장합니다.	Saves the tabs open in both panes under a name.
+탭 묶음 저장	Save tab set
+탭 묶음 저장: {0}	Tab set saved: {0}
+저장한 탭 묶음이 없습니다.	There are no saved tab sets.
+어느 탭 묶음을 열까요?	Which tab set do you want to open?
+탭 묶음 열기	Open tab set
+서버 연결	Server connection
+⚠ 서버의 키가 전과 다릅니다! 서버를 새로 설치했거나, 누군가 중간에서 가로채는 것일 수 있습니다.	⚠ The server's key has changed! The server may have been reinstalled, or someone may be intercepting the connection.
+처음 연결하는 서버입니다. 서버의 키가 맞는지 확인하세요.	This is the first connection to this server. Check that the server key is correct.
+믿고 연결	Trust and connect
+서버 확인	Check server
+명령 줄 — cd 경로 · 프로그램 · find · >명령 이름	Command line — cd path · program · find · >command name
+시각	Time
+한 일	What was done
+검사	Test
+찍은 날짜	Date taken
+듣기	Play
+두 파일 비교	Compare files
+맞바꾸기	Swap
+같은 곳	Same
+비교	Compare
+미리보기	Preview
+기록	Log
+지금은 쓸 수 없는 명령: {0}	This command can't be used right now: {0}
+기본 열로	Default columns
+{0} 가져오는 중	Fetching {0}
+{0}개를 여기로 이동할까요?\n\n{1}	Move {0} items here?\n\n{1}
+{0}개를 여기로 복사할까요?\n\n{1}	Copy {0} items here?\n\n{1}
+바이트	Bytes
+만든 날짜	Created
+접근한 날짜	Accessed
+속성	Attributes
+거르기에 맞는 항목이 없습니다	Nothing matches the filter
+하드 링크는 파일에만 만들 수 있습니다 (폴더는 정션).	Hard links work for files only (use a junction for folders).
+하드 링크는 같은 드라이브 안에서만 됩니다.	Hard links work only within the same drive.
+정션은 폴더에만 만들 수 있습니다.	Junctions work for folders only.
+관리자 권한을 허용해야 합니다.	Administrator approval is needed.
+모든 권한	Full control
+수정	Modify
+읽기 · 쓰기	Read · write
+읽기 · 실행	Read · execute
+읽기	Read
+특수	Special
+여기에는 복사할 수 없습니다. 드라이브나 폴더를 여세요.	Can't copy here. Open a drive or folder.
+레지스트리는 레지스트리 안에서만 복사할 수 있습니다. 파일로 저장하려면 '레지스트리 내보내기' 를 쓰세요.	Registry items can be copied only within the registry. To save them as a file, use Export to a .reg file.
+PC 를 거쳐 두 단계로	In two steps through the PC
+건너뛴 항목이 있어 원본을 지우지 않았습니다.	Some items were skipped, so the originals were kept.
+이 항목은 파일로 가져올 수 없습니다.	This item can't be fetched as a file.
+암호가 걸린 압축 파일입니다. '압축 풀기' 로 암호를 넣어 주세요.	This archive is encrypted. Enter the password under Extract.
+압축 풀기 · 모든 코어	Extracting · all cores
+ZIP 만 안에 바로 넣을 수 있습니다. 다른 형식은 '압축하기' 로 새로 만드세요.	Only ZIP archives can be added to directly. For other formats, create a new one with Compress.
+{0} · 연결 {1}개 동시	{0} · {1} connections at once
+휴지통으로 보내지 못했습니다 (사용 중이거나 휴지통을 쓸 수 없는 곳)	Couldn't move to the Recycle Bin (in use, or the Recycle Bin isn't available there)
+ZIP 만 안의 항목을 바로 지울 수 있습니다.	Items can be deleted directly only inside ZIP archives.
+ADB 를 쓸 수 없습니다.	ADB is not available.
+이 항목은 지울 수 없습니다.	This item can't be deleted.
+여기에는 만들 수 없습니다.	Can't create anything here.
+여기서는 이름을 바꿀 수 없습니다.	Can't rename here.
+이름 바꾸기: {0} → {1}	Renamed: {0} → {1}
+압축 · 모든 코어	Compressing · all cores
+이상 없음: {0}	No problems: {0}
+읽는 중…	Reading…
+열 수 있는 권한이 없습니다. (관리자로 다시 열기: 명령 '관리자로 다시 켜기')	You don't have permission to open this. (To open it as administrator, use the command Restart as administrator)
+비어 있습니다	Empty
+파일 {0} · 폴더 {1}	{0} files · {1} folders
+{0}개 표시 · {1}	{0} marked · {1}
+폴더 {0} · 파일 {1} · {2}	{0} folders · {1} files · {2}
+숨은 것 {0}	{0} not shown
+드라이브	Drives
+서버	Servers
+휴대폰	Phones
+이름 바꾸기…	Rename…
+즐겨찾기 이름	Favorite name
+위로	Move up
+아래로	Move down
+즐겨찾기에서 빼기	Remove from favorites
+고치기…	Edit…
+연결 끊기	Disconnect
+서버 지우기	Delete server
+'{0}' 을(를) 서버 목록에서 지울까요?	Remove '{0}' from the server list?
+모음 지우기 (파일은 그대로)	Delete collection (files stay)
+안전하게 꺼내기	Eject safely
+디스크 정리…	Disk Cleanup…
+모두 대문자	ALL UPPERCASE
+모두 소문자	all lowercase
+낱말 첫 글자만 대문자	Capitalize Each Word only
+이름만 대문자	Name to UPPERCASE
+이름만 소문자	Name to lowercase
+확장자만 대문자	Extension to UPPERCASE
+확장자만 소문자	Extension to lowercase
+_ 를 빈칸으로	_ to spaces
+빈칸을 _ 로	Spaces to _
+. 을 빈칸으로	. to spaces
+빈칸을 . 으로	Spaces to .
+- 를 빈칸으로	- to spaces
+빈칸을 - 로	Spaces to -
+_ 를 . 으로	_ to .
+. 을 _ 로	. to _
+보기 좋게 정리	Tidy up names
+낱말 첫 글자 대문자	Capitalize Each Word
+첫 글자만 대문자	Capitalize first letter only
+빈 이름	Empty name
+쓸 수 없는 글자	Invalid character
+끝에 점 · 빈칸	Ends with a dot or space
+Windows 예약 이름	Reserved Windows name
+같은 이름이 둘	Duplicate name
+이미 있는 이름	Name already exists
+따옴표가 닫히지 않음 (위치 {0})	Unclosed quote (position {0})
+괄호 짝이 맞지 않음 (위치 {0})	Mismatched bracket (position {0})
+알 수 없는 값 '{0}' (위치 {1})	Unknown value '{0}' (position {1})
+괄호가 닫히지 않음	Unclosed bracket
+16진수 자리가 맞지 않습니다.	Odd number of hex digits.
+이 PC 에 그 그림 형식을 읽는 코덱이 없습니다: {0}	This PC has no codec for that picture format: {0}
+지원하지 않는 형식: {0}	Unsupported format: {0}
+JPG 파일이 아닙니다.	This is not a JPG file.
+태그가 깨져 있습니다.	The tag is damaged.
+준비 안 됨	Not ready
+모음 · {0}개 항목	Collection · {0} items
+바탕 화면	Desktop
+다운로드	Downloads
+문서	Documents
+사진	Pictures
+동영상	Videos
+음악	Music
+서버 목록에 없음: {0}	Not in the server list: {0}
+(기본값)	(Default)
+없어짐	Missing
+일본어 (932)	Japanese (932)
+중국어 (936)	Chinese (936)
+서유럽 (1252)	Western European (1252)
+글	Text
+16진	Hex
+그림	Picture
+줄 바꿈	Wrap lines
+다음 파일	Next file
+이전 파일	Previous file
+몇 번째 줄로?	Go to which line?
+찾지 못했습니다	Not found
+{0}번째 줄	Line {0}
+휠 = 확대 · R = 돌려 보기 · 두 번 누르기 = 실제 크기	Wheel = zoom · R = rotate view · double-click = actual size
+찾기에 16진 바이트(예: 50 4B 03)도 됩니다	You can also search for hex bytes (e.g. 50 4B 03)
+큰 파일이라 앞 64 MB 만	Large file: first 64 MB only
+모두 바꾸기	Replace all
+{0}곳을 바꿨습니다	Replaced {0}
+{0}번째 줄 · {1}번째 칸	Line {0} · Column {1}
+고친 내용을 저장할까요?	Save your changes?
+저장 안 함	Don't save
+20 MB 가 넘는 파일은 보기(F3)로 여세요.	Open files over 20 MB with View (F3).
+글 파일이 아닌 것 같습니다. 고쳐서 저장하면 망가질 수 있습니다. 그래도 열까요?	This doesn't look like a text file. Editing and saving may break it. Open anyway?
+이 인코딩으로 적을 수 없는 글자가 ? 로 바뀝니다. 저장할까요?	Characters this encoding can't store become ?. Save anyway?
+저장했습니다	Saved
+값	Value
+F3 을 누르면 가져와서 보여 줍니다	Press F3 to fetch and show it
+다음 차이	Next difference
+이전 차이	Previous difference
+두 파일의 내용이 완전히 같습니다	The two files have identical contents
+첫 차이: {0}번째 바이트 (0x{1}) · 크기 {2} / {3}	First difference: byte {0} (0x{1}) · Sizes {2} / {3}
+다른 곳 {0}군데	{0} differences
+파일 화면	File screen
+두 창 파일 관리자 — 자세한 것은 파일 화면에서 Ctrl+Shift+P (명령 찾기)	Two-pane file manager — for everything else, press Ctrl+Shift+P there (Find a command)
+지울 때 묻기 (휴지통)	Ask before deleting (Recycle Bin)
+끌어 놓을 때 묻기	Ask when dropping files
+압축 파일을 폴더처럼 열기	Open archives like folders
+폴더를 먼저	Folders first
+폴더 크기를 자동으로 재기 (큰 폴더에서는 디스크를 계속 읽음)	Measure folder sizes automatically (keeps reading the disk in large folders)
+고치기에서 저장할 때 .bak 남기기	Keep a .bak when saving in the editor
+다른 편집기 (비우면 안의 것)	Another editor (empty = built in)
+채널이 닫힘	Channel closed
+WebDAV 폴더를 찾을 수 없습니다 (주소의 경로를 확인하세요).	WebDAV folder not found (check the path in the address).
+로그인 실패: 사용자 이름 또는 비밀번호가 틀렸습니다.	Login failed: wrong user name or password.
+권한이 없습니다.	Permission denied.
+파일이나 폴더가 없습니다.	No such file or folder.
+서버 저장 공간이 부족합니다.	The server is out of space.
+서버가 이어받기를 지원하지 않습니다.	The server doesn't support resuming.
+WebDAV 는 이어 올리기를 지원하지 않습니다.	WebDAV can't resume uploads.
+서버가 FTPS(TLS)를 지원하지 않습니다.	The server doesn't support FTPS (TLS).
+서버가 연결을 끊었습니다.	The server closed the connection.
+파일이나 폴더가 없거나 권한이 없습니다.	No such file or folder, or permission denied.
+NowLink 토큰이 없습니다 — LauncherNow 에서 다시 연결하세요.	No NowLink token — connect again in LauncherNow.
+보안 연결에 실패했습니다.	The secure connection failed.
+서버 인증서를 신뢰하지 않아 연결을 멈췄습니다.	Stopped because the server certificate isn't trusted.
+연결이 끊겼습니다.	The connection was lost.
+권한이 없습니다 (읽기 전용).	Permission denied (read-only).
+같은 이름이 이미 있습니다.	That name already exists.
+폴더가 비어 있지 않습니다.	The folder isn't empty.
+올리는 중에 원본 파일이 바뀌었습니다.	The source file changed during upload.
+잘못된 X25519 공개 키	Invalid X25519 public key
+잘못된 ML-KEM 공개 키 길이	Invalid ML-KEM public key length
+잘못된 ML-KEM 공개 키	Invalid ML-KEM public key
+잘못된 ML-KEM 암호문	Invalid ML-KEM ciphertext
+FTPS (명시적)	FTPS (explicit)
+FTPS (암묵적)	FTPS (implicit)
+SMB (Windows 공유)	SMB (Windows share)
+지원하지 않는 주소 형식: {0}	Unsupported address type: {0}
+NowLink 토큰이 없습니다 — ServerNow 에서 다시 연결하세요.	No NowLink token — connect again from ServerNow.
+서버가 연결을 거부했습니다 (서버가 꺼져 있거나 포트가 다름).	The server refused the connection (it's off or the port is wrong).
+응답이 없습니다 (주소 · 방화벽을 확인하세요).	No response (check the address and firewall).
+서버 이름을 찾을 수 없습니다.	Server name not found.
+네트워크에 닿을 수 없습니다.	The network is unreachable.
+SSH 키 교환 실패 (서버 키를 받아들이지 않았거나 지원하지 않는 서버)	SSH key exchange failed (server key not accepted, or unsupported server)
+서버 응답 시간 초과	The server timed out
+로그인 실패: 서버가 공개 키를 받지 않았습니다.	Login failed: the server did not accept the public key.
+서버가 허용하는 방식: {0}	Methods the server allows: {0}
+서버가 채널을 열어 주지 않았습니다.	The server refused to open a channel.
+서버에서 SFTP 를 쓸 수 없습니다.	SFTP isn't available on the server.
+암호가 걸린 키입니다: {0}. ssh-agent 에 넣어 두면 쓸 수 있습니다 (ssh-add).	This key is passphrase-protected: {0}. Add it to ssh-agent (ssh-add) to use it.
+PuTTY 키(.ppk)는 PuTTYgen 에서 OpenSSH 형식으로 내보내 주세요.	Export PuTTY keys (.ppk) to OpenSSH format in PuTTYgen.
+키 파일 형식을 알 수 없습니다: {0}	Unknown key file format: {0}
+키 파일을 읽지 못했습니다: {0}	Could not read the key file: {0}
+OpenSSH 키 파일이 손상되었습니다.	The OpenSSH key file is damaged.
+키가 여러 개 든 파일은 지원하지 않습니다.	Files with more than one key are not supported.
+지원하지 않는 키 종류: {0}	Unsupported key type: {0}
+EC 키의 곡선을 알 수 없습니다.	Unknown curve in the EC key.
+ssh-agent 가 서명을 거절했습니다.	ssh-agent refused to sign.
+SSH 클라이언트가 아닙니다	Not an SSH client
+지원하지 않는 SSH 버전: 	Unsupported SSH version: 
+연결이 끊어짐	Connection lost
+버전 줄이 너무 김	Version line too long
+연결이 닫힘	Connection closed
+보내기 실패	Send failed
+잘못된 패킷 길이	Invalid packet length
+MAC 불일치 (데이터 변조 또는 손상)	MAC mismatch (data tampered or corrupted)
+잘못된 패딩	Invalid padding
+예상치 못한 KEXDH_INIT	Unexpected KEXDH_INIT
+예상치 못한 KEXDH_REPLY	Unexpected KEXDH_REPLY
+strict-kex 위반	strict-kex violation
+키 교환 중 예상치 못한 메시지 	Unexpected message during key exchange 
+예상치 못한 전송 계층 메시지 	Unexpected transport message 
+중복 KEXINIT	Duplicate KEXINIT
+strict-kex: 첫 패킷이 KEXINIT 가 아님	strict-kex: first packet is not KEXINIT
+클라이언트 목록 순서	Client list order
+공통 키 교환 알고리즘 없음 (상대: 	No common key exchange algorithm (peer: 
+공통 호스트 키 알고리즘 없음 (상대: 	No common host key algorithm (peer: 
+공통 암호 알고리즘 없음	No common cipher
+공통 MAC 알고리즘 없음	No common MAC algorithm
+압축 협상 실패	Compression negotiation failed
+잘못된 ML-KEM 공개 값	Invalid ML-KEM public value
+잘못된 ML-KEM 응답	Invalid ML-KEM reply
+KEXINIT 전 KEXDH_INIT	KEXDH_INIT before KEXINIT
+잘못된 DH 값	Invalid DH value
+잘못된 공유 비밀	Invalid shared secret
+KEXINIT 전 KEXDH_REPLY	KEXDH_REPLY before KEXINIT
+서버 서명이 올바르지 않음	Invalid server signature
+재키 중 서버 키가 바뀜	Server key changed during rekey
+서버 키를 신뢰하지 않음	Server key not trusted
+예상치 못한 NEWKEYS	Unexpected NEWKEYS
+잘못된 패킷 (길이)	Invalid packet (length)
+잘못된 문자열 길이	Invalid string length
+왼쪽 창 25%	Left pane 25%
+왼쪽 창 50%	Left pane 50%
+왼쪽 창 75%	Left pane 75%
+시스템	System
+모두	All
+저장	Save
+파일	File
+심볼릭 링크	Symbolic link
+정션	Junction
+{0}개	{0} items
+폴더	Folder
+크기	Size
+없음	Missing
+줄	Line
+명령	Command
+파일 {0}개	{0} files
+가기	Go
+권한	Permissions
+open <폴더> [반대쪽 폴더]	open <folder> [other folder]
+파일 화면(두 창)을 그 폴더로 열기	Open the Files screen (two panes) at that folder
+내 폴더	My folders

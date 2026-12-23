@@ -24,12 +24,13 @@ namespace MapNow
         Action _refresh;
 
         public override string UpdateBlock => Jobs.Active.Any() ? "아직 복사 · 이동하는 중입니다. 끝나면 업데이트할 수 있습니다." : null;
-        public MainForm(Dictionary<string, object> req) : base(1080, 740)
+        public MainForm(Dictionary<string, object> req) : base(1240, 780)
         {
             Cur = this;
             if (req != null) _pending = req;
-            AddFillPage("jobs", "작업", "", BuildJobs);
-            AddPage("new", "새 작업", "", BuildNew);
+            AddFillPage("files", "파일", "\uE8B7", BuildFiles);
+            AddFillPage("jobs", "작업", "\uE8AB", BuildJobs);
+            AddPage("new", "새 작업", "\uE710", BuildNew);
             ExtraSettings = BuildMore;
             AddSettingsPage();
             AllowDrop = true;
@@ -40,7 +41,7 @@ namespace MapNow
             {
                 if (!_listening && !DevShot.On) { _listening = true; Shell.Listen(r => Post(() => Cur?.Handle(r))); }
                 bool first = _pending == null && !SetupWizard.Done && !DevShot.On;
-                if (_pending != null) { var p = _pending; _pending = null; BeginInvoke(new Action(() => Handle(p))); }
+                if (_pending != null) { if (MiniJson.Str(_pending, "op") != "open") ShowPage("jobs"); var p = _pending; _pending = null; BeginInvoke(new Action(() => Handle(p))); }
                 if (first) BeginInvoke(new Action(() => SetupWizard.Open(this, null)));
             };
             FormClosing += (s, e) =>
@@ -78,6 +79,7 @@ namespace MapNow
                 if (WindowState == FormWindowState.Minimized) WindowState = FormWindowState.Normal;
                 Activate(); BringToFront();
                 string op = MiniJson.Str(req, "op") ?? "ask", dest = MiniJson.Str(req, "dest");
+                if (op == "open") { if (Page != "files") ShowPage("files"); var d2 = MiniJson.Str(req, "dest2"); if (!string.IsNullOrEmpty(d2)) Fm.Cur.Oth.GoText(d2); if (!string.IsNullOrEmpty(dest)) Fm.Cur.Act.GoText(dest); return; }
                 var src = (MiniJson.Arr(MiniJson.Get(req, "src")) ?? new List<object>()).OfType<string>().Where(x => x.Trim().Length > 0).ToList();
                 if (src.Count == 0) return;
                 JobSpec spec;
@@ -99,12 +101,20 @@ namespace MapNow
             return j;
         }
 
+        /// <summary>파일 화면에서 시작한 작업: 대기열에만 넣고 화면은 그대로 (진행은 아래 선반 · 왼쪽 '작업' 에)</summary>
+        public static Job StartQuiet(JobSpec spec) { var j = Jobs.Add(spec, x => { x.Ask = AskUi; x.Confirm = ConfirmUi; x.Finished += OnFinished; }); _sel = j; return j; }
+
+        // ═══════════ 파일 (두 창 파일 관리자) ═══════════
+        Control BuildFiles() { Nav.Visible = false; return new Fm(this); }
+        protected override void OnLeavePage(string key) { if (key == "files") Nav.Visible = true; }
+        protected override bool ProcessCmdKey(ref Message msg, Keys keyData) { if (Page == "files" && Fm.Cur != null && Fm.Cur.Key(keyData)) return true; return base.ProcessCmdKey(ref msg, keyData); }
+
         static (ConflictChoice, bool) AskUi(Job j, ConflictInfo ci)
         {
             var res = (ConflictChoice.Skip, false);
             var f = Cur;
             if (f == null || f.IsDisposed) return res;
-            try { f.Invoke(new Action(() => { _sel = j; f.ShowPage("jobs"); f.Activate(); res = Dlg.Conflict(f, ci); })); } catch { }
+            try { f.Invoke(new Action(() => { _sel = j; if (f.Page != "files") { f.ShowPage("jobs"); f.Activate(); } res = Dlg.Conflict(f, ci); })); } catch { }
             return res;
         }
         static bool ConfirmUi(Job j, string msg)
@@ -155,6 +165,7 @@ namespace MapNow
         {
             double secs = Math.Max(0.001, j.Elapsed.TotalSeconds);
             string s = I18n.F("파일 {0}개 · {1} · {2} ({3}/s)", j.DoneFiles.ToString("N0"), Kit.Size(j.CopiedBytes), Dur(secs), Kit.Size(j.CopiedBytes / secs));
+            if (j.Spec.Runner != null && j.CopiedBytes == 0) s = I18n.F("파일 {0}개", j.DoneFiles.ToString("N0")) + " · " + Dur(secs);
             if (j.SkippedFiles > 0) s += " · " + I18n.F("건너뜀 {0}개", j.SkippedFiles);
             if (j.Renamed > 0) s += " · " + I18n.F("이름만 바꿈 {0}개", j.Renamed);
             if (j.Failed.Count > 0) s += " · " + I18n.F("실패 {0}개", j.Failed.Count);
@@ -163,7 +174,7 @@ namespace MapNow
         }
         public static string Dur(double sec) => sec < 60 ? I18n.F("{0}초", sec.ToString(sec < 10 ? "0.0" : "0")) : sec < 3600 ? I18n.F("{0}분 {1}초", (int)(sec / 60), (int)(sec % 60)) : I18n.F("{0}시간 {1}분", (int)(sec / 3600), (int)(sec % 3600 / 60));
 
-        static string StateText(Job j)
+        internal static string StateText(Job j)
         {
             switch (j.State)
             {
@@ -500,6 +511,12 @@ namespace MapNow
             catch { adbInfo = ""; }
             Full(ac2, Sub(adbInfo + "\n" + I18n.T("안드로이드는 SD 카드에 파일을 하나 만들 때마다 미디어 처리를 기다려 한 줄로는 매우 느립니다. 여러 줄로 동시에 보내 그 기다림을 겹칩니다 (SD 카드에 작은 파일 5,000개: adb push 약 33분 → MapNow 8줄 2분).")));
             f.Controls.Add(ac2);
+
+            var fc = new TCard("파일 화면", "두 창 파일 관리자 — 자세한 것은 파일 화면에서 Ctrl+Shift+P (명령 찾기)");
+            TCheck FC(string text, string key, bool def) { var c0 = new TCheck(text) { Checked = Kit.GetBool(key, def) }; c0.CheckedChanged += (s, e) => Kit.Set(key, c0.Checked); return c0; }
+            Full(fc, L.Stack(FC("지울 때 묻기 (휴지통)", "fm.askdel", true), FC("끌어 놓을 때 묻기", "fm.dropask", true), FC("압축 파일을 폴더처럼 열기", "fm.arcenter", true), FC("폴더를 먼저", "fm.dirsfirst", true), FC("폴더 크기를 자동으로 재기 (큰 폴더에서는 디스크를 계속 읽음)", "fm.autosize", false), FC("고치기에서 저장할 때 .bak 남기기", "fm.bak", false)));
+            var ed = new TInput(360); ed.Text = Kit.Get("fm.editor", ""); ed.Box.TextChanged += (s, e) => Kit.Set("fm.editor", ed.Text.Trim().Trim('"')); var eb = new TButton("찾아보기…"); eb.Click += (s, e) => { using (var od = new OpenFileDialog { Filter = "*.exe|*.exe" }) if (od.ShowDialog(this) == DialogResult.OK) ed.Text = od.FileName; };
+            Full(fc, L.Row(L.Text(I18n.T("다른 편집기 (비우면 안의 것)")), ed, eb)); f.Controls.Add(fc);
 
             var dc = new TCard("기본값", "탐색기 메뉴 · 끌어서 놓기 · 새 작업에서 씁니다");
             var cf = new TCombo(T.Dpi(420), Prefs.ConflictNames.Select(x => (object)I18n.T(x)).ToArray()) { SelectedIndex = (int)Prefs.Conflict };

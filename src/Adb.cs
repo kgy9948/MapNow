@@ -146,7 +146,9 @@ namespace MapNow
             return true;
         }
 
-        sealed class Entry { public string Local, Rel; public long Size, MTime; public bool Dir; public FileItem Item; }
+        sealed class Entry { public string Local, Rel; public long Size, MTime; public bool Dir; public FileItem Item; public long Sent; public bool Counted; }
+        /// <summary>한 줄: 보내는 adb 프로세스 · 기기 쪽 끝 표시 · 감시가 본 상태</summary>
+        sealed class Lane { public List<Entry> Items = new List<Entry>(); public string Marker; public volatile Process P; public volatile bool Dead, Finished; public string Why; public int Miss; }
 
         // ── 보내기 ──
         static void Push(Job job, string serial, string dest, int n)
@@ -208,24 +210,36 @@ namespace MapNow
                 }
                 files = keep;
             }
-            // 줄 나누기: 큰 것부터 가장 가벼운 줄에 (바이트를 고르게)
-            var lanes = Enumerable.Range(0, n).Select(_ => new List<Entry>()).ToList();
-            var load = new long[n];
-            foreach (var e in files.OrderByDescending(x => x.Size)) { int k = Array.IndexOf(load, load.Min()); lanes[k].Add(e); load[k] += e.Size + 4096; }
             var dirs = ents.Where(e => e.Dir).ToList();
-            lanes[0].InsertRange(0, dirs);   // 빈 폴더도 만들어지게 첫 줄 맨 앞에
-            var errs = new List<string>();
-            string prefix = "/data/local/tmp/mapnow-" + Guid.NewGuid().ToString("N").Substring(0, 12);
-            var used = lanes.Where(l => l.Count > 0).ToList();
-            var tasks = used.Select((l, i) => Task.Factory.StartNew(() =>
+            // 여러 번 (기기 쪽 줄이 죽으면 실제로 들어간 크기를 보고 빠지거나 잘린 것만 다시)
+            var pending = files;
+            for (int round = 0; ; round++)
             {
-                try { PushLane(job, serial, dest, l, prefix + "-" + i); }
-                catch (OperationCanceledException) { }
-                catch (Exception ex) { lock (errs) errs.Add(ex.Message); }
-            }, TaskCreationOptions.LongRunning)).ToArray();
-            Task.WaitAll(tasks);
-            if (job.Canceled) { Sh(serial, "pkill -f " + Q(prefix) + "; rm -f " + prefix + "-*", out _); throw new OperationCanceledException(); }
-            foreach (var e in errs) job.Failed.Add(new FileItem { Src = dest, Error = e });
+                var failed = PushRound(job, serial, dest, n, pending, round == 0 ? dirs : null);
+                if (failed.Count == 0) break;
+                // 기기에 실제로 들어간 것 확인
+                var have = Remote(serial, dest, failed.Select(e => e.Rel.Split('/')[0]).Distinct());
+                var again = failed.Where(e => !have.TryGetValue(e.Rel, out var r) || r.size != e.Size).ToList();
+                foreach (var e in failed.Except(again)) if (!e.Counted) { e.Counted = true; Interlocked.Increment(ref job.DoneFiles); }   // 사실은 다 들어감
+                if (again.Count == 0) break;
+                if (round >= 2)
+                {
+                    foreach (var e in again) job.Failed.Add(new FileItem { Src = e.Local, Dst = dest + "/" + e.Rel, Size = e.Size, Error = I18n.T("기기 쪽에서 쓰기가 끊겨 3번 시도했지만 다 넣지 못했습니다") + (failed.Count > 0 ? "" : "") });
+                    break;
+                }
+                // 진행률에서 다시 보낼 만큼 빼기
+                foreach (var e in again)
+                {
+                    if (e.Sent > 0) { Interlocked.Add(ref job.DoneBytes, -e.Sent); Interlocked.Add(ref job.CopiedBytes, -e.Sent); Interlocked.Add(ref job.Work, -e.Sent); e.Sent = 0; }
+                    if (e.Counted) { e.Counted = false; Interlocked.Decrement(ref job.DoneFiles); }
+                }
+                lock (job.Notes) job.Notes.Add(I18n.F("기기 쪽 줄이 끊겨 {0}개를 다시 보냈습니다 ({1}번째)", again.Count, round + 2));
+                Kit.Log($"ADB 다시 보내기 {round + 2}번째: {again.Count}개");
+                // 부모 폴더 먼저 (다시 보낼 때는 폴더 항목이 없으므로)
+                var parents = again.Select(e => e.Rel.Contains("/") ? e.Rel.Substring(0, e.Rel.LastIndexOf('/')) : null).Where(x => x != null).Distinct().ToList();
+                for (int i = 0; i < parents.Count; i += 200) Sh(serial, "cd " + Q(dest) + " && mkdir -p " + string.Join(" ", parents.Skip(i).Take(200).Select(Q)), out _);
+                pending = again;
+            }
             // 폴더 시간은 다 끝난 뒤 (안에 파일을 만들면 바뀌므로) — 한 번에
             if (dirs.Count > 0 && s.Times)
             {
@@ -236,14 +250,78 @@ namespace MapNow
             if (s.Op == OpKind.Move && job.Failed.Count == 0) foreach (var src in s.Sources) try { if (Directory.Exists(src)) Directory.Delete(src, true); else File.Delete(src); } catch (Exception ex) { job.Failed.Add(new FileItem { Src = src, Error = I18n.T("복사는 했지만 원본을 지우지 못함") + ": " + ex.Message }); }
         }
 
+        /// <summary>한 번 보내기: 줄로 나눠 동시에. 끊긴 줄의 항목(다시 확인할 것)을 돌려줌</summary>
+        static List<Entry> PushRound(Job job, string serial, string dest, int n, List<Entry> files, List<Entry> dirs)
+        {
+            var lanes = Enumerable.Range(0, n).Select(_ => new Lane()).ToList();
+            var load = new long[n];
+            foreach (var e in files.OrderByDescending(x => x.Size)) { int k = Array.IndexOf(load, load.Min()); lanes[k].Items.Add(e); load[k] += e.Size + 4096; }
+            if (dirs != null && dirs.Count > 0) lanes[0].Items.InsertRange(0, dirs);   // 빈 폴더도 만들어지게 첫 줄 맨 앞에
+            string prefix = "/data/local/tmp/mapnow-" + Guid.NewGuid().ToString("N").Substring(0, 12);
+            var used = lanes.Where(l => l.Items.Count > 0).ToList();
+            for (int i = 0; i < used.Count; i++) used[i].Marker = prefix + "-" + i;
+            var failed = new List<Entry>();
+            using (var stop = new CancellationTokenSource())
+            {
+                // 감시: 기기 쪽 줄(sh · tar)이 살아 있는지 3초마다. 죽었는데 끝 표시가 없으면 그 줄의 adb 를 끊어 바로 실패로
+                var dog = Task.Factory.StartNew(() => Watch(job, serial, prefix, used, stop.Token), TaskCreationOptions.LongRunning);
+                var tasks = used.Select(l => Task.Factory.StartNew(() =>
+                {
+                    try { PushLane(job, serial, dest, l); }
+                    catch (OperationCanceledException) when (job.Canceled) { }
+                    catch (Exception ex)
+                    {
+                        Kit.Log("ADB 줄 실패 " + l.Marker + ": " + (l.Why ?? ex.Message));
+                        lock (failed) failed.AddRange(l.Items.Where(e => !e.Dir));
+                    }
+                    finally { l.Finished = true; }
+                }, TaskCreationOptions.LongRunning)).ToArray();
+                Task.WaitAll(tasks);
+                stop.Cancel();
+                try { dog.Wait(5000); } catch { }
+            }
+            Sh(serial, "rm -f " + prefix + "-*", out _);
+            if (job.Canceled) { Sh(serial, "pkill -f " + Q(prefix), out _); throw new OperationCanceledException(); }
+            return failed;
+        }
+
+        static void Watch(Job job, string serial, string prefix, List<Lane> lanes, CancellationToken ct)
+        {
+            while (!ct.IsCancellationRequested)
+            {
+                if (ct.WaitHandle.WaitOne(3000)) return;
+                if (job.Paused) continue;
+                try
+                {
+                    // 살아 있는 줄: 명령줄에 끝 표시 경로가 든 프로세스 · 끝난 줄: 끝 표시 파일
+                    Sh(serial, "ps -A -o ARGS | grep -F " + Q(prefix) + " | grep -v grep; ls " + prefix + "-* 2>/dev/null", out string o, 20000);
+                    foreach (var l in lanes)
+                    {
+                        if (l.Finished || l.Dead || l.P == null) continue;
+                        bool alive = o.Contains(l.Marker + ".err") && o.Split('\n').Any(x => x.Contains("tar ") && x.Contains(l.Marker));
+                        bool done = o.Split('\n').Any(x => x.Trim() == l.Marker);
+                        if (alive || done) { l.Miss = 0; continue; }
+                        if (++l.Miss < 2) continue;   // 막 시작했을 수 있으니 두 번 연속일 때만
+                        l.Dead = true;
+                        Sh(serial, "cat " + Q(l.Marker + ".err") + " 2>/dev/null | head -2", out string why, 10000);
+                        l.Why = I18n.T("기기 쪽에서 줄이 끊겼습니다") + (why.Trim().Length > 0 ? " (" + why.Trim().Replace("\n", " / ") + ")" : "");
+                        try { l.P?.Kill(); } catch { }
+                    }
+                }
+                catch (Exception ex) { Kit.Log("ADB 감시 실패: " + ex.Message); }
+            }
+        }
+
         // exec-in: 표준 입력을 그대로 기기 명령에 (shell -T 는 toybox tar 가 'Illegal seek' 으로 멈춤).
         // exec-in 은 다 보내면 바로 끝나므로, 기기의 tar 가 끝나면 끝 표시 파일(종료 코드)을 남기게 해서 기다린다.
-        static void PushLane(Job job, string serial, string dest, List<Entry> lane, string marker)
+        static void PushLane(Job job, string serial, string dest, Lane L)
         {
+            var lane = L.Items; string marker = L.Marker;
             string cmd = "tar -xf - -C " + Q(dest) + " 2>" + Q(marker + ".err") + "; echo $? > " + Q(marker);
             var psi = new ProcessStartInfo(Exe, "-s " + serial + " exec-in " + Arg(cmd)) { UseShellExecute = false, CreateNoWindow = true, RedirectStandardInput = true, RedirectStandardOutput = true, RedirectStandardError = true };
             using (var p = Process.Start(psi))
             {
+                L.P = p;
                 var outTask = p.StandardOutput.ReadToEndAsync(); var errTask = p.StandardError.ReadToEndAsync();
                 var o = p.StandardInput.BaseStream;
                 var buf = new byte[1 << 20];
@@ -262,7 +340,8 @@ namespace MapNow
                             int r;
                             while (sent < size && (r = f.Read(buf, 0, (int)Math.Min(buf.Length, size - sent))) > 0)
                             {
-                                o.Write(buf, 0, r); sent += r;
+                                if (L.Dead) throw new IOException(L.Why);
+                                o.Write(buf, 0, r); sent += r; e.Sent += r;
                                 Interlocked.Add(ref job.DoneBytes, r); Interlocked.Add(ref job.CopiedBytes, r); Interlocked.Add(ref job.Work, r);
                                 Engine.Throttle(job, r);
                                 if (job.Paused) job.Wait();
@@ -271,6 +350,7 @@ namespace MapNow
                             if (sent < size) { var z = new byte[size - sent]; o.Write(z, 0, z.Length); }   // 짧아졌으면 0 으로 채움 (tar 형식 유지)
                             Tar.Pad(o, size);
                         }
+                        e.Counted = true;
                         Interlocked.Increment(ref job.DoneFiles);
                     }
                     Tar.End(o);
@@ -281,6 +361,7 @@ namespace MapNow
                     for (int i = 0; rc == null; i++)
                     {
                         if (job.Canceled) throw new OperationCanceledException();
+                        if (L.Dead) throw new IOException(L.Why);
                         if (p.HasExited) { Thread.Sleep(300); rc = ReadMarker(serial, marker) ?? throw new IOException(I18n.T("기기와 연결이 끊겼습니다 (USB 케이블 · USB 디버깅 확인)")); break; }
                         Thread.Sleep(i < 10 ? 150 : 400);
                         rc = ReadMarker(serial, marker);

@@ -32,3 +32,5 @@ shellext/*.lib
 shellext/build.log
 bench/results-raw/
 shellext/MapNowShell.dll
+tests/bin/
+tests/obj/

@@ -1,5 +1,25 @@
 # Changelog
 
+## 1.5.0 (2026-12-23) — 두 창 파일 관리자 · Two-pane file manager
+- **파일 화면 (새 첫 화면)**: 왼쪽 '장소'(드라이브 용량 막대 · 즐겨찾기 · 모음 · 서버 · 휴대폰), 두 창과 그 사이 '다리'(복사 · 이동 · 맞바꾸기 · 비교 · 맞추기), 아래 '선반'(미리보기 · 기록 · 작업 · 명령 줄). 탭 · 탭 고정 · 탭 묶음 저장, 위아래로 나누기, 자세히 · 간단히 · 미리보기 그림
+- **명령 찾기 (Ctrl+Shift+P)**: 모든 기능을 이름으로 찾아 실행. 고른 파일에 맞는 도구만 위쪽에 나타남. 단축키 바꾸기, 내 명령(프로그램 · PowerShell · 명령 이어 하기 · 별칭)
+- **어디든 폴더처럼**: 압축 파일(zip 은 안에 바로 넣고 지우기), SFTP · FTP · FTPS · WebDAV 서버, 휴대폰(MTP · ADB), 레지스트리, 여러 폴더의 파일을 모은 '모음'
+- **파일**: 이름 여러 개 바꾸기(미리 보기 · 되돌리기 · 규칙 저장), 찾기(이름 · 글 · 정규식 · 16진 · 크기 · 날짜 · 압축 안), 같은 파일 찾기, 두 폴더 맞추기, 두 파일 비교, 체크섬 만들기 · 확인, 나누기 · 합치기, 압축 · 풀기 · 검사, 속성 · 시간 · 권한 · 링크
+- **보기 · 고치기**: 글 · 16진 · 그림 보기(F3), 글 편집기(F4), 줄 정렬 · 줄 끝 · 인코딩 · XML · JSON · Base64, 그림 형식 · 크기 · 돌리기 · 촬영 정보 지우기 · 찍은 날짜, 소리 듣기 · 태그 지우기, 상세 정보 CSV
+- 설정 내보내기 · 가져오기, 파일 색 규칙, Windows 도구 바로 열기, `mapnow open <폴더> [반대쪽 폴더]`
+- **ADB 전송**: 기기 쪽에서 줄이 끊기면 멈춰 있지 않고 알아채서 빠진 파일만 다시 보냅니다 (최대 3번)
+- 왼쪽 메뉴의 아이콘이 비어 보이던 문제를 고쳤습니다
+
+---
+- **Files screen (new first screen)**: Places on the left (drive usage bars, favorites, collections, servers, phones), two panes with a "bridge" between them (copy, move, swap, compare, sync), and a shelf below (preview, log, jobs, command line). Tabs, locked tabs, saved tab sets, top/bottom split, details / compact / thumbnails
+- **Find a command (Ctrl+Shift+P)**: run anything by name. Tools that fit the selected files appear at the top. Change shortcuts; make your own commands (programs, PowerShell, sequences, aliases)
+- **Everything opens like a folder**: archives (add to and delete from zip directly), SFTP, FTP, FTPS and WebDAV servers, phones (MTP, ADB), the registry, and collections that gather files from many folders
+- **Files**: bulk rename (preview, undo, saved rules), find (name, text, regex, hex, size, date, inside archives), duplicates, folder sync, file compare, create and verify checksums, split and join, compress / extract / test, attributes, times, permissions, links
+- **View and edit**: text, hex and picture viewer (F3), text editor (F4), sort lines, line endings, encodings, XML, JSON, Base64, convert / resize / rotate pictures, remove photo info, date taken, play audio, remove tags, details as CSV
+- Export and import settings, file color rules, Windows tools, `mapnow open <folder> [other folder]`
+- **ADB transfers**: when a stream breaks on the device, MapNow notices instead of hanging and resends only the missing files (up to 3 times)
+- Fixed empty icons in the left menu
+
 ## 1.4.0 (2026-12-22) — 부팅 애니메이션 · Startup animation
 - **앱을 켤 때 짧은 부팅 애니메이션**: 문서에서 화살표가 빠르게 튀어나갑니다. 이어서 로고 자리에서 원이 열리며 바로 앱 화면이 나옵니다 (약 1.5초)
 - **끄기**: 설정 › 화면 의 부팅 애니메이션 항목. 클릭하거나 키를 누르면 그때만 건너뜁니다. Windows 의 애니메이션 효과를 꺼 두었으면 나오지 않습니다

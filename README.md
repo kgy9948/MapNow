@@ -5,6 +5,14 @@
 
 **[🌐 웹사이트 · Website](https://kgy9948.github.io/MapNow/)** · [다운로드 · Download](../../releases/latest)
 
+![파일 화면](docs/img/files-dark.png)
+
+## 두 창 파일 관리자
+- **화면**: 왼쪽 '장소' · 두 창 · 그 사이 '다리' · 아래 '선반'. 메뉴 줄 대신 **명령 찾기(Ctrl+Shift+P)** 로 모든 기능을 이름으로 실행합니다
+- **자주 쓰는 키**: Tab 반대쪽 창 · Space 표시 · F2 이름 · F3 보기 · F4 고치기 · F5 복사 · F6 이동 · F7 새 폴더 · Del 휴지통 · Alt+F5 압축 · Alt+F7 찾기 · Ctrl+M 이름 여러 개 · Ctrl+T 새 탭 (모두 바꿀 수 있음)
+- **폴더처럼 여는 것**: 압축 파일 · SFTP / FTP / FTPS / WebDAV · 휴대폰(MTP · ADB) · 레지스트리 · 모음
+- **도구**: 찾기 · 같은 파일 · 두 폴더 맞추기 · 두 파일 비교 · 체크섬 · 나누기 / 합치기 · 권한 · 링크 · 글 / 그림 / 소리 도구 · 내 명령(프로그램 · PowerShell)
+
 ## 탐색기 복사 · 이동의 단점과 MapNow
 | 탐색기 | MapNow |
 |---|---|
@@ -63,6 +71,7 @@ mapnow devices
 mapnow copy D:\게임 adb:/storage/6FA6-92B2/ROMs --streams 8
 mapnow copy D:\음악 "mtp:Galaxy S24\내부 저장공간\Music" 
 mapnow copy D:\영상 E:\ --eject
+mapnow open D:\사진 E:\백업
 mapnow shell on | off | status
 mapnow shell dragdrop on | off
 ```
@@ -85,4 +94,6 @@ mapnow shell dragdrop on | off
 - 설치 파일 · 포터블: `bash NowKit/package.sh MapNow`
 
 ## English
+MapNow is also a two-pane file manager: Places on the left, two panes with a copy/move bridge between them, and a shelf with preview, log, jobs and a command line. Press Ctrl+Shift+P to find any command. Archives, SFTP/FTP/WebDAV servers, phones and the registry open like folders, with bulk rename, search, duplicates, folder sync, compare, checksums, a viewer and an editor built in.
+
 MapNow replaces Explorer's slow copy and move. It starts copying while still scanning, detects SSDs, HDDs, network and removable drives (and the physical disk) to choose parallelism and buffers, copies many small files at once through Windows CopyFile, streams big files through an unbuffered reader/writer pipeline, alternates reads and writes in 64 MB blocks on the same HDD, and renames instead of copying for same-volume moves. It verifies with xxHash64 or CRC32 by reading the copy back from disk, retries locked files and lists failures, queues jobs per disk, keeps long paths, timestamps, attributes, alternate data streams and optionally ACLs, copies to and from USB drives, SD cards (with safe eject) and phones/cameras over MTP, and plugs into Explorer: right-click menus, Paste with MapNow, Send to, the right-drag menu, the Windows 11 main menu and an optional drag-and-drop replacement. MIT License.

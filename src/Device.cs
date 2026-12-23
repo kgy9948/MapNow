@@ -115,6 +115,41 @@ namespace MapNow
             return res;
         }
 
+        [ComImport, Guid("7e9fb0d3-919f-4307-ab2e-9b1860310c93"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+        interface IShellItem2
+        {
+            [PreserveSig] int BindToHandler(IntPtr pbc, ref Guid bhid, ref Guid riid, out IntPtr ppv); [PreserveSig] int GetParent(out IShellItem p); [PreserveSig] int GetDisplayName(uint sigdn, out IntPtr name); [PreserveSig] int GetAttributes(uint mask, out uint attrs); [PreserveSig] int Compare(IShellItem o, uint hint, out int order);
+            [PreserveSig] int GetPropertyStore(int f, ref Guid r, out IntPtr p); [PreserveSig] int GetPropertyStoreWithCreateObject(int f, IntPtr u, ref Guid r, out IntPtr p); [PreserveSig] int GetPropertyStoreForKeys(IntPtr k, uint n, int f, ref Guid r, out IntPtr p); [PreserveSig] int GetPropertyDescriptionList(ref PKEY k, ref Guid r, out IntPtr p);
+            [PreserveSig] int Update(IntPtr b); [PreserveSig] int GetProperty(ref PKEY k, IntPtr v); [PreserveSig] int GetCLSID(ref PKEY k, out Guid g); [PreserveSig] int GetFileTime(ref PKEY k, out long ft); [PreserveSig] int GetInt32(ref PKEY k, out int v); [PreserveSig] int GetString(ref PKEY k, out IntPtr s); [PreserveSig] int GetUInt32(ref PKEY k, out uint v); [PreserveSig] int GetUInt64(ref PKEY k, out ulong v); [PreserveSig] int GetBool(ref PKEY k, out int v);
+        }
+        [StructLayout(LayoutKind.Sequential, Pack = 4)] struct PKEY { public Guid F; public int Id; }
+        /// <summary>기기 폴더 안 항목 (파일 관리자용)</summary>
+        public static List<(string name, bool dir, long size, DateTime time)> Browse(string p)
+        {
+            var storage = new Guid("B725F130-47EF-101A-A5F1-02608C9EEBAC"); var r = new List<(string, bool, long, DateTime)>();
+            foreach (var it in Children(Resolve(p)))
+            {
+                bool dir = (Attrs(it, SFGAO_FOLDER) & SFGAO_FOLDER) != 0; long size = 0; DateTime t = default(DateTime);
+                if (it is IShellItem2 i2)
+                {
+                    var ks = new PKEY { F = storage, Id = 12 }; var kt = new PKEY { F = storage, Id = 14 };
+                    if (!dir && i2.GetUInt64(ref ks, out ulong n) == 0) size = (long)n;
+                    if (i2.GetFileTime(ref kt, out long ft) == 0 && ft > 0) try { t = DateTime.FromFileTime(ft); } catch { }
+                }
+                r.Add((Name(it, SIGDN_NORMALDISPLAY), dir, size, t));
+            }
+            return r;
+        }
+        /// <summary>기기 항목 지우기 · 이름 바꾸기 · 새 폴더 (셸 엔진, STA 에서)</summary>
+        public static void DeleteItems(IEnumerable<string> ps) { Oper(op => { foreach (var p in ps) op.DeleteItem(Resolve(p), IntPtr.Zero); }); }
+        public static void RenameItem(string p, string name) { Oper(op => op.RenameItem(Resolve(p), name, IntPtr.Zero)); }
+        public static void MakeFolder(string parent, string name) { NewFolder(Resolve(parent), name); }
+        static void Oper(Action<IFileOperation> f)
+        {
+            var op = (IFileOperation)new FileOperationRCW(); op.SetOperationFlags(0x0004 | 0x0400 | 0x0010);
+            f(op); int hr = op.PerformOperations(); Marshal.ReleaseComObject(op); if (hr < 0) Marshal.ThrowExceptionForHR(hr);
+        }
+
         static IShellItem ThisPc() { SHGetKnownFolderItem(ref FOLDERID_ComputerFolder, 0, IntPtr.Zero, ref IID_ShellItem, out var pc); return pc; }
 
         /// <summary>내 PC 아래, 드라이브 문자가 없는 기기 (휴대폰 · 카메라 · MTP 플레이어)</summary>
