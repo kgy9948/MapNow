@@ -136,9 +136,9 @@ namespace MapNow
             {
                 try
                 {
-                    if (_tray == null) { _tray = new NotifyIcon { Icon = Icon, Text = "MapNow", Visible = true }; NoFlicker.KeepTrayIcon(_tray); _tray.BalloonTipClicked += (s, e) => { Post(() => { var f = Cur; if (f == null) return; if (f.WindowState == FormWindowState.Minimized) f.WindowState = FormWindowState.Normal; f.Activate(); }); }; }
+                    if (_tray == null) { _tray = new NotifyIcon { Icon = Icon, Text = "SwiftHaul", Visible = true }; NoFlicker.KeepTrayIcon(_tray); _tray.BalloonTipClicked += (s, e) => { Post(() => { var f = Cur; if (f == null) return; if (f.WindowState == FormWindowState.Minimized) f.WindowState = FormWindowState.Normal; f.Activate(); }); }; }
                     _tray.Visible = true;
-                    _tray.ShowBalloonTip(6000, "MapNow — " + title, body, j.Failed.Count > 0 ? ToolTipIcon.Warning : ToolTipIcon.Info);
+                    _tray.ShowBalloonTip(6000, "SwiftHaul — " + title, body, j.Failed.Count > 0 ? ToolTipIcon.Warning : ToolTipIcon.Info);
                 }
                 catch (Exception ex) { Kit.Log("알림 실패: " + ex.Message); }
             }
@@ -151,7 +151,7 @@ namespace MapNow
                 case 1: _after = 0; Banner("작업이 모두 끝나 PC 를 절전 모드로 바꿉니다."); Timer(3000, () => Native.SetSuspendState(false, false, false)); return;
                 case 2:
                     _after = 0;
-                    Kit.Run("shutdown.exe", "/s /t 60 /c \"" + I18n.T("MapNow: 작업이 모두 끝나 1분 뒤 PC 를 끕니다.") + "\"", 5000);
+                    Kit.Run("shutdown.exe", "/s /t 60 /c \"" + I18n.T("SwiftHaul: 작업이 모두 끝나 1분 뒤 PC 를 끕니다.") + "\"", 5000);
                     Banner("작업이 모두 끝나 1분 뒤 PC 를 끕니다.", ("끄기 취소", () => { Kit.Run("shutdown.exe", "/a", 5000); Banner(null); }, true));
                     return;
                 case 3: _after = 0; Timer(1500, Close); return;
@@ -197,7 +197,7 @@ namespace MapNow
             var bPause = new TButton("모두 일시정지", BtnKind.Normal, ""); bPause.Click += (s, e) => { foreach (var j in Jobs.Active) j.Pause(); _refresh?.Invoke(); };
             var bRes = new TButton("모두 계속", BtnKind.Normal, ""); bRes.Click += (s, e) => { foreach (var j in Jobs.Active) { j.Held = false; j.Resume(); } Jobs.Pump(); _refresh?.Invoke(); };
             var bClr = new TButton("끝난 것 지우기", BtnKind.Normal, ""); bClr.Click += (s, e) => { Jobs.ClearDone(); };
-            var after = new TCombo(T.Dpi(190), I18n.T("아무것도 안 함"), I18n.T("절전"), I18n.T("PC 끄기"), I18n.T("MapNow 닫기")) { SelectedIndex = _after };
+            var after = new TCombo(T.Dpi(190), I18n.T("아무것도 안 함"), I18n.T("절전"), I18n.T("PC 끄기"), I18n.T("SwiftHaul 닫기")) { SelectedIndex = _after };
             after.SelectedIndexChanged += (s, e) =>
             {
                 if (after.SelectedIndex == 2 && _after != 2 && !Dialogs.Confirm(this, I18n.T("작업이 모두 끝나면 1분 뒤 PC 를 끕니다 (그 사이 '끄기 취소' 가능). 저장하지 않은 문서가 있으면 잃을 수 있습니다. 켤까요?"), "켜기", "취소", true)) { after.SelectedIndex = _after; return; }
@@ -230,7 +230,7 @@ namespace MapNow
             var bOpen = new TButton("대상 폴더 열기", BtnKind.Normal, "");
             var bRemove = new TButton("목록에서 빼기", BtnKind.Ghost, "");
             var btns = L.Row(bPR, bCancel, bHold, bRetry, bFail, bOpen, bRemove);
-            var empty = new DropZone(T.Dpi(640), T.Dpi(250)) { Title = "작업이 없습니다", Hint = "파일 · 폴더를 여기에 끌어다 놓거나, 탐색기에서 오른쪽 클릭 › MapNow 를 쓰세요.\n같은 디스크를 쓰는 작업은 차례로, 다른 디스크끼리는 동시에 처리합니다." };
+            var empty = new DropZone(T.Dpi(640), T.Dpi(250)) { Title = "작업이 없습니다", Hint = "파일 · 폴더를 여기에 끌어다 놓거나, 탐색기에서 오른쪽 클릭 › SwiftHaul 을 쓰세요.\n같은 디스크를 쓰는 작업은 차례로, 다른 디스크끼리는 동시에 처리합니다." };
             empty.Dropped += AddSources;
             empty.Click += (s, e) => ShowPage("new");
             int y = 0;
@@ -468,28 +468,28 @@ namespace MapNow
             f.Controls.Add(su);
 
             var c = new TCard("탐색기 연결", "현재 사용자에게만 등록합니다 (관리자 권한 필요 없음)");
-            var m = new TCheck("오른쪽 클릭 메뉴 (MapNow › 복사할 곳 · 이동할 곳 · 여기에 붙여넣기)") { Checked = Shell.MenuOn };
-            var st = new TCheck("보내기 메뉴에 MapNow") { Checked = Shell.SendToOn };
-            var rd = new TCheck("오른쪽 단추로 끌어 놓으면 'MapNow 로 여기에 복사 · 이동' 메뉴") { Checked = Shell.DllOn, Enabled = Shell.DllAvailable };
-            var dd = new TCheck("끌어서 놓기를 MapNow 가 맡기 (탐색기 복사 · 이동 대신)") { Checked = Shell.DragDefaultOn, Enabled = Shell.DllAvailable };
+            var m = new TCheck("오른쪽 클릭 메뉴 (SwiftHaul › 복사할 곳 · 이동할 곳 · 여기에 붙여넣기)") { Checked = Shell.MenuOn };
+            var st = new TCheck("보내기 메뉴에 SwiftHaul") { Checked = Shell.SendToOn };
+            var rd = new TCheck("오른쪽 단추로 끌어 놓으면 'SwiftHaul 로 여기에 복사 · 이동' 메뉴") { Checked = Shell.DllOn, Enabled = Shell.DllAvailable };
+            var dd = new TCheck("끌어서 놓기를 SwiftHaul 이 맡기 (탐색기 복사 · 이동 대신)") { Checked = Shell.DragDefaultOn, Enabled = Shell.DllAvailable };
             m.CheckedChanged += (s, e) => Shell.PrefMenu = m.Checked;
             st.CheckedChanged += (s, e) => Shell.PrefSendTo = st.Checked;
             rd.CheckedChanged += (s, e) => { if (!rd.Checked && dd.Checked) dd.Checked = false; Shell.PrefDll = rd.Checked; };
             dd.CheckedChanged += (s, e) =>
             {
                 if (dd.Checked == Shell.PrefDragDefault) return;
-                if (dd.Checked && !Dialogs.Confirm(this, I18n.T("탐색기에서 파일을 끌어 다른 폴더에 놓으면 탐색기 대신 MapNow 가 복사 · 이동합니다 (Shift = 이동, Ctrl = 복사 규칙은 같음).\n\n알아 둘 점: 탐색기 안에서만 동작하고, 압축 파일 안 · 휴대폰 · 클라우드 같은 특수 폴더는 탐색기가 그대로 처리합니다. 바로 가기 만들기(Alt)도 그대로입니다. 문제가 생기면 이 항목을 끄면 즉시 원래대로 돌아갑니다."), "켜기", "취소", true, I18n.T("끌어서 놓기 대체"))) { dd.Checked = false; return; }
+                if (dd.Checked && !Dialogs.Confirm(this, I18n.T("탐색기에서 파일을 끌어 다른 폴더에 놓으면 탐색기 대신 SwiftHaul 이 복사 · 이동합니다 (Shift = 이동, Ctrl = 복사 규칙은 같음).\n\n알아 둘 점: 탐색기 안에서만 동작하고, 압축 파일 안 · 휴대폰 · 클라우드 같은 특수 폴더는 탐색기가 그대로 처리합니다. 바로 가기 만들기(Alt)도 그대로입니다. 문제가 생기면 이 항목을 끄면 즉시 원래대로 돌아갑니다."), "켜기", "취소", true, I18n.T("끌어서 놓기 대체"))) { dd.Checked = false; return; }
                 Shell.PrefDragDefault = dd.Checked;
                 if (dd.Checked && !rd.Checked) rd.Checked = true;
             };
             Full(c, m); Full(c, st); Full(c, rd); Full(c, dd);
             if (Win11Menu.Supported)
             {
-                var w11 = new TCheck("Windows 11 첫 오른쪽 클릭 메뉴에도 MapNow ('더 많은 옵션 표시' 없이)") { Checked = Win11Menu.Pref && Win11Menu.Trusted };
+                var w11 = new TCheck("Windows 11 첫 오른쪽 클릭 메뉴에도 SwiftHaul ('더 많은 옵션 표시' 없이)") { Checked = Win11Menu.Pref && Win11Menu.Trusted };
                 w11.CheckedChanged += (s, e) =>
                 {
                     if (w11.Checked == (Win11Menu.Pref && Win11Menu.Trusted)) return;
-                    if (w11.Checked && !Win11Menu.Trusted && !Dialogs.Confirm(this, I18n.T("Windows 11 첫 메뉴에 넣으려면 MapNow 메뉴 패키지의 서명 인증서(공개 키)를 이 PC 가 믿도록 한 번 등록해야 합니다. 관리자 권한(UAC)을 한 번 묻습니다. 끄면 패키지를 지웁니다."), "계속", "취소")) { w11.Checked = false; return; }
+                    if (w11.Checked && !Win11Menu.Trusted && !Dialogs.Confirm(this, I18n.T("Windows 11 첫 메뉴에 넣으려면 SwiftHaul 메뉴 패키지의 서명 인증서(공개 키)를 이 PC 가 믿도록 한 번 등록해야 합니다. 관리자 권한(UAC)을 한 번 묻습니다. 끄면 패키지를 지웁니다."), "계속", "취소")) { w11.Checked = false; return; }
                     var err = Win11Menu.Apply(w11.Checked, true);
                     Kit.Set("shell.win11", w11.Checked);
                     if (err != null) { Dialogs.Error(this, err); w11.Checked = false; }
@@ -509,7 +509,7 @@ namespace MapNow
             string adbInfo;
             try { var ds = Adb.Exe != null ? Adb.Devices() : null; adbInfo = Adb.Exe == null ? I18n.T("adb 를 찾지 못했습니다 — Android SDK Platform-Tools 를 설치하면 씁니다 (없으면 MTP 로).") : I18n.F("adb: {0}", Adb.Exe) + "\n" + (ds.Count == 0 ? I18n.T("연결된 기기 없음 (USB 디버깅을 켜고 '이 컴퓨터 허용')") : string.Join("   ", ds.Select(d => "📱 " + d.ToString()))); }
             catch { adbInfo = ""; }
-            Full(ac2, Sub(adbInfo + "\n" + I18n.T("안드로이드는 SD 카드에 파일을 하나 만들 때마다 미디어 처리를 기다려 한 줄로는 매우 느립니다. 여러 줄로 동시에 보내 그 기다림을 겹칩니다 (SD 카드에 작은 파일 5,000개: adb push 약 33분 → MapNow 8줄 2분).")));
+            Full(ac2, Sub(adbInfo + "\n" + I18n.T("안드로이드는 SD 카드에 파일을 하나 만들 때마다 미디어 처리를 기다려 한 줄로는 매우 느립니다. 여러 줄로 동시에 보내 그 기다림을 겹칩니다 (SD 카드에 작은 파일 5,000개: adb push 약 33분 → SwiftHaul 8줄 2분).")));
             f.Controls.Add(ac2);
 
             var fc = new TCard("파일 화면", "두 창 파일 관리자 — 자세한 것은 파일 화면에서 Ctrl+Shift+P (명령 찾기)");
@@ -551,9 +551,9 @@ namespace MapNow
             f.Controls.Add(pc);
 
             var nc = new TCard("다 끝나면");
-            var nt = new TCheck("알림 띄우기 (MapNow 창이 앞에 없을 때)") { Checked = Prefs.Notify }; nt.CheckedChanged += (s, e) => Prefs.Notify = nt.Checked;
+            var nt = new TCheck("알림 띄우기 (SwiftHaul 창이 앞에 없을 때)") { Checked = Prefs.Notify }; nt.CheckedChanged += (s, e) => Prefs.Notify = nt.Checked;
             var sd = new TCheck("소리 내기") { Checked = Prefs.Sound }; sd.CheckedChanged += (s, e) => Prefs.Sound = sd.Checked;
-            Full(nc, nt); Full(nc, sd); Full(nc, Sub("절전 · PC 끄기 · MapNow 닫기는 '작업' 화면 위쪽의 '다 끝나면' 에서 이번만 고릅니다."));
+            Full(nc, nt); Full(nc, sd); Full(nc, Sub("절전 · PC 끄기 · SwiftHaul 닫기는 '작업' 화면 위쪽의 '다 끝나면' 에서 이번만 고릅니다."));
             f.Controls.Add(nc);
 
             var lab = new TCard("실험실", Labs.Warning);

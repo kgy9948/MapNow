@@ -344,7 +344,7 @@ namespace MapNow
         public Func<string[], string, DragDropEffects> DropEffect;
         protected override void OnDragOver(DragEventArgs e)
         {
-            base.OnDragOver(e); e.Effect = DragDropEffects.None; if (!e.Data.GetDataPresent(DataFormats.FileDrop) && !e.Data.GetDataPresent("MapNow.items")) return;
+            base.OnDragOver(e); e.Effect = DragDropEffects.None; if (!e.Data.GetDataPresent(DataFormats.FileDrop) && !e.Data.GetDataPresent("SwiftHaul.items")) return;
             int i = HitItem(PointToClient(new Point(e.X, e.Y))); int at = i >= 0 && _v[i].Dir ? i : -2; if (at != _dropAt) { _dropAt = at; Invalidate(); }
             if (DragFrom == this && at == -2) return;
             bool shift = (e.KeyState & 4) != 0, ctrl = (e.KeyState & 8) != 0;
@@ -357,7 +357,7 @@ namespace MapNow
             base.OnDragDrop(e); int at = _dropAt; _dropAt = -1; Invalidate(); var p = PathsOf(e.Data); if (p.Length == 0 || e.Effect == DragDropEffects.None) return;
             var ef = e.Effect; var v = at >= 0 && at < _v.Count ? _v[at] : null; BeginInvoke(new Action(() => Dropped?.Invoke(p, v, ef)));
         }
-        static string[] PathsOf(IDataObject d) => d.GetDataPresent("MapNow.items") && d.GetData("MapNow.items") is string s ? s.Split('\n') : d.GetData(DataFormats.FileDrop) as string[] ?? new string[0];
+        static string[] PathsOf(IDataObject d) => d.GetDataPresent("SwiftHaul.items") && d.GetData("SwiftHaul.items") is string s ? s.Split('\n') : d.GetData(DataFormats.FileDrop) as string[] ?? new string[0];
 
         // ── 바로 이름 바꾸기 ──
         TextBox _ed; VItem _edItem;

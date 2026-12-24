@@ -70,8 +70,8 @@ namespace MapNow
             m.Show(this, e.Location);
         }
         void Shift(string loc, int d) { var l = Favs.All; int i = l.FindIndex(f => Favs.Parse(f).loc == loc), j = i + d; if (j < 0 || j >= l.Count) return; var x = l[i]; l[i] = l[j]; l[j] = x; Favs.All = l; Reload(); }
-        protected override void OnDragOver(DragEventArgs e) { int i = Hit(PointToClient(new Point(e.X, e.Y))); if (i >= 0 && (_rows[i].Head || !e.Data.GetDataPresent(DataFormats.FileDrop) && !e.Data.GetDataPresent("MapNow.items"))) i = -1; if (i != _drop) { _drop = i; Invalidate(); } e.Effect = i < 0 ? DragDropEffects.None : (e.KeyState & 4) != 0 ? DragDropEffects.Move : DragDropEffects.Copy; }
+        protected override void OnDragOver(DragEventArgs e) { int i = Hit(PointToClient(new Point(e.X, e.Y))); if (i >= 0 && (_rows[i].Head || !e.Data.GetDataPresent(DataFormats.FileDrop) && !e.Data.GetDataPresent("SwiftHaul.items"))) i = -1; if (i != _drop) { _drop = i; Invalidate(); } e.Effect = i < 0 ? DragDropEffects.None : (e.KeyState & 4) != 0 ? DragDropEffects.Move : DragDropEffects.Copy; }
         protected override void OnDragLeave(EventArgs e) { _drop = -1; Invalidate(); }
-        protected override void OnDragDrop(DragEventArgs e) { int i = _drop; _drop = -1; Invalidate(); if (i < 0) return; var p = e.Data.GetDataPresent("MapNow.items") && e.Data.GetData("MapNow.items") is string s ? s.Split('\n') : (string[])e.Data.GetData(DataFormats.FileDrop); var ef = e.Effect; var loc = _rows[i].Loc; BeginInvoke(new Action(() => _fm.Drop(_fm.Act, p, loc, ef))); }
+        protected override void OnDragDrop(DragEventArgs e) { int i = _drop; _drop = -1; Invalidate(); if (i < 0) return; var p = e.Data.GetDataPresent("SwiftHaul.items") && e.Data.GetData("SwiftHaul.items") is string s ? s.Split('\n') : (string[])e.Data.GetData(DataFormats.FileDrop); var ef = e.Effect; var loc = _rows[i].Loc; BeginInvoke(new Action(() => _fm.Drop(_fm.Act, p, loc, ef))); }
     }
 }

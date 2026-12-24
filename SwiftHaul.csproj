@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <!--
-    MapNow (Move And coPy Now) : 탐색기보다 빠른 파일 복사 · 이동 + CLI
+    SwiftHaul : 탐색기보다 빠른 파일 복사 · 이동 + CLI
     .NET Framework 4.8 (Windows 10/11 기본 내장) → 런타임 설치 없이 실행.  빌드: dotnet build -c Release
     shellext\ 의 MapNowShell.dll (x64, C++) 은 '끌어서 놓기 대체' 용 탐색기 확장. build.cmd 로 만들어 bin 에 넣음.
   -->
@@ -10,16 +10,16 @@
     <LangVersion>latest</LangVersion>
     <Nullable>disable</Nullable>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
-    <AssemblyName>MapNow</AssemblyName>
+    <AssemblyName>SwiftHaul</AssemblyName>
     <RootNamespace>MapNow</RootNamespace>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>app.ico</ApplicationIcon>
     <PlatformTarget>AnyCPU</PlatformTarget>
     <Prefer32Bit>false</Prefer32Bit>
-    <Version>1.5.0</Version>
-    <Product>MapNow</Product>
+    <Version>1.6.0</Version>
+    <Product>SwiftHaul</Product>
     <Company>NAMU.LABS</Company>
-    <AssemblyTitle>MapNow</AssemblyTitle>
+    <AssemblyTitle>SwiftHaul</AssemblyTitle>
     <Description>Fast file copy and move</Description>
     <DebugType>none</DebugType>
     <SatelliteResourceLanguages>ko</SatelliteResourceLanguages>

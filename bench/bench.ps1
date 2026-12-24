@@ -8,7 +8,7 @@ param(
   [string]$Out = "G:\mapbench\out",
   [string[]]$Tools = @("explorer", "robocopy", "fastcopy", "mapnow"),
   [string[]]$Sets = @("big", "small"),
-  [string]$MapNow = "$PSScriptRoot\..\bin\Release\MapNow.exe",
+  [string]$MapNow = "$PSScriptRoot\..\bin\Release\SwiftHaul.exe",
   [string]$FastCopy = "$env:USERPROFILE\FastCopy\fcp.exe",
   [string]$Csv = "$PSScriptRoot\results.csv"
 )

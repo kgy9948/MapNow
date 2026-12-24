@@ -358,7 +358,7 @@ namespace MapNow
             string f = Path.Combine(dir, it.Name);
             return File.Exists(f) || Directory.Exists(f) ? f : Directory.GetFileSystemEntries(dir).FirstOrDefault() ?? throw new IOException(I18n.F("찾을 수 없음: {0}", it.Name));
         }
-        public static string TempRoot => Path.Combine(Path.GetTempPath(), "MapNow-view");
+        public static string TempRoot => Path.Combine(Path.GetTempPath(), "SwiftHaul-view");
         public static void CleanTemp() { try { if (Directory.Exists(TempRoot)) foreach (var d in Directory.GetDirectories(TempRoot)) if (Directory.GetCreationTimeUtc(d) < DateTime.UtcNow.AddHours(-12)) try { Directory.Delete(d, true); } catch { } } catch { } }
     }
 

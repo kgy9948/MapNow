@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.6.0 (2026-12-25) — 새 이름 SwiftHaul · New name: SwiftHaul
+- **MapNow 의 이름이 SwiftHaul 로 바뀌었습니다.** 설정과 기록은 그대로 이어집니다. 옛 명령 `mapnow` 도 계속 쓸 수 있습니다
+- 아이콘 · 시작 애니메이션 · 강조 색을 새로 만들었습니다
+- **업데이트한 뒤 다시 켜기** (설정 › 업데이트): 업데이트가 끝나면 쓰던 상태로 다시 켤지 고릅니다
+- 켜 둔 탐색기 메뉴 · 보내기 · 끌기 메뉴 · Windows 11 메뉴는 그대로 이어지고 이름만 바뀝니다. 예전에 내보낸 설정 파일도 가져올 수 있습니다
+
+---
+- **MapNow is now SwiftHaul.** Your settings and history carry over, and the old `mapnow` command keeps working
+- New icon, start animation and accent colour
+- **Reopen after an update** (Settings › Updates): choose whether the app comes back the way it was
+- The Explorer menu, Send to, drag menu and Windows 11 menu stay on under the new name, and settings files exported before can still be imported
+
 ## 1.5.0 (2026-12-23) — 두 창 파일 관리자 · Two-pane file manager
 - **파일 화면 (새 첫 화면)**: 왼쪽 '장소'(드라이브 용량 막대 · 즐겨찾기 · 모음 · 서버 · 휴대폰), 두 창과 그 사이 '다리'(복사 · 이동 · 맞바꾸기 · 비교 · 맞추기), 아래 '선반'(미리보기 · 기록 · 작업 · 명령 줄). 탭 · 탭 고정 · 탭 묶음 저장, 위아래로 나누기, 자세히 · 간단히 · 미리보기 그림
 - **명령 찾기 (Ctrl+Shift+P)**: 모든 기능을 이름으로 찾아 실행. 고른 파일에 맞는 도구만 위쪽에 나타남. 단축키 바꾸기, 내 명령(프로그램 · PowerShell · 명령 이어 하기 · 별칭)

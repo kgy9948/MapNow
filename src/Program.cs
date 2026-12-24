@@ -17,7 +17,7 @@ namespace MapNow
         {
             Kit.Meta = new AppMeta
             {
-                Name = "MapNow", Repo = "kgy9948/MapNow", Brand = Color.FromArgb(0x3E, 0x6F, 0xF2),
+                Name = "SwiftHaul", OldNames = new[] { "MapNow" }, Repo = "kgy9948/SwiftHaul", Brand = Color.FromArgb(0x0A, 0x6F, 0xB8), BrandDark = Color.FromArgb(0x2A, 0x99, 0xEA),
                 DescKo = "탐색기보다 빠른 파일 복사 · 이동", DescEn = "Fast file copy and move",
                 UpdateKo = "복사 · 이동이 모두 끝난 뒤에 설치합니다. 작업이 남아 있으면 시작하지 않습니다.",
                 UpdateEn = "This installs only after every copy and move has finished. It will not start while jobs remain.",
@@ -67,7 +67,7 @@ namespace MapNow
                     string dest = a.FirstOrDefault();
                     if (string.IsNullOrEmpty(dest)) return 2;
                     var (files, move) = ClipFiles();
-                    if (files.Count == 0) { Gui(); Dialogs.Info(null, I18n.T("클립보드에 복사하거나 잘라 낸 파일이 없습니다.\n탐색기에서 파일을 복사(Ctrl+C) · 잘라내기(Ctrl+X) 한 뒤 다시 해 보세요."), "MapNow"); return 1; }
+                    if (files.Count == 0) { Gui(); Dialogs.Info(null, I18n.T("클립보드에 복사하거나 잘라 낸 파일이 없습니다.\n탐색기에서 파일을 복사(Ctrl+C) · 잘라내기(Ctrl+X) 한 뒤 다시 해 보세요."), "SwiftHaul"); return 1; }
                     if (move) try { Clipboard.Clear(); } catch { }   // 잘라내기는 한 번만 붙여넣음 (탐색기와 같게)
                     req = MiniJson.O("op", move ? "move" : "copy", "src", files.Cast<object>().ToList(), "dest", dest);
                 }
@@ -143,7 +143,8 @@ namespace MapNow
                     case "disk": case "disks": return DiskCmd(a);
                     case "devices": case "device": return DevicesCmd();
                     case "shell": return ShellCmd(a);
-                    case "version": Cli.Out("MapNow " + Kit.Version); return 0;
+                    case "update": return Updater.Command(a);
+                    case "version": Cli.Out("SwiftHaul " + Kit.Version); return 0;
                     case "help": case "-h": case "--help": case "/?": Help(); return 0;
                     default: Cli.Err(I18n.F("알 수 없는 명령: {0}", cmd)); Help(); return 2;
                 }
@@ -154,9 +155,9 @@ namespace MapNow
 
         static void Help()
         {
-            Cli.Out("MapNow " + Kit.Version + " — " + I18n.T("탐색기보다 빠른 파일 복사 · 이동"));
+            Cli.Out("SwiftHaul " + Kit.Version + " — " + I18n.T("탐색기보다 빠른 파일 복사 · 이동"));
             Cli.Out("");
-            Cli.Out(I18n.T("사용법: mapnow <명령> [옵션] [--json] [-q] [-y]"));
+            Cli.Out(I18n.T("사용법: swifthaul <명령> [옵션] [--json] [-q] [-y]"));
             Cli.Out("");
             foreach (var (u, d) in new[] {
                 ("copy <원본>... <대상 폴더> [옵션]", "복사 — 원본(파일 · 폴더)을 대상 폴더 안으로"),
@@ -176,8 +177,8 @@ namespace MapNow
                 ("version", "버전") })
             { Cli.Out("  " + I18n.T(u)); Cli.Out("      " + I18n.T(d)); }
             Cli.Out("");
-            Cli.Out(I18n.T("예: mapnow copy D:\\사진 E:\\백업 --verify   ·   mapnow move *.iso E:\\이미지 --skip"));
-            Cli.Out(I18n.T("    mapnow copy D:\\음악 \"mtp:Galaxy S24\\내부 저장공간\\Music\"   ·   mapnow copy \"mtp:Galaxy S24\\내부 저장공간\\DCIM\" D:\\사진"));
+            Cli.Out(I18n.T("예: swifthaul copy D:\\사진 E:\\백업 --verify   ·   swifthaul move *.iso E:\\이미지 --skip"));
+            Cli.Out(I18n.T("    swifthaul copy D:\\음악 \"mtp:Galaxy S24\\내부 저장공간\\Music\"   ·   swifthaul copy \"mtp:Galaxy S24\\내부 저장공간\\DCIM\" D:\\사진"));
         }
 
         static int DiskCmd(List<string> a)
@@ -260,7 +261,7 @@ namespace MapNow
             s.Conflict = Cli.Flag(a, "--overwrite") ? Conflict.Overwrite : Cli.Flag(a, "--skip") ? Conflict.Skip : Cli.Flag(a, "--newer") ? Conflict.Newer : Cli.Flag(a, "--rename") ? Conflict.Rename : Cli.Flag(a, "--changed") ? Conflict.Changed : Cli.Yes ? Conflict.Overwrite : Conflict.Ask;
             if (s.Mirror && s.Conflict == Conflict.Ask) s.Conflict = Conflict.Changed;
             if (s.Mirror && op == OpKind.Move) { Cli.Err(I18n.T("--mirror 는 copy 에서만 쓸 수 있습니다.")); return 2; }
-            if (a.Count < 2) { Cli.Err(I18n.T("원본과 대상 폴더를 주세요. 예: mapnow copy D:\\사진 E:\\백업")); return 2; }
+            if (a.Count < 2) { Cli.Err(I18n.T("원본과 대상 폴더를 주세요. 예: swifthaul copy D:\\사진 E:\\백업")); return 2; }
             s.Dest = Device.Is(a[a.Count - 1]) ? a[a.Count - 1] : Path.GetFullPath(a[a.Count - 1]);
             foreach (var p in a.Take(a.Count - 1))
             {

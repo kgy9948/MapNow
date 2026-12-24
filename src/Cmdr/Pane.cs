@@ -230,13 +230,13 @@ namespace MapNow
         public static DataObject Data(IEnumerable<VItem> items, bool cut)
         {
             var l = items.ToList(); var d = new DataObject(); var loc = l.Where(i => Vfs.KindOf(i.Path) == Place.Local).Select(i => i.Path).ToArray(); if (loc.Length > 0) { var sc = new System.Collections.Specialized.StringCollection(); sc.AddRange(loc); d.SetFileDropList(sc); }
-            if (loc.Length != l.Count) d.SetData("MapNow.items", string.Join("\n", l.Select(i => i.Path))); d.SetData("Preferred DropEffect", new MemoryStream(BitConverter.GetBytes(cut ? 2 : 5))); return d;
+            if (loc.Length != l.Count) d.SetData("SwiftHaul.items", string.Join("\n", l.Select(i => i.Path))); d.SetData("Preferred DropEffect", new MemoryStream(BitConverter.GetBytes(cut ? 2 : 5))); return d;
         }
         public static void Put(IEnumerable<VItem> i, bool cut) => Clipboard.SetDataObject(Data(i, cut), true, 5, 60);
         public static (List<string> paths, bool move) Get()
         {
             var d = Clipboard.GetDataObject(); if (d == null) return (new List<string>(), false); var r = new List<string>();
-            if (d.GetDataPresent("MapNow.items") && d.GetData("MapNow.items") is string s) r = s.Split('\n').ToList(); else if (d.GetDataPresent(DataFormats.FileDrop)) r = ((string[])d.GetData(DataFormats.FileDrop)).ToList(); else if (d.GetData("Shell IDList Array") is MemoryStream ids) r = Device.FromIdList(ids.ToArray());
+            if (d.GetDataPresent("SwiftHaul.items") && d.GetData("SwiftHaul.items") is string s) r = s.Split('\n').ToList(); else if (d.GetDataPresent(DataFormats.FileDrop)) r = ((string[])d.GetData(DataFormats.FileDrop)).ToList(); else if (d.GetData("Shell IDList Array") is MemoryStream ids) r = Device.FromIdList(ids.ToArray());
             bool mv = false; if (d.GetData("Preferred DropEffect") is MemoryStream m && m.Length >= 4) { var b = new byte[4]; m.Read(b, 0, 4); int v = BitConverter.ToInt32(b, 0); mv = (v & 2) != 0 && (v & 1) == 0; } return (r, mv);
         }
         /// <summary>경로 목록을 항목으로 (폴더인지는 물어봐서)</summary>

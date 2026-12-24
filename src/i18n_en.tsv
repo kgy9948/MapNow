@@ -35,11 +35,11 @@
 다시 시도	Retry
 실험 기능은 불안정하거나 예고 없이 바뀌거나 빠질 수 있습니다. 문제가 생기면 끄세요.	Experimental features may be unstable, change or disappear without notice. Turn them off if something goes wrong.
 뒤에서 조용히 복사	Copy quietly in the background
-복사 · 이동하는 동안 MapNow 를 Windows 의 '백그라운드 모드'(CPU · 디스크 · 메모리 우선순위 낮춤)로 돌려, 큰 작업 중에도 게임 · 다른 프로그램이 버벅이지 않게 합니다. 작업은 느려질 수 있습니다.	While copying or moving, runs MapNow in Windows "background mode" (lower CPU, disk and memory priority) so games and other apps stay smooth during big jobs. Jobs may take longer.
+복사 · 이동하는 동안 SwiftHaul 을 Windows 의 '백그라운드 모드'(CPU · 디스크 · 메모리 우선순위 낮춤)로 돌려, 큰 작업 중에도 게임 · 다른 프로그램이 버벅이지 않게 합니다. 작업은 느려질 수 있습니다.	While copying or moving, runs SwiftHaul in Windows "background mode" (lower CPU, disk and memory priority) so games and other apps stay smooth during big jobs. Jobs may take longer.
 속도 제한	Speed limit
 작업마다 정한 속도(MB/s)를 넘지 않게 합니다. 네트워크 공유 폴더로 보낼 때 다른 사람의 인터넷 · NAS 가 느려지지 않게, 또는 외장 디스크가 뜨거워지지 않게.	Keeps each job under a set speed (MB/s) — so copying to a network share doesn't slow down everyone's internet or NAS, or an external disk doesn't overheat.
 다 끝나면 창 닫기	Close the window when done
-탐색기 메뉴 · 끌어서 놓기로 시작한 작업이 모두 오류 없이 끝나면 MapNow 창을 자동으로 닫습니다 (실패한 항목이 있으면 열어 둠).	When jobs started from the Explorer menu or drag and drop all finish without errors, the MapNow window closes by itself (it stays open if anything failed).
+탐색기 메뉴 · 끌어서 놓기로 시작한 작업이 모두 오류 없이 끝나면 SwiftHaul 창을 자동으로 닫습니다 (실패한 항목이 있으면 열어 둠).	When jobs started from the Explorer menu or drag and drop all finish without errors, the SwiftHaul window closes by itself (it stays open if anything failed).
 작업	Jobs
 새 작업	New job
 진행 중이거나 기다리는 작업이 {0}개 있습니다. 닫으면 모두 취소합니다 (다 쓴 파일은 남고, 쓰던 파일은 지웁니다). 닫을까요?	{0} jobs are running or waiting. Closing cancels them all (finished files stay, the file being written is removed). Close?
@@ -51,7 +51,7 @@
 취소했습니다	Canceled
 끝났지만 실패한 항목이 있습니다	Finished, but some items failed
 작업이 모두 끝나 PC 를 절전 모드로 바꿉니다.	All jobs are done — putting the PC to sleep.
-MapNow: 작업이 모두 끝나 1분 뒤 PC 를 끕니다.	MapNow: all jobs are done, shutting down in 1 minute.
+SwiftHaul: 작업이 모두 끝나 1분 뒤 PC 를 끕니다.	SwiftHaul: all jobs are done, shutting down in 1 minute.
 작업이 모두 끝나 1분 뒤 PC 를 끕니다.	All jobs are done — the PC shuts down in 1 minute.
 끄기 취소	Cancel shutdown
 파일 {0}개 · {1} · {2} ({3}/s)	{0} files · {1} · {2} ({3}/s)
@@ -78,7 +78,7 @@ MapNow: 작업이 모두 끝나 1분 뒤 PC 를 끕니다.	MapNow: all jobs are 
 아무것도 안 함	Do nothing
 절전	Sleep
 PC 끄기	Shut down
-MapNow 닫기	Close MapNow
+SwiftHaul 닫기	Close SwiftHaul
 작업이 모두 끝나면 1분 뒤 PC 를 끕니다 (그 사이 '끄기 취소' 가능). 저장하지 않은 문서가 있으면 잃을 수 있습니다. 켤까요?	When all jobs finish, the PC shuts down after 1 minute (you can cancel in that time). Unsaved documents may be lost. Turn it on?
 켜기	Turn on
 다 끝나면	When done
@@ -91,7 +91,7 @@ MapNow 닫기	Close MapNow
 대상 폴더 열기	Open destination
 목록에서 빼기	Remove from list
 작업이 없습니다	No jobs
-파일 · 폴더를 여기에 끌어다 놓거나, 탐색기에서 오른쪽 클릭 › MapNow 를 쓰세요.\n같은 디스크를 쓰는 작업은 차례로, 다른 디스크끼리는 동시에 처리합니다.	Drop files or folders here, or right-click in Explorer › MapNow.\nJobs on the same disk run one after another; jobs on different disks run at the same time.
+파일 · 폴더를 여기에 끌어다 놓거나, 탐색기에서 오른쪽 클릭 › SwiftHaul 을 쓰세요.\n같은 디스크를 쓰는 작업은 차례로, 다른 디스크끼리는 동시에 처리합니다.	Drop files or folders here, or right-click in Explorer › SwiftHaul.\nJobs on the same disk run one after another; jobs on different disks run at the same time.
 이 작업을 취소할까요? 다 쓴 파일은 남고, 쓰던 파일은 지웁니다.	Cancel this job? Finished files stay; the file being written is removed.
 작업 취소	Cancel job
 다시 할 항목이 없습니다 (원본이 없어졌거나 실패가 없음).	Nothing to retry (the sources are gone or nothing failed).
@@ -142,14 +142,14 @@ MapNow 닫기	Close MapNow
 모양 · 탐색기 연결 · 복사 방식 · 실험실을 한 단계씩 (건너뛰어도 됨)	Look, Explorer integration, copy defaults and Labs, one step at a time (you can skip)
 탐색기 연결	Explorer integration
 현재 사용자에게만 등록합니다 (관리자 권한 필요 없음)	Registered for the current user only (no admin rights needed)
-오른쪽 클릭 메뉴 (MapNow › 복사할 곳 · 이동할 곳 · 여기에 붙여넣기)	Right-click menu (MapNow › Copy to · Move to · Paste here)
-보내기 메뉴에 MapNow	MapNow in the Send to menu
-오른쪽 단추로 끌어 놓으면 'MapNow 로 여기에 복사 · 이동' 메뉴	Right-drag menu: "Copy / Move here with MapNow"
-끌어서 놓기를 MapNow 가 맡기 (탐색기 복사 · 이동 대신)	Let MapNow handle drag and drop (instead of Explorer's copy/move)
-탐색기에서 파일을 끌어 다른 폴더에 놓으면 탐색기 대신 MapNow 가 복사 · 이동합니다 (Shift = 이동, Ctrl = 복사 규칙은 같음).\n\n알아 둘 점: 탐색기 안에서만 동작하고, 압축 파일 안 · 휴대폰 · 클라우드 같은 특수 폴더는 탐색기가 그대로 처리합니다. 바로 가기 만들기(Alt)도 그대로입니다. 문제가 생기면 이 항목을 끄면 즉시 원래대로 돌아갑니다.	When you drag files in Explorer and drop them on another folder, MapNow copies or moves them instead of Explorer (same rules: Shift = move, Ctrl = copy).\n\nGood to know: it only works inside Explorer; special folders (inside archives, phones, cloud) are still handled by Explorer, and so is creating shortcuts (Alt). If anything goes wrong, turn this off and everything is back to normal immediately.
+오른쪽 클릭 메뉴 (SwiftHaul › 복사할 곳 · 이동할 곳 · 여기에 붙여넣기)	Right-click menu (SwiftHaul › Copy to · Move to · Paste here)
+보내기 메뉴에 SwiftHaul	SwiftHaul in the Send to menu
+오른쪽 단추로 끌어 놓으면 'SwiftHaul 로 여기에 복사 · 이동' 메뉴	Right-drag menu: "Copy / Move here with SwiftHaul"
+끌어서 놓기를 SwiftHaul 이 맡기 (탐색기 복사 · 이동 대신)	Let SwiftHaul handle drag and drop (instead of Explorer's copy/move)
+탐색기에서 파일을 끌어 다른 폴더에 놓으면 탐색기 대신 SwiftHaul 이 복사 · 이동합니다 (Shift = 이동, Ctrl = 복사 규칙은 같음).\n\n알아 둘 점: 탐색기 안에서만 동작하고, 압축 파일 안 · 휴대폰 · 클라우드 같은 특수 폴더는 탐색기가 그대로 처리합니다. 바로 가기 만들기(Alt)도 그대로입니다. 문제가 생기면 이 항목을 끄면 즉시 원래대로 돌아갑니다.	When you drag files in Explorer and drop them on another folder, SwiftHaul copies or moves them instead of Explorer (same rules: Shift = move, Ctrl = copy).\n\nGood to know: it only works inside Explorer; special folders (inside archives, phones, cloud) are still handled by Explorer, and so is creating shortcuts (Alt). If anything goes wrong, turn this off and everything is back to normal immediately.
 끌어서 놓기 대체	Drag-and-drop replacement
-Windows 11 첫 오른쪽 클릭 메뉴에도 MapNow ('더 많은 옵션 표시' 없이)	MapNow in the Windows 11 main right-click menu (without "Show more options")
-Windows 11 첫 메뉴에 넣으려면 MapNow 메뉴 패키지의 서명 인증서(공개 키)를 이 PC 가 믿도록 한 번 등록해야 합니다. 관리자 권한(UAC)을 한 번 묻습니다. 끄면 패키지를 지웁니다.	To appear in the Windows 11 main menu, this PC has to trust the signing certificate (public key) of the MapNow menu package once. It asks for admin rights (UAC) once. Turning it off removes the package.
+Windows 11 첫 오른쪽 클릭 메뉴에도 SwiftHaul ('더 많은 옵션 표시' 없이)	SwiftHaul in the Windows 11 main right-click menu (without "Show more options")
+Windows 11 첫 메뉴에 넣으려면 SwiftHaul 메뉴 패키지의 서명 인증서(공개 키)를 이 PC 가 믿도록 한 번 등록해야 합니다. 관리자 권한(UAC)을 한 번 묻습니다. 끄면 패키지를 지웁니다.	To appear in the Windows 11 main menu, this PC has to trust the signing certificate (public key) of the SwiftHaul menu package once. It asks for admin rights (UAC) once. Turning it off removes the package.
 Windows 11 에서는 오른쪽 클릭 → '더 많은 옵션 표시' 안에 나타납니다. 끌어서 놓기 대체는 기본으로 꺼져 있습니다.	On Windows 11 these appear under right-click → "Show more options". Drag-and-drop replacement is off by default.
 끌기 메뉴 · 끌어서 놓기 대체는 64비트 Windows 의 설치 판에서 쓸 수 있습니다 (MapNowShell.dll).	The drag menu and drag-and-drop replacement need the installed version on 64-bit Windows (MapNowShell.dll).
 기본값	Defaults
@@ -172,9 +172,9 @@ Windows 11 에서는 오른쪽 클릭 → '더 많은 옵션 표시' 안에 나�
 무버퍼 입출력	Unbuffered I/O
 이 PC 의 디스크	Disks on this PC
 SSD 끼리는 작은 파일을 여러 개 동시에, HDD 는 하나씩 큰 덩어리로, 같은 HDD 안에서는 읽기 · 쓰기를 64 MB 씩 번갈아 합니다. 큰 파일(8 MB 이상)은 무버퍼로 읽는 스레드와 쓰는 스레드가 동시에 일합니다.	Between SSDs, many small files are copied at once; HDDs get one file at a time in big chunks; within the same HDD, reads and writes alternate in 64 MB chunks. Big files (8 MB and up) use an unbuffered reader thread and writer thread working at the same time.
-알림 띄우기 (MapNow 창이 앞에 없을 때)	Show a notification (when MapNow isn't in front)
+알림 띄우기 (SwiftHaul 창이 앞에 없을 때)	Show a notification (when SwiftHaul isn't in front)
 소리 내기	Play a sound
-절전 · PC 끄기 · MapNow 닫기는 '작업' 화면 위쪽의 '다 끝나면' 에서 이번만 고릅니다.	Sleep, shut down or close MapNow is chosen per session under "When done" at the top of the Jobs screen.
+절전 · PC 끄기 · SwiftHaul 닫기는 '작업' 화면 위쪽의 '다 끝나면' 에서 이번만 고릅니다.	Sleep, shut down or close SwiftHaul is chosen per session under "When done" at the top of the Jobs screen.
 실험실	Labs
 최대 속도 (MB/s)	Max speed (MB/s)
 모두 끄기	Turn all off
@@ -187,7 +187,7 @@ SSD → SSD · 작업자 16 · 큰 파일 동시 2 · 버퍼 32MB×4 · 무버�
 탐색기보다 빠른 파일 복사 · 이동	Fast file copy and move
 클립보드에 복사하거나 잘라 낸 파일이 없습니다.\n탐색기에서 파일을 복사(Ctrl+C) · 잘라내기(Ctrl+X) 한 뒤 다시 해 보세요.	There are no copied or cut files on the clipboard.\nCopy (Ctrl+C) or cut (Ctrl+X) files in Explorer, then try again.
 알 수 없는 명령: {0}	Unknown command: {0}
-사용법: mapnow <명령> [옵션] [--json] [-q] [-y]	Usage: mapnow <command> [options] [--json] [-q] [-y]
+사용법: swifthaul <명령> [옵션] [--json] [-q] [-y]	Usage: swifthaul <command> [options] [--json] [-q] [-y]
 copy <원본>... <대상 폴더> [옵션]	copy <source>... <destination folder> [options]
 복사 — 원본(파일 · 폴더)을 대상 폴더 안으로	Copy — the sources (files, folders) into the destination folder
 move <원본>... <대상 폴더> [옵션]	move <source>... <destination folder> [options]
@@ -203,9 +203,9 @@ move <원본>... <대상 폴더> [옵션]	move <source>... <destination folder> 
 disk <경로>...	disk <path>...
 디스크 종류 · 물리 디스크 번호 · 자동으로 고를 설정 보기	Show disk type, physical disk number and the automatic settings
 탐색기 오른쪽 클릭 · 보내기 · 오른쪽 끌기 메뉴	Explorer right-click, Send to and right-drag menus
-끌어서 놓기를 MapNow 가 맡기 (기본 꺼짐)	Let MapNow handle drag and drop (off by default)
+끌어서 놓기를 SwiftHaul 이 맡기 (기본 꺼짐)	Let SwiftHaul handle drag and drop (off by default)
 버전	Version
-예: mapnow copy D:\\사진 E:\\백업 --verify   ·   mapnow move *.iso E:\\이미지 --skip	e.g. mapnow copy D:\\Photos E:\\Backup --verify   ·   mapnow move *.iso E:\\Images --skip
+예: swifthaul copy D:\\사진 E:\\백업 --verify   ·   swifthaul move *.iso E:\\이미지 --skip	e.g. swifthaul copy D:\\Photos E:\\Backup --verify   ·   swifthaul move *.iso E:\\Images --skip
 경로	Path
 종류	Kind
 디스크	Disk
@@ -220,7 +220,7 @@ disk <경로>...	disk <path>...
 탐색기 메뉴	Explorer menu
 MapNowShell.dll 이 없어 켤 수 없습니다.	Can't turn it on: MapNowShell.dll is missing.
 --mirror 는 copy 에서만 쓸 수 있습니다.	--mirror works with copy only.
-원본과 대상 폴더를 주세요. 예: mapnow copy D:\\사진 E:\\백업	Give the sources and a destination folder, e.g. mapnow copy D:\\Photos E:\\Backup
+원본과 대상 폴더를 주세요. 예: swifthaul copy D:\\사진 E:\\백업	Give the sources and a destination folder, e.g. swifthaul copy D:\\Photos E:\\Backup
 찾을 수 없음: {0}	Not found: {0}
 --purge: 대상에만 있는 파일을 휴지통을 거치지 않고 바로 지웁니다. 계속할까요?	--purge: files that exist only in the destination are deleted right away, without the Recycle Bin. Continue?
 이미 있음: {0}	Already exists: {0}
@@ -237,11 +237,11 @@ MapNowShell.dll 이 없어 켤 수 없습니다.	Can't turn it on: MapNowShell.d
 탐색기 · 업데이트	Explorer · updates
 복사 방식	Copy defaults
 준비 완료	Ready
-MapNow 에 오신 것을 환영합니다. 몇 가지만 정하면 바로 쓸 수 있습니다 — 아무것도 바꾸지 않고 넘어가면 지금 기본값 그대로입니다.	Welcome to MapNow. Pick a few things and you're ready — skip ahead and the current defaults stay as they are.
+SwiftHaul 에 오신 것을 환영합니다. 몇 가지만 정하면 바로 쓸 수 있습니다 — 아무것도 바꾸지 않고 넘어가면 지금 기본값 그대로입니다.	Welcome to SwiftHaul. Pick a few things and you're ready — skip ahead and the current defaults stay as they are.
 탐색기 오른쪽 클릭 메뉴 · 보내기 · 끌기 메뉴, 그리고 자동 업데이트	Explorer right-click, Send to and drag menus, plus automatic updates
 탐색기 메뉴 · 끌어서 놓기 · 새 작업에서 쓰는 기본값	Defaults for the Explorer menu, drag and drop and new jobs
 다 됐습니다. 고른 내용은 설정에서 언제든 바꿀 수 있습니다.	All set. You can change any of this in Settings.
-MapNow 처음 설정	MapNow setup
+SwiftHaul 처음 설정	SwiftHaul setup
 모두 건너뛰기	Skip all
 이전	Back
 다음	Next
@@ -250,11 +250,11 @@ MapNow 처음 설정	MapNow setup
 기본은 '자동' — Windows 의 밝은/어두운 모드와 표시 언어를 따라갑니다. 바꾸면 바로 적용됩니다.	"Auto" by default — follows Windows light/dark mode and display language. Changes apply right away.
 조작	Keys
 Enter · Alt+→ 다음   ·   Alt+← 이전   ·   Esc 닫기 (닫아도 다시 뜨지 않음)\n언제든 '모두 건너뛰기' 를 누르면 지금 기본값 그대로 시작합니다.	Enter · Alt+→ next   ·   Alt+← back   ·   Esc close (it won't come back)\nPress "Skip all" any time to start with the current defaults.
-탐색기에서 파일을 끌어 다른 폴더에 놓으면 탐색기 대신 MapNow 가 복사 · 이동합니다 (Shift = 이동, Ctrl = 복사 규칙은 같음). 특수 폴더(압축 파일 안 · 휴대폰 · 클라우드)와 바로 가기 만들기는 탐색기가 그대로 처리합니다. 끄면 즉시 원래대로 돌아갑니다.	When you drag files in Explorer and drop them on another folder, MapNow copies or moves them instead of Explorer (same rules: Shift = move, Ctrl = copy). Special folders (inside archives, phones, cloud) and creating shortcuts are still handled by Explorer. Turn it off and everything is back to normal immediately.
-포터블 판은 기본으로 꺼져 있습니다 (켜면 이 폴더의 MapNow 를 등록).	Off by default in the portable version (turning it on registers the MapNow in this folder).
+탐색기에서 파일을 끌어 다른 폴더에 놓으면 탐색기 대신 SwiftHaul 이 복사 · 이동합니다 (Shift = 이동, Ctrl = 복사 규칙은 같음). 특수 폴더(압축 파일 안 · 휴대폰 · 클라우드)와 바로 가기 만들기는 탐색기가 그대로 처리합니다. 끄면 즉시 원래대로 돌아갑니다.	When you drag files in Explorer and drop them on another folder, SwiftHaul copies or moves them instead of Explorer (same rules: Shift = move, Ctrl = copy). Special folders (inside archives, phones, cloud) and creating shortcuts are still handled by Explorer. Turn it off and everything is back to normal immediately.
+포터블 판은 기본으로 꺼져 있습니다 (켜면 이 폴더의 SwiftHaul 을 등록).	Off by default in the portable version (turning it on registers the SwiftHaul in this folder).
 설치 판은 메뉴 · 보내기 · 끌기 메뉴가 기본으로 켜져 있습니다. Windows 11 에서는 오른쪽 클릭 → '더 많은 옵션 표시' 안에 나타납니다.	The installed version turns on the menus, Send to and the drag menu by default. On Windows 11 they appear under right-click → "Show more options".
-MapNow 는 트레이 · 자동 실행 없이, 쓸 때만 켜집니다.	MapNow has no tray icon or autostart; it runs only when you use it.
-다 끝나면 알림 (MapNow 창이 앞에 없을 때)	Notify when done (when MapNow isn't in front)
+SwiftHaul 은 트레이 · 자동 실행 없이, 쓸 때만 켜집니다.	SwiftHaul has no tray icon or autostart; it runs only when you use it.
+다 끝나면 알림 (SwiftHaul 창이 앞에 없을 때)	Notify when done (when SwiftHaul isn't in front)
 더 있어요	There's more
 시간 · 속성 · 추가 데이터 흐름(ADS) 보존(기본 켬) · 권한(ACL) 복사 · 동시 처리 수 · 버퍼 크기는 설정에서 바꿀 수 있습니다. 기본은 디스크 종류(SSD · HDD · 네트워크)를 보고 자동으로 정합니다.	Keeping times, attributes and alternate data streams (on by default), copying permissions (ACL), parallel files and buffer size can be changed in Settings. By default they're chosen automatically from the disk type (SSD, HDD, network).
 모두 기본 꺼짐 · 설정 맨 아래에서도 켜고 끌 수 있습니다	All off by default · also at the bottom of Settings
@@ -263,13 +263,13 @@ MapNow 는 트레이 · 자동 실행 없이, 쓸 때만 켜집니다.	MapNow ha
 자동 업데이트	Automatic updates
 {0}개 켜짐	{0} on
 이렇게 쓰세요	How to use it
-• 탐색기에서 오른쪽 클릭 → MapNow → 복사할 곳 · 이동할 곳을 고르세요.\n• 탐색기에서 복사(Ctrl+C) · 잘라내기(Ctrl+X) 한 뒤 대상 폴더 빈 곳을 오른쪽 클릭 → 'MapNow 로 붙여넣기'.\n• 파일을 MapNow 창에 끌어다 놓아도 됩니다.\n• 명령 줄: mapnow copy D:\\사진 E:\\백업 --verify\n\n이 마법사는 설정 › 처음 설정 다시 에서 언제든 다시 열 수 있습니다.	• In Explorer, right-click → MapNow → Copy to / Move to.\n• Copy (Ctrl+C) or cut (Ctrl+X) files in Explorer, then right-click an empty spot in the destination folder → "Paste with MapNow".\n• Or drop files on the MapNow window.\n• Command line: mapnow copy D:\\Photos E:\\Backup --verify\n\nYou can open this wizard again any time from Settings › Run setup again.
+• 탐색기에서 오른쪽 클릭 → SwiftHaul → 복사할 곳 · 이동할 곳을 고르세요.\n• 탐색기에서 복사(Ctrl+C) · 잘라내기(Ctrl+X) 한 뒤 대상 폴더 빈 곳을 오른쪽 클릭 → 'SwiftHaul 로 붙여넣기'.\n• 파일을 SwiftHaul 창에 끌어다 놓아도 됩니다.\n• 명령 줄: swifthaul copy D:\\사진 E:\\백업 --verify\n\n이 마법사는 설정 › 처음 설정 다시 에서 언제든 다시 열 수 있습니다.	• In Explorer, right-click → SwiftHaul → Copy to / Move to.\n• Copy (Ctrl+C) or cut (Ctrl+X) files in Explorer, then right-click an empty spot in the destination folder → "Paste with SwiftHaul".\n• Or drop files on the SwiftHaul window.\n• Command line: swifthaul copy D:\\Photos E:\\Backup --verify\n\nYou can open this wizard again any time from Settings › Run setup again.
 복사할 곳 고르기…	Copy to…
 이동할 곳 고르기…	Move to…
 이 폴더에 붙여넣기	Paste into this folder
-MapNow 로 붙여넣기	Paste with MapNow
-MapNow 로 여기에 복사	Copy here with MapNow
-MapNow 로 여기에 이동	Move here with MapNow
+SwiftHaul 로 붙여넣기	Paste with SwiftHaul
+SwiftHaul 로 여기에 복사	Copy here with SwiftHaul
+SwiftHaul 로 여기에 이동	Move here with SwiftHaul
 속도 그래프 — 작업이 시작되면 그려집니다	Speed graph — drawn once the job starts
 최고 {0}/s · 지금 {1}/s	peak {0}/s · now {1}/s
 이 폴더로	Select folder
@@ -318,7 +318,7 @@ USB · SD · 휴대폰	USB · SD · phone
 미러는 휴대폰 · 기기에서는 쓸 수 없습니다.	Mirror isn't available for phones / devices.
 다 끝나면 대상 USB · SD 카드를 안전하게 꺼내기	Safely eject the destination USB drive / SD card when done
 USB · SD 카드와 휴대폰 · 기기(MTP) 목록 — 휴대폰은 mtp:기기\\저장소\\폴더 로 씀	List USB drives, SD cards and phones/devices (MTP) — write phone locations as mtp:device\\storage\\folder
-    mapnow copy D:\\음악 \"mtp:Galaxy S24\\내부 저장공간\\Music\"   ·   mapnow copy \"mtp:Galaxy S24\\내부 저장공간\\DCIM\" D:\\사진	    mapnow copy D:\\Music \"mtp:Galaxy S24\\Internal storage\\Music\"   ·   mapnow copy \"mtp:Galaxy S24\\Internal storage\\DCIM\" D:\\Photos
+    swifthaul copy D:\\음악 \"mtp:Galaxy S24\\내부 저장공간\\Music\"   ·   swifthaul copy \"mtp:Galaxy S24\\내부 저장공간\\DCIM\" D:\\사진	    swifthaul copy D:\\Music \"mtp:Galaxy S24\\Internal storage\\Music\"   ·   swifthaul copy \"mtp:Galaxy S24\\Internal storage\\DCIM\" D:\\Photos
 USB · SD 카드	USB drives · SD cards
 (없음)	(none)
 휴대폰 · 기기 (MTP)	Phones · devices (MTP)
@@ -346,7 +346,7 @@ USB 디버깅을 켠 안드로이드 기기는 MTP 대신 ADB 로 — 작은 파
 동시에 보내는 줄	Streams at once
 adb 를 찾지 못했습니다 — Android SDK Platform-Tools 를 설치하면 씁니다 (없으면 MTP 로).	adb not found — install Android SDK Platform-Tools to use it (MTP is used otherwise).
 연결된 기기 없음 (USB 디버깅을 켜고 '이 컴퓨터 허용')	No device connected (turn on USB debugging and "Allow this computer")
-안드로이드는 SD 카드에 파일을 하나 만들 때마다 미디어 처리를 기다려 한 줄로는 매우 느립니다. 여러 줄로 동시에 보내 그 기다림을 겹칩니다 (SD 카드에 작은 파일 5,000개: adb push 약 33분 → MapNow 8줄 2분).	Android waits for media processing every time a file is created on the SD card, so a single stream is very slow. Sending several streams at once overlaps that waiting (5,000 small files to an SD card: adb push about 33 min → MapNow 8 streams 2 min).
+안드로이드는 SD 카드에 파일을 하나 만들 때마다 미디어 처리를 기다려 한 줄로는 매우 느립니다. 여러 줄로 동시에 보내 그 기다림을 겹칩니다 (SD 카드에 작은 파일 5,000개: adb push 약 33분 → SwiftHaul 8줄 2분).	Android waits for media processing every time a file is created on the SD card, so a single stream is very slow. Sending several streams at once overlaps that waiting (5,000 small files to an SD card: adb push about 33 min → SwiftHaul 8 streams 2 min).
   --streams <줄 수>  --mtp	  --streams <n>  --mtp
 휴대폰 ADB 동시 줄 수 (기본 8) · ADB 대신 MTP 로	Phone ADB streams at once (default 8) · use MTP instead of ADB
 ADB (USB 디버깅)	ADB (USB debugging)
@@ -377,7 +377,7 @@ adb 없음	no adb
 : 찾을 수 없음	: not found
 : 압축하는 동안 파일이 줄어들었습니다	: the file shrank while being compressed
 암호가 걸린 ZIP 은 고칠 수 없습니다.	Password-protected ZIP files cannot be edited.
-이 ZIP 은 ZipNow 가 고칠 수 없는 압축 방식을 씁니다.	This ZIP uses a compression method ZipNow cannot edit.
+이 ZIP 은 PackRat 이 고칠 수 없는 압축 방식을 씁니다.	This ZIP uses a compression method PackRat cannot edit.
 ZIP 이 잘려 있습니다	The ZIP is truncated
 ZIP 파일이 아니거나 손상되었습니다 (끝 레코드 없음)	Not a ZIP file, or it's damaged (no end record)
 로컬 헤더가 손상되었습니다	Local header is damaged
@@ -847,7 +847,7 @@ JPG 품질	JPG quality
 키 없애기	Remove key
 처음대로	Reset
 새 키	New key
-프로그램 · PowerShell · MapNow 명령을 이름 붙여 저장합니다. 명령 찾기 · 단축키 · 명령 줄 별칭으로 쓸 수 있습니다.	Save programs, PowerShell or MapNow commands under a name. Use them from Find a command, shortcuts, or command-line aliases.
+프로그램 · PowerShell · SwiftHaul 명령을 이름 붙여 저장합니다. 명령 찾기 · 단축키 · 명령 줄 별칭으로 쓸 수 있습니다.	Save programs, PowerShell or SwiftHaul commands under a name. Use them from Find a command, shortcuts, or command-line aliases.
 새로 만들기	New
 별칭	Alias
 '{0}' 을(를) 지울까요?	Delete '{0}'?
@@ -867,7 +867,7 @@ PowerShell 에서는 $File $Files $Dir $Other $Args_ 를 쓰세요. 인수에 -N
 한 줄에 하나: 무늬=밝은 테마 색,어두운 테마 색 (위에 있는 규칙이 먼저)	One per line: pattern=light theme color,dark theme color (earlier rules win)
 색 고르기…	Pick a color…
 설정을 저장했습니다. 서버 목록과 비밀번호는 넣지 않았습니다.	Settings saved. The server list and passwords are not included.
-MapNow 설정 파일이 아닙니다.	This is not a MapNow settings file.
+SwiftHaul 설정 파일이 아닙니다.	This is not a SwiftHaul settings file.
 지금 설정을 이 파일의 설정으로 바꿉니다. 내 명령(프로그램 실행)도 함께 바뀌니, 믿는 파일만 가져오세요.	This replaces your current settings with the ones in this file. My commands (which run programs) change too, so import only files you trust.
 가져오기	Import
 지금 열어 둔 두 창의 탭을 이름 붙여 저장합니다.	Saves the tabs open in both panes under a name.
@@ -1048,7 +1048,7 @@ WebDAV 는 이어 올리기를 지원하지 않습니다.	WebDAV can't resume up
 서버가 FTPS(TLS)를 지원하지 않습니다.	The server doesn't support FTPS (TLS).
 서버가 연결을 끊었습니다.	The server closed the connection.
 파일이나 폴더가 없거나 권한이 없습니다.	No such file or folder, or permission denied.
-NowLink 토큰이 없습니다 — LauncherNow 에서 다시 연결하세요.	No NowLink token — connect again in LauncherNow.
+NowLink 토큰이 없습니다 — NowDock 에서 다시 연결하세요.	No NowLink token — connect again in NowDock.
 보안 연결에 실패했습니다.	The secure connection failed.
 서버 인증서를 신뢰하지 않아 연결을 멈췄습니다.	Stopped because the server certificate isn't trusted.
 연결이 끊겼습니다.	The connection was lost.

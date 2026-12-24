@@ -3,7 +3,7 @@
 import csv, pathlib, html
 here = pathlib.Path(__file__).parent
 rows = list(csv.DictReader(open(here / 'results.csv', encoding='utf-8-sig')))
-TOOLS = [('explorer', '탐색기 (셸 복사)', 'Explorer (shell copy)'), ('robocopy', 'robocopy (기본)', 'robocopy (default)'), ('fastcopy', 'FastCopy 5.11.3', 'FastCopy 5.11.3'), ('mapnow', 'MapNow 1.0.0', 'MapNow 1.0.0')]
+TOOLS = [('explorer', '탐색기 (셸 복사)', 'Explorer (shell copy)'), ('robocopy', 'robocopy (기본)', 'robocopy (default)'), ('fastcopy', 'FastCopy 5.11.3', 'FastCopy 5.11.3'), ('mapnow', 'SwiftHaul 1.0.0', 'SwiftHaul 1.0.0')]
 DEST = {'G:': ('다른 NVMe SSD', 'other NVMe SSD'), 'F:': ('같은 NVMe SSD', 'same NVMe SSD'), 'E:': ('HDD (7200rpm)', 'HDD (7200 rpm)')}
 SETS = [('big', '큰 파일 1개 (8 GB)', 'one big file (8 GB)', 'flushed'), ('small', '작은 파일 30,000개 (944 MB)', '30,000 small files (944 MB)', 'seconds')]
 by = {(r['set'], r['dest'], r['tool']): r for r in rows}

@@ -17,7 +17,7 @@ namespace MapNow
         public static readonly string[] Steps = { "모양", "탐색기 · 업데이트", "복사 방식", "실험실", "준비 완료" };
         static readonly string[] Descs =
         {
-            "MapNow 에 오신 것을 환영합니다. 몇 가지만 정하면 바로 쓸 수 있습니다 — 아무것도 바꾸지 않고 넘어가면 지금 기본값 그대로입니다.",
+            "SwiftHaul 에 오신 것을 환영합니다. 몇 가지만 정하면 바로 쓸 수 있습니다 — 아무것도 바꾸지 않고 넘어가면 지금 기본값 그대로입니다.",
             "탐색기 오른쪽 클릭 메뉴 · 보내기 · 끌기 메뉴, 그리고 자동 업데이트",
             "탐색기 메뉴 · 끌어서 놓기 · 새 작업에서 쓰는 기본값",
             Labs.Warning,
@@ -50,7 +50,7 @@ namespace MapNow
             _shot = shot;
             T.DpiScale = T.FormScale(this);
             var t = T.Cur;
-            Text = I18n.T("MapNow 처음 설정");
+            Text = I18n.T("SwiftHaul 처음 설정");
             ShowMinMax = false;
             MaximizeBox = MinimizeBox = false;
             ShowInTaskbar = false;
@@ -177,10 +177,10 @@ namespace MapNow
         void BuildShell(FlowLayoutPanel f)
         {
             var c = new TCard("탐색기 연결", "현재 사용자에게만 등록합니다 (관리자 권한 필요 없음)");
-            var m = new TCheck("오른쪽 클릭 메뉴 (MapNow › 복사할 곳 · 이동할 곳 · 여기에 붙여넣기)") { Checked = Shell.MenuOn };
-            var st = new TCheck("보내기 메뉴에 MapNow") { Checked = Shell.SendToOn };
-            var rd = new TCheck("오른쪽 단추로 끌어 놓으면 'MapNow 로 여기에 복사 · 이동' 메뉴") { Checked = Shell.DllOn, Enabled = Shell.DllAvailable };
-            var dd = new TCheck("끌어서 놓기를 MapNow 가 맡기 (기본 꺼짐)") { Checked = Shell.DragDefaultOn, Enabled = Shell.DllAvailable };
+            var m = new TCheck("오른쪽 클릭 메뉴 (SwiftHaul › 복사할 곳 · 이동할 곳 · 여기에 붙여넣기)") { Checked = Shell.MenuOn };
+            var st = new TCheck("보내기 메뉴에 SwiftHaul") { Checked = Shell.SendToOn };
+            var rd = new TCheck("오른쪽 단추로 끌어 놓으면 'SwiftHaul 로 여기에 복사 · 이동' 메뉴") { Checked = Shell.DllOn, Enabled = Shell.DllAvailable };
+            var dd = new TCheck("끌어서 놓기를 SwiftHaul 이 맡기 (기본 꺼짐)") { Checked = Shell.DragDefaultOn, Enabled = Shell.DllAvailable };
             if (!_shot)
             {
                 m.CheckedChanged += (s, e) => Shell.PrefMenu = m.Checked;
@@ -189,7 +189,7 @@ namespace MapNow
                 dd.CheckedChanged += (s, e) =>
                 {
                     if (dd.Checked == Shell.PrefDragDefault) return;
-                    if (dd.Checked && !Dialogs.Confirm(this, I18n.T("탐색기에서 파일을 끌어 다른 폴더에 놓으면 탐색기 대신 MapNow 가 복사 · 이동합니다 (Shift = 이동, Ctrl = 복사 규칙은 같음). 특수 폴더(압축 파일 안 · 휴대폰 · 클라우드)와 바로 가기 만들기는 탐색기가 그대로 처리합니다. 끄면 즉시 원래대로 돌아갑니다."), "켜기", "취소", true)) { dd.Checked = false; return; }
+                    if (dd.Checked && !Dialogs.Confirm(this, I18n.T("탐색기에서 파일을 끌어 다른 폴더에 놓으면 탐색기 대신 SwiftHaul 이 복사 · 이동합니다 (Shift = 이동, Ctrl = 복사 규칙은 같음). 특수 폴더(압축 파일 안 · 휴대폰 · 클라우드)와 바로 가기 만들기는 탐색기가 그대로 처리합니다. 끄면 즉시 원래대로 돌아갑니다."), "켜기", "취소", true)) { dd.Checked = false; return; }
                     Shell.PrefDragDefault = dd.Checked;
                     if (dd.Checked && !rd.Checked) rd.Checked = true;
                 };
@@ -197,18 +197,18 @@ namespace MapNow
             KitForm.Full(c, m); KitForm.Full(c, st); KitForm.Full(c, rd); KitForm.Full(c, dd);
             if (Win11Menu.Supported)
             {
-                var w11 = new TCheck("Windows 11 첫 오른쪽 클릭 메뉴에도 MapNow ('더 많은 옵션 표시' 없이)") { Checked = !_shot && Win11Menu.Pref && Win11Menu.Trusted };
+                var w11 = new TCheck("Windows 11 첫 오른쪽 클릭 메뉴에도 SwiftHaul ('더 많은 옵션 표시' 없이)") { Checked = !_shot && Win11Menu.Pref && Win11Menu.Trusted };
                 if (!_shot) w11.CheckedChanged += (s, e) =>
                 {
                     if (w11.Checked == (Win11Menu.Pref && Win11Menu.Trusted)) return;
-                    if (w11.Checked && !Win11Menu.Trusted && !Dialogs.Confirm(this, I18n.T("Windows 11 첫 메뉴에 넣으려면 MapNow 메뉴 패키지의 서명 인증서(공개 키)를 이 PC 가 믿도록 한 번 등록해야 합니다. 관리자 권한(UAC)을 한 번 묻습니다. 끄면 패키지를 지웁니다."), "계속", "취소")) { w11.Checked = false; return; }
+                    if (w11.Checked && !Win11Menu.Trusted && !Dialogs.Confirm(this, I18n.T("Windows 11 첫 메뉴에 넣으려면 SwiftHaul 메뉴 패키지의 서명 인증서(공개 키)를 이 PC 가 믿도록 한 번 등록해야 합니다. 관리자 권한(UAC)을 한 번 묻습니다. 끄면 패키지를 지웁니다."), "계속", "취소")) { w11.Checked = false; return; }
                     var err = Win11Menu.Apply(w11.Checked, true);
                     Kit.Set("shell.win11", w11.Checked);
                     if (err != null) { Dialogs.Error(this, err); w11.Checked = false; }
                 };
                 KitForm.Full(c, w11);
             }
-            KitForm.Full(c, KitForm.Sub(Kit.Portable ? "포터블 판은 기본으로 꺼져 있습니다 (켜면 이 폴더의 MapNow 를 등록)." : "설치 판은 메뉴 · 보내기 · 끌기 메뉴가 기본으로 켜져 있습니다. Windows 11 에서는 오른쪽 클릭 → '더 많은 옵션 표시' 안에 나타납니다."));
+            KitForm.Full(c, KitForm.Sub(Kit.Portable ? "포터블 판은 기본으로 꺼져 있습니다 (켜면 이 폴더의 SwiftHaul 을 등록)." : "설치 판은 메뉴 · 보내기 · 끌기 메뉴가 기본으로 켜져 있습니다. Windows 11 에서는 오른쪽 클릭 → '더 많은 옵션 표시' 안에 나타납니다."));
             f.Controls.Add(c);
 
             var up = new TCard("업데이트", "GitHub 릴리스에서 새 버전을 확인합니다");
@@ -217,7 +217,7 @@ namespace MapNow
             auto.CheckedChanged += (s, e) => Kit.Set("update.auto", auto.Checked);
             inst.CheckedChanged += (s, e) => Kit.Set("update.install", inst.Checked);
             KitForm.Full(up, auto); KitForm.Full(up, inst);
-            KitForm.Full(up, KitForm.Sub("MapNow 는 트레이 · 자동 실행 없이, 쓸 때만 켜집니다."));
+            KitForm.Full(up, KitForm.Sub("SwiftHaul 은 트레이 · 자동 실행 없이, 쓸 때만 켜집니다."));
             f.Controls.Add(up);
         }
 
@@ -228,7 +228,7 @@ namespace MapNow
             var cf = new TCombo(420, Prefs.ConflictNames.Select(x => (object)I18n.T(x)).ToArray()) { SelectedIndex = (int)Prefs.Conflict };
             var vf = new TCheck("다 쓴 뒤 검증 (디스크에서 다시 읽어 해시 비교 — 시간이 더 걸림)") { Checked = Prefs.Verify };
             var q = new TCheck("같은 디스크를 쓰는 작업은 차례로 (다른 디스크끼리는 동시에)") { Checked = Jobs.QueueSameDisk };
-            var nt = new TCheck("다 끝나면 알림 (MapNow 창이 앞에 없을 때)") { Checked = Prefs.Notify };
+            var nt = new TCheck("다 끝나면 알림 (SwiftHaul 창이 앞에 없을 때)") { Checked = Prefs.Notify };
             if (!_shot)
             {
                 cf.SelectedIndexChanged += (s, e) => Prefs.Conflict = (Conflict)cf.SelectedIndex;
@@ -281,7 +281,7 @@ namespace MapNow
             foreach (var (k, v) in rows) KitForm.Row(c, k, L.Text(v, false, 520));
             f.Controls.Add(c);
             var h = new TCard("이렇게 쓰세요");
-            KitForm.Full(h, KitForm.Sub("• 탐색기에서 오른쪽 클릭 → MapNow → 복사할 곳 · 이동할 곳을 고르세요.\n• 탐색기에서 복사(Ctrl+C) · 잘라내기(Ctrl+X) 한 뒤 대상 폴더 빈 곳을 오른쪽 클릭 → 'MapNow 로 붙여넣기'.\n• 파일을 MapNow 창에 끌어다 놓아도 됩니다.\n• 명령 줄: mapnow copy D:\\사진 E:\\백업 --verify\n\n이 마법사는 설정 › 처음 설정 다시 에서 언제든 다시 열 수 있습니다."));
+            KitForm.Full(h, KitForm.Sub("• 탐색기에서 오른쪽 클릭 → SwiftHaul → 복사할 곳 · 이동할 곳을 고르세요.\n• 탐색기에서 복사(Ctrl+C) · 잘라내기(Ctrl+X) 한 뒤 대상 폴더 빈 곳을 오른쪽 클릭 → 'SwiftHaul 로 붙여넣기'.\n• 파일을 SwiftHaul 창에 끌어다 놓아도 됩니다.\n• 명령 줄: swifthaul copy D:\\사진 E:\\백업 --verify\n\n이 마법사는 설정 › 처음 설정 다시 에서 언제든 다시 열 수 있습니다."));
             f.Controls.Add(h);
         }
 

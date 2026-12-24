@@ -27,7 +27,7 @@ static std::wstring ExePath()
     GetModuleFileNameW(reinterpret_cast<HMODULE>(&__ImageBase), p, ARRAYSIZE(p));
     PathRemoveFileSpecW(p);   // shell11-x
     PathRemoveFileSpecW(p);   // 설치 폴더
-    return std::wstring(p) + L"\\MapNow.exe";
+    return std::wstring(p) + L"\\SwiftHaul.exe";
 }
 
 static bool IsOneFolder(IShellItemArray* items)
@@ -136,7 +136,7 @@ class __declspec(uuid("b3a1c7e2-5d84-4f6a-9e21-7c3f0a8d4b19")) Root : public Cmd
 public:
     Root()
     {
-        Title = L"MapNow";
+        Title = L"SwiftHaul";
         Subs.push_back(New(L2(L"복사할 곳 고르기…", L"Copy to…"), L"--copy-to"));
         Subs.push_back(New(L2(L"이동할 곳 고르기…", L"Move to…"), L"--move-to"));
         auto p = New(L2(L"이 폴더에 붙여넣기", L"Paste into this folder"), L"--paste", true);
@@ -149,7 +149,7 @@ public:
 class __declspec(uuid("e7c2a9d4-1b36-4c85-a0f2-9d58e3b7c641")) Paste : public Cmd
 {
 public:
-    Paste() { Title = L2(L"MapNow 로 붙여넣기", L"Paste with MapNow"); Verb = L"--paste"; NeedClip = true; }
+    Paste() { Title = L2(L"SwiftHaul 로 붙여넣기", L"Paste with SwiftHaul"); Verb = L"--paste"; NeedClip = true; }
 };
 
 CoCreatableClass(Root)

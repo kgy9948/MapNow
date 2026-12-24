@@ -22,14 +22,15 @@ namespace MapNow
     {
         const string Cls = @"Software\Classes\";
         public const string Clsid = "{6A1E5C1B-3F4D-4B8E-9C2A-4D61A7B3E0F5}";
-        const string CfgKey = @"Software\NAMU.LABS\MapNow";
+        const string CfgKey = @"Software\NAMU.LABS\MapNow";   // 레지스트리 이름표(메뉴 · 끌기 DLL · 설정)는 옛 이름 그대로: 이미 등록된 것을 이어받고 두 번 나오지 않게
         static string Exe => Kit.ExePath;
 
         public static bool MenuOn { get { using (var k = Registry.CurrentUser.OpenSubKey(Cls + @"*\shell\MapNow")) return k != null; } }
         public static bool SendToOn => File.Exists(SendToPath);
         public static bool DllOn { get { using (var k = Registry.CurrentUser.OpenSubKey(Cls + @"Directory\shellex\DragDropHandlers\MapNow")) return k != null; } }
         public static bool DragDefaultOn { get { using (var k = Registry.CurrentUser.OpenSubKey(CfgKey)) return DllOn && k?.GetValue("DragDefault") is int v && v == 1; } }
-        static string SendToPath => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.SendTo), "MapNow.lnk");
+        static string SendToPath => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.SendTo), "SwiftHaul.lnk");
+        static string OldSendTo => Path.Combine(Path.GetDirectoryName(SendToPath), "MapNow.lnk");
         public static string DllSource => Path.Combine(Kit.ExeDir, "MapNowShell.dll");
         public static bool DllAvailable => File.Exists(DllSource) && Environment.Is64BitOperatingSystem;
 
@@ -57,7 +58,7 @@ namespace MapNow
                     string r = root + @"\shell\MapNow";
                     using (var k = Registry.CurrentUser.CreateSubKey(Cls + r))
                     {
-                        k.SetValue("MUIVerb", "MapNow");
+                        k.SetValue("MUIVerb", "SwiftHaul");
                         k.SetValue("Icon", "\"" + Exe + "\",0");
                         k.SetValue("SubCommands", "");
                     }
@@ -68,7 +69,7 @@ namespace MapNow
                     }
                     if (root != "*") Verb(r + @"\shell\03paste", I18n.T("이 폴더에 붙여넣기"), "--paste \"%1\"", root == "Drive" ? 0 : 0x20);
                 }
-                Verb(@"Directory\Background\shell\MapNow.Paste", I18n.T("MapNow 로 붙여넣기"), "--paste \"%V\"");
+                Verb(@"Directory\Background\shell\MapNow.Paste", I18n.T("SwiftHaul 로 붙여넣기"), "--paste \"%V\"");
             }
             Notify();
         }
@@ -76,7 +77,7 @@ namespace MapNow
         public static void SetSendTo(bool on)
         {
             try { foreach (var f in Directory.GetFiles(Environment.GetFolderPath(Environment.SpecialFolder.SendTo), "*.lnk")) if (string.Equals(ShellLink.Target(f), Exe, StringComparison.OrdinalIgnoreCase)) File.Delete(f); } catch { }
-            if (on) ShellLink.Create(SendToPath, Exe, "--sendto", "MapNow", Exe);
+            if (on) ShellLink.Create(SendToPath, Exe, "--sendto", "SwiftHaul", Exe);
         }
 
         // ── 탐색기 확장 DLL (오른쪽 끌기 메뉴 · 끌어서 놓기 대체) ──
@@ -95,12 +96,12 @@ namespace MapNow
             foreach (var f in Directory.GetFiles(DllDir, "MapNowShell-*.dll")) if (!string.Equals(f, copy, StringComparison.OrdinalIgnoreCase)) try { File.Delete(f); } catch { }
             using (var k = Registry.CurrentUser.CreateSubKey(Cls + @"CLSID\" + Clsid))
             {
-                k.SetValue("", "MapNow drag & drop");
+                k.SetValue("", "SwiftHaul drag & drop");
                 using (var s = k.CreateSubKey("InprocServer32")) { s.SetValue("", copy); s.SetValue("ThreadingModel", "Apartment"); }
             }
             foreach (var root in new[] { "Directory", "Drive", "Folder" })
                 using (var k = Registry.CurrentUser.CreateSubKey(Cls + root + @"\shellex\DragDropHandlers\MapNow")) k.SetValue("", Clsid);
-            try { using (var k = Registry.CurrentUser.CreateSubKey(@"Software\Microsoft\Windows\CurrentVersion\Shell Extensions\Approved")) k.SetValue(Clsid, "MapNow drag & drop"); } catch { }
+            try { using (var k = Registry.CurrentUser.CreateSubKey(@"Software\Microsoft\Windows\CurrentVersion\Shell Extensions\Approved")) k.SetValue(Clsid, "SwiftHaul drag & drop"); } catch { }
             WriteCfg();
             Notify();
         }
@@ -119,8 +120,8 @@ namespace MapNow
             {
                 k.SetValue("Exe", Exe);
                 k.SetValue("DragDefault", PrefDragDefault && PrefDll ? 1 : 0, RegistryValueKind.DWord);
-                k.SetValue("TextCopy", I18n.T("MapNow 로 여기에 복사"));
-                k.SetValue("TextMove", I18n.T("MapNow 로 여기에 이동"));
+                k.SetValue("TextCopy", I18n.T("SwiftHaul 로 여기에 복사"));
+                k.SetValue("TextMove", I18n.T("SwiftHaul 로 여기에 이동"));
             }
         }
 
@@ -149,8 +150,9 @@ namespace MapNow
         {
             try
             {
-                using (var k = Registry.CurrentUser.OpenSubKey(Cls + @"*\shell\MapNow\shell\01copy\command"))
-                    if (k != null && !((k.GetValue("") as string) ?? "").Contains(Exe)) SetMenu(true);
+                using (var m = Registry.CurrentUser.OpenSubKey(Cls + @"*\shell\MapNow")) using (var k = m?.OpenSubKey(@"shell\01copy\command"))
+                    if (k != null && (!((k.GetValue("") as string) ?? "").Contains(Exe) || m.GetValue("MUIVerb") as string != "SwiftHaul")) SetMenu(true);   // 옛 이름이 적힌 메뉴도 새로 씀
+                if (File.Exists(OldSendTo)) { var t = ShellLink.Target(OldSendTo); if (string.IsNullOrEmpty(t) || !File.Exists(t) || string.Equals(t, Exe, StringComparison.OrdinalIgnoreCase)) { File.Delete(OldSendTo); SetSendTo(true); } }
                 using (var k = Registry.CurrentUser.OpenSubKey(Cls + @"CLSID\" + Clsid + @"\InprocServer32"))
                     if (k != null && !((k.GetValue("") as string) ?? "").Contains("MapNowShell-" + Kit.Version + "-")) SetDll(true);
                 using (var k = Registry.CurrentUser.OpenSubKey(CfgKey))

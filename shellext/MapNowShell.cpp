@@ -1,5 +1,5 @@
 // MapNowShell.dll — 탐색기 끌어서 놓기 확장 (DragDropHandlers, x64)
-//  · 오른쪽 단추로 끌어 놓기: 메뉴에 'MapNow 로 여기에 복사' · 'MapNow 로 여기에 이동'
+//  · 오른쪽 단추로 끌어 놓기: 메뉴에 'SwiftHaul 로 여기에 복사' · 'SwiftHaul 로 여기에 이동'
 //  · 끌어서 놓기 대체 (HKCU\Software\NAMU.LABS\MapNow\DragDefault = 1 일 때만):
 //    왼쪽 단추로 끌어 놓으면 탐색기가 CMF_DEFAULTONLY 로 묻는다 → MapNow 항목을 기본으로 → 탐색기 대신 MapNow 가 처리.
 //    Shift = 이동, Ctrl = 복사, 그 밖에는 같은 드라이브면 이동 · 다르면 복사 (탐색기 규칙과 같음).
@@ -145,7 +145,7 @@ public:
     STDMETHODIMP QueryContextMenu(HMENU hmenu, UINT index, UINT idFirst, UINT idLast, UINT flags) override
     {
         if (idLast < idFirst + 1) return MAKE_HRESULT(SEVERITY_SUCCESS, 0, 0);
-        std::wstring tc = RegStr(L"TextCopy", L"MapNow \xB85C \xC5EC\xAE30\xC5D0 \xBCF5\xC0AC"), tm = RegStr(L"TextMove", L"MapNow \xB85C \xC5EC\xAE30\xC5D0 \xC774\xB3D9");
+        std::wstring tc = RegStr(L"TextCopy", L"SwiftHaul \xB85C \xC5EC\xAE30\xC5D0 \xBCF5\xC0AC"), tm = RegStr(L"TextMove", L"SwiftHaul \xB85C \xC5EC\xAE30\xC5D0 \xC774\xB3D9");
         if (flags & CMF_DEFAULTONLY)
         {
             int op = DefaultOp();

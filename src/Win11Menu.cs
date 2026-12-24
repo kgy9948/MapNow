@@ -11,7 +11,7 @@ namespace MapNow
 {
     public static class Win11Menu
     {
-        public const string Pkg = "NAMU.LABS.MapNow.Shell";
+        public const string Pkg = "NAMU.LABS.MapNow.Shell";   // 옛 이름 그대로: 신원과 서명이 같아야 등록된 메뉴를 이어받고 확인 창이 다시 뜨지 않음
         static string Msix => Path.Combine(Kit.ExeDir, "MapNowShell.msix");
         static string Cer => Path.Combine(Kit.ExeDir, "MapNowShell.cer");
 
