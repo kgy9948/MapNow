@@ -91,6 +91,15 @@ namespace MapNow
             }
             finally { h.Stop(); Hub.TestDrives = null; try { File.Delete(Path.Combine(Hub.Folder(), "index.db")); } catch { } }
         }
+        /// <summary>훑는 동안 (이미 지나간 폴더에) 생긴 파일도 찾아짐</summary>
+        static void T_WalkMeanwhile()
+        {
+            string root = Path.Combine(R, "바쁜 드라이브"); for (int i = 0; i < 1500; i++) W("바쁜 드라이브/폴더 " + i % 100 + "/안 " + i + "/파일 " + i + ".txt", "x"); Hub.TestDrives = () => new List<DriveInfoRow> { new DriveInfoRow { Path = root } }; for (int turn = 0; turn < 4; turn++)
+            {
+                int made = 0; bool on = true; var th = new Thread(() => { while (on && made < 4000) { File.WriteAllText(Path.Combine(root, "폴더 " + made % 100, "그 사이 " + turn + "-" + made + ".txt"), "1"); made++; } }); var h = Hub.Start(); try { h.Seen(true); th.Start(); Until(() => h.Loaded && !h.Busy); on = false; th.Join(); h.Wake(); int n = -1; var sw = Stopwatch.StartNew(); while (sw.ElapsedMilliseconds < 15000 && n != made) { Thread.Sleep(100); n = MapNow.Find.Search.Run(h.X, Query.Parse("\"그 사이 " + turn + "-\"", null), "name", false, false, default(CancellationToken)).Ids.Length; } Eq("훑는 동안 생긴 것 " + turn, n, made); } finally { on = false; h.Stop(); try { File.Delete(Path.Combine(Hub.Folder(), "index.db")); } catch { } }
+            }
+            Hub.TestDrives = null;
+        }
         static void T_WalkJournal()
         {
             string drv = R.Substring(0, 2); if (new DriveInfo(drv).DriveFormat != "NTFS") return; string dir = Path.Combine(R, "저널"); Directory.CreateDirectory(dir);

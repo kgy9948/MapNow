@@ -295,7 +295,7 @@ namespace MapNow
             var fi = new FileInfo(file);
             lock (_arcs) if (_arcs.TryGetValue(file, out var c) && c.t == fi.LastWriteTimeUtc && c.n == fi.Length) return c.arc;
             ArcPass.TryGetValue(file, out var pw);
-            var a = ZipNow.Archive.Open(file, pw);
+            var a = ZipNow.Archive.Open(file, pw); if (a.Broken != null) OpLog.Add(I18n.F("압축 파일을 다 읽지 못했습니다: {0} — {1}", Path.GetFileName(file), I18n.T(a.Broken)), true);
             lock (_arcs) { if (_arcs.Count > 12) _arcs.Clear(); _arcs[file] = (fi.LastWriteTimeUtc, fi.Length, a); }
             return a;
         }

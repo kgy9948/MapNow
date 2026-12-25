@@ -1646,3 +1646,20 @@ FAT32 에는 4 GB 넘는 파일을 담을 수 없음: {0}	FAT32 can't hold files
 할 수 없는 것이 {0}개 있습니다. 나머지만 할까요?	{0} things can't be done. Do the rest?
 나머지만 하기	Do the rest
 대상의 파일 {0}개를 덮어씁니다. 덮어쓴 것은 되돌릴 수 없습니다.	{0} files in the target will be overwritten. Overwritten files can't be brought back.
+압축 파일에 없는 항목: {0}	Not in the archive: {0}
+압축 파일 안에 아무것도 없습니다	There is nothing in the archive
+파일이 하나도 없어 확인한 것이 없습니다	No files in it, so nothing was checked
+파일 {0}개 가운데 {1}개만 처리했습니다	Only {1} of {0} files were handled
+압축 파일에 문제가 있어, 있던 파일은 덮어쓰지 않고 옆에 (2) 로 풀었습니다. 풀린 파일도 확인해 주세요	The archive has a problem, so existing files were not overwritten and the new ones got a (2). Please check the extracted files too
+크기가 맞지 않습니다 (잘렸거나 여러 조각을 이어 붙인 gz)	The size does not match (cut off, or a gz made of several parts)
+압축 파일의 목록을 읽지 못했습니다	The list of the archive could not be read
+목록에서 {0}줄을 알아보지 못했습니다	{0} lines of the list were not understood
+고친 압축 파일을 확인하지 못해 원본을 그대로 두었습니다: {0}	The changed archive did not pass the check, the original was left as it is: {0}
+원래부터 깨져 있던 항목: {0}	Was damaged before: {0}
+고치는 동안 압축 파일이 바뀌어 그만두었습니다.	Stopped: the archive changed in the meantime.
+만든 압축 파일을 확인하지 못했습니다 (항목 {0}개 중 {1}개).	The new archive did not pass the check ({1} of {0} entries).
+압축 파일의 목록이 손상되었습니다 (잘렸거나 일부가 깨짐). 아무것도 바꾸지 않았습니다	The list of the archive is damaged (cut off or partly broken). Nothing was changed
+여러 조각으로 나뉜 ZIP 은 열 수 없습니다.	ZIP files split into several parts can't be opened.
+압축 파일 {0}개는 안을 볼 수 없었음	{0} archives could not be looked into
+압축 파일에서 꺼내지 못했습니다	Could not be taken out of the archive
+압축 파일을 다 읽지 못했습니다: {0} — {1}	The archive could not be read completely: {0} — {1}

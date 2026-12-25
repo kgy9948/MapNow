@@ -51,13 +51,17 @@ namespace ZipNow
         public long CSize, USize, Offset;
         public DateTime Time;
         public uint Attr;
+        public int Host = -1;          // 만든 시스템 · 판 (고칠 때 유닉스 권한까지 그대로 옮기려고)
+        public byte[] Ext, Note;       // 고칠 때 그대로 옮길 추가 정보 · 설명
         public string Path => Name.TrimEnd('/');
     }
 
     public sealed class OpResult
     {
         public long Files, Bytes, Skipped, Removed;
-        public List<string> Errors = new List<string>();
+        public List<string> Errors = new List<string>(), Notes = new List<string>();   // Notes = 오류는 아니지만 알릴 것
+        /// <summary>깨져 있던 항목 (자리로)</summary>
+        public readonly HashSet<long> Bad = new HashSet<long>();
         public string Output;
         public TimeSpan Time;
         public bool? Verified;   // 압축 후 검사 결과 (null = 안 함)
@@ -76,18 +80,21 @@ namespace ZipNow
           ".mp3", ".aac", ".m4a", ".ogg", ".opus", ".flac", ".mp4", ".m4v", ".mkv", ".webm", ".mov", ".avi", ".wmv", ".docx", ".xlsx", ".pptx", ".hwpx", ".apk", ".jar", ".msi", ".pdf", ".woff2" };
 
         // ═══════════════ 쓰기 ═══════════════
-        sealed class Item { public string Full, Name; public bool Dir; public long Size; public DateTime Time; public FileAttributes Attr; }
+        sealed class Item { public string Full, Name; public bool Dir; public long Size; public DateTime Time; public FileAttributes Attr; public ZEntry Was; }   // Was = 고치기에서 그대로 옮기는 항목
         sealed class Done { public Item It; public int Method; public uint Crc; public long CSize; public MemoryStream Mem; public string Temp; public long Offset; public bool Zip64Local; }
 
         /// <summary>입력(파일 · 폴더)을 압축할 항목 목록으로 (각 입력의 부모 폴더 기준 상대 경로)</summary>
         static List<Item> Collect(IEnumerable<string> inputs, List<string> errors, CancellationToken ct, Excl excl = null)
         {
-            var list = new List<Item>();
+            var list = new List<Item>(); var roots = new HashSet<string>(StringComparer.OrdinalIgnoreCase); var once = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             foreach (var raw in inputs)
             {
+                int from = list.Count; if (!once.Add(System.IO.Path.GetFullPath(raw).TrimEnd('\\'))) continue;
+                // 다른 폴더에서 고른 같은 이름: 하나만 넣고 말없이 버리지 않고 (2) 를 붙여 모두 넣음
+                void Root() { if (list.Count == from) return; string root = list[from].Name.TrimEnd('/'), now = root; if (roots.Add(root)) return; string ext = list[from].Dir ? "" : System.IO.Path.GetExtension(root), stem = root.Substring(0, root.Length - ext.Length); for (int i = 2; !roots.Add(now = stem + " (" + i + ")" + ext); i++) { } for (int i = from; i < list.Count; i++) list[i].Name = now + list[i].Name.Substring(root.Length); }
                 string p = System.IO.Path.GetFullPath(raw).TrimEnd('\\');
                 string baseDir = System.IO.Path.GetDirectoryName(p) ?? p;
-                if (File.Exists(p)) { var fi = new FileInfo(p); list.Add(new Item { Full = p, Name = fi.Name, Size = fi.Length, Time = fi.LastWriteTime, Attr = fi.Attributes }); continue; }
+                if (File.Exists(p)) { var fi = new FileInfo(p); list.Add(new Item { Full = p, Name = fi.Name, Size = fi.Length, Time = fi.LastWriteTime, Attr = fi.Attributes }); Root(); continue; }
                 if (!Directory.Exists(p)) { errors.Add(raw + ": 찾을 수 없음"); continue; }
                 var stack = new Stack<DirectoryInfo>(); stack.Push(new DirectoryInfo(p));
                 while (stack.Count > 0)
@@ -105,6 +112,7 @@ namespace ZipNow
                         else if (k is FileInfo f) list.Add(new Item { Full = f.FullName, Name = Rel(baseDir, f.FullName), Size = f.Length, Time = f.LastWriteTime, Attr = f.Attributes });
                     }
                 }
+                Root();
             }
             return list;
         }
@@ -117,13 +125,10 @@ namespace ZipNow
             var res = new OpResult { Output = output };
             var items = Collect(inputs, res.Errors, ct, excl);
             bool sniff = Labs.On("sniff");   // 실험실: 내용을 보고 저장만
-            // 같은 이름 중복 제거 (다른 폴더에서 같은 이름을 고른 경우)
-            var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            items = items.Where(i => seen.Add(i.Name)).ToList();
             long total = Math.Max(1, items.Sum(i => i.Size));
             long done = 0;
             threads = threads > 0 ? threads : Threads;
-            string part = output + ".part";
+            output = System.IO.Path.GetFullPath(output); string part = Temp(output);   // 사용자의 .part 같은 파일을 건드리지 않게
             string tmpDir = System.IO.Path.Combine(System.IO.Path.GetDirectoryName(System.IO.Path.GetFullPath(output)), ".zipnow-" + Guid.NewGuid().ToString("N").Substring(0, 8));
             var central = new List<Done>();
             var wlock = new object();
@@ -132,7 +137,7 @@ namespace ZipNow
             const long MemMax = 64L << 20;
             try
             {
-                using (var outFs = new FileStream(part, FileMode.Create, FileAccess.Write, FileShare.None, 1 << 22, FileOptions.SequentialScan))
+                using (var outFs = new FileStream(part, FileMode.CreateNew, FileAccess.Write, FileShare.None, 1 << 22, FileOptions.SequentialScan))
                 {
                     var w = new BinaryWriter(outFs);
                     // 폴더 먼저
@@ -214,10 +219,9 @@ namespace ZipNow
                     try { Task.WaitAll(workers); } catch (AggregateException ae) { throw fatal ?? ae.InnerExceptions.FirstOrDefault(e => e is OperationCanceledException) ?? ae.InnerException; }
                     if (fatal != null) throw fatal;
                     WriteCentral(w, central);
-                    w.Flush();
+                    w.Flush(); outFs.Flush(true);
                 }
-                if (File.Exists(output)) File.Delete(output);
-                File.Move(part, output);
+                Same(central, List(part)); Swap(part, output);   // 다시 읽어 목록이 온전한지 본 뒤에, 있던 파일은 그 순간에만 바뀜
             }
             catch
             {
@@ -236,13 +240,13 @@ namespace ZipNow
         {
             var sw = System.Diagnostics.Stopwatch.StartNew();
             var res = new OpResult { Output = path };
-            var old = List(path);
+            path = System.IO.Path.GetFullPath(path); var stamp = new FileInfo(path); long len0 = stamp.Length; var time0 = stamp.LastWriteTimeUtc; var old = List(path, out byte[] about);
             if (old.Any(e => e.Encrypted)) throw new IOException(NowKit.I18n.T("암호가 걸린 ZIP 은 고칠 수 없습니다."));
             if (!CanNative(old)) throw new IOException(NowKit.I18n.T("이 ZIP 은 PackRat 이 고칠 수 없는 압축 방식을 씁니다."));
             folder = (folder ?? "").Replace('\\', '/').Trim('/');
             string pre = folder.Length > 0 ? folder + "/" : "";
             string dir = System.IO.Path.GetDirectoryName(System.IO.Path.GetFullPath(path));
-            string tmpZip = null, part = path + ".part";
+            string tmpZip = null, part = Temp(path);
             try
             {
                 List<ZEntry> added = new List<ZEntry>();
@@ -278,7 +282,7 @@ namespace ZipNow
                 }
                 var central = new List<Done>();
                 long total = Math.Max(1, keep.Sum(e => e.CSize) + added.Sum(e => e.CSize)), done = 0;
-                using (var outFs = new FileStream(part, FileMode.Create, FileAccess.Write, FileShare.None, 1 << 22, FileOptions.SequentialScan))
+                using (var outFs = new FileStream(part, FileMode.CreateNew, FileAccess.Write, FileShare.None, 1 << 22, FileOptions.SequentialScan))
                 {
                     var w = new BinaryWriter(outFs);
                     var buf = new byte[1 << 20];
@@ -290,10 +294,11 @@ namespace ZipNow
                             foreach (var e in list)
                             {
                                 ct.ThrowIfCancellationRequested();
-                                var dn = new Done { It = new Item { Name = prefix + e.Name, Dir = e.IsDir, Size = e.IsDir ? 0 : e.USize, Time = e.Time, Attr = (FileAttributes)(e.Attr & 0x37) }, Method = e.IsDir ? 0 : e.Method, Crc = e.Crc, CSize = e.IsDir ? 0 : e.CSize };
+                                var dn = new Done { It = new Item { Name = prefix + e.Name, Dir = e.IsDir, Size = e.IsDir ? 0 : e.USize, Time = e.Time, Attr = (FileAttributes)(e.Attr & 0x37), Was = e }, Method = e.IsDir ? 0 : e.Method, Crc = e.Crc, CSize = e.IsDir ? 0 : e.CSize };
                                 WriteLocal(w, dn);
                                 if (!e.IsDir && e.CSize > 0)
                                 {
+                                    fs.Position = e.Offset; if (rd.ReadUInt32() != 0x04034b50) throw new InvalidDataException(e.Name + ": " + NowKit.I18n.T("로컬 헤더가 손상되었습니다"));
                                     fs.Position = e.Offset + 26;
                                     int n = rd.ReadUInt16(), m = rd.ReadUInt16();
                                     fs.Position = e.Offset + 30 + n + m;
@@ -310,18 +315,25 @@ namespace ZipNow
                             }
                         }
                     }
+                    // 앞에 붙은 데이터 (자동 풀림 exe 의 앞부분 등) 도 그대로
+                    long front = old.Count > 0 ? old.Min(x => x.Offset) : 0; if (old.Count == 0 && len0 > 22 + (about?.Length ?? 0) + 76) throw new InvalidDataException(NowKit.I18n.T(DirMsg));
+                    if (front > 0) using (var fs = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read, 1 << 16)) while (front > 0) { ct.ThrowIfCancellationRequested(); int k = fs.Read(buf, 0, (int)Math.Min(buf.Length, front)); if (k <= 0) throw new IOException(NowKit.I18n.T("ZIP 이 잘려 있습니다")); outFs.Write(buf, 0, k); front -= k; }
                     Copy(path, keep, "");
                     foreach (var d in dirs) { var dn = new Done { It = new Item { Name = d.Name, Dir = true, Time = d.Time, Attr = FileAttributes.Directory } }; WriteLocal(w, dn); central.Add(dn); }
                     if (tmpZip != null) Copy(tmpZip, added, pre);
-                    WriteCentral(w, central);
-                    w.Flush();
+                    WriteCentral(w, central, about);
+                    w.Flush(); outFs.Flush(true);
                 }
-                // 원본 바꾸기: 원본 → .bak, 새 것 → 원본, .bak 지움 (중간에 실패하면 원본으로)
-                var bak = path + ".zipnow-bak";
-                if (File.Exists(bak)) File.Delete(bak);
-                File.Move(path, bak);
-                try { File.Move(part, path); } catch { File.Move(bak, path); throw; }
-                try { File.Delete(bak); } catch { }
+                // 새로 만든 것을 처음부터 끝까지 다시 읽어 (이름 · 크기 · CRC) 맞을 때만 바꿈
+                var fresh = List(part); Same(central, fresh); var chk = Extract(part, null, fresh, null, Conflict.Skip, null, ct, true, threads);
+                if (chk.Bad.Count > 0 || chk.Errors.Count > 0)
+                {
+                    // 원본에서부터 깨져 있던 항목은 그대로 옮긴 것이라 괜찮음 (고치지 못하게 막지 않음)
+                    var bad = new HashSet<int>(Enumerable.Range(0, fresh.Count).Where(k => chk.Bad.Contains(fresh[k].Offset))); var was = new HashSet<long>(bad.Where(k => k < keep.Count).Select(k => keep[k].Offset)); var first = was.Count > 0 ? Extract(path, null, old, e => was.Contains(e.Offset), Conflict.Skip, null, ct, true, threads) : null;
+                    if (bad.Count == 0 || bad.Any(k => k >= keep.Count || !first.Bad.Contains(keep[k].Offset))) throw new IOException(NowKit.I18n.F("고친 압축 파일을 확인하지 못해 원본을 그대로 두었습니다: {0}", chk.Errors.FirstOrDefault())); foreach (var k in bad.Take(20)) res.Notes.Add(NowKit.I18n.F("원래부터 깨져 있던 항목: {0}", keep[k].Name));
+                }
+                stamp.Refresh(); if (!stamp.Exists || stamp.Length != len0 || stamp.LastWriteTimeUtc != time0) throw new IOException(NowKit.I18n.T("고치는 동안 압축 파일이 바뀌어 그만두었습니다."));
+                Swap(part, path);
                 res.Removed = removed;
             }
             catch
@@ -332,6 +344,22 @@ namespace ZipNow
             finally { if (tmpZip != null) try { File.Delete(tmpZip); } catch { } }
             res.Time = sw.Elapsed;
             return res;
+        }
+
+        /// <summary>다시 읽은 목록이 쓴 그대로인지 (수 · 이름 · 크기 · CRC)</summary>
+        static void Same(List<Done> made, List<ZEntry> read)
+        {
+            bool ok = made.Count == read.Count; for (int i = 0; ok && i < made.Count; i++) { var d = made[i]; var z = read[i]; long u = d.It.Dir ? 0 : d.It.Size, c = d.It.Dir ? 0 : d.Method == 0 ? d.It.Size : d.CSize; ok = z.Name == d.It.Name.Replace('\\', '/') && z.USize == u && z.CSize == c && z.Crc == d.Crc && z.Offset == d.Offset && z.Method == d.Method; }
+            if (!ok) throw new IOException(NowKit.I18n.F("만든 압축 파일을 확인하지 못했습니다 (항목 {0}개 중 {1}개).", made.Count, read.Count));
+        }
+        /// <summary>옆의 새 임시 이름</summary>
+        static string Temp(string path) { string n = System.IO.Path.GetFileName(path); if (n.Length > 200) n = n.Substring(0, 200); return System.IO.Path.Combine(System.IO.Path.GetDirectoryName(path), n + "." + Guid.NewGuid().ToString("N").Substring(0, 8) + ".zipnow~"); }
+        [System.Runtime.InteropServices.DllImport("kernel32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode, SetLastError = true)] static extern bool ReplaceFileW(string to, string from, string bak, uint flags, IntPtr a, IntPtr b);
+        /// <summary>다 쓰고 확인한 것으로 바꿔 넣기: 있던 파일의 권한 · 표시를 이어받고, 실패하면 있던 것이 그대로 남음</summary>
+        static void Swap(string from, string to)
+        {
+            if (File.Exists(to) && ReplaceFileW(MapNow.Native.L(to), MapNow.Native.L(from), null, 2, IntPtr.Zero, IntPtr.Zero)) return; if (!File.Exists(from)) return;
+            if (!MapNow.Native.MoveFileExW(MapNow.Native.L(from), MapNow.Native.L(to), MapNow.Native.MOVEFILE_REPLACE_EXISTING)) throw MapNow.Native.Err(null, to);
         }
 
         static string NewTemp(string dir) { Directory.CreateDirectory(dir); try { File.SetAttributes(dir, FileAttributes.Hidden | FileAttributes.Directory); } catch { } return System.IO.Path.Combine(dir, Guid.NewGuid().ToString("N")); }
@@ -369,7 +397,7 @@ namespace ZipNow
             if (d.Zip64Local) { w.Write((ushort)1); w.Write((ushort)16); w.Write(usize); w.Write(csize); }
         }
 
-        static void WriteCentral(BinaryWriter w, List<Done> list)
+        static void WriteCentral(BinaryWriter w, List<Done> list, byte[] about = null)
         {
             long cdStart = w.BaseStream.Position;
             foreach (var d in list)
@@ -380,15 +408,18 @@ namespace ZipNow
                 bool zu = usize >= 0xFFFFFFFF, zc = csize >= 0xFFFFFFFF, zo = d.Offset >= 0xFFFFFFFF;
                 int z64 = (zu ? 8 : 0) + (zc ? 8 : 0) + (zo ? 8 : 0);
                 var (tm, dt) = Dos(it.Time);
-                w.Write(0x02014b50u); w.Write((ushort)(0x0A00 | 45)); w.Write((ushort)(z64 > 0 || d.Zip64Local ? 45 : 20)); w.Write((ushort)0x0800); w.Write((ushort)d.Method);
+                // 고치기에서 옮기는 항목: 만든 시스템 · 권한 · 추가 정보 · 설명을 그대로
+                int host = 0x0A00, made = 45; uint attr = (uint)it.Attr & 0x37u | (it.Dir ? 0x10u : 0u); byte[] ext = it.Was?.Ext, note = it.Was?.Note; if (it.Was != null && it.Was.Host >= 0) { host = it.Was.Host & 0xFF00; made = Math.Max(45, it.Was.Host & 0xFF); attr = it.Was.Attr; } if (ext != null && ext.Length + 45 > 0xFFFF) ext = null;
+                w.Write(0x02014b50u); w.Write((ushort)(host | made)); w.Write((ushort)(z64 > 0 || d.Zip64Local ? 45 : 20)); w.Write((ushort)0x0800); w.Write((ushort)d.Method);
                 w.Write(tm); w.Write(dt); w.Write(d.Crc);
                 w.Write(zc ? 0xFFFFFFFFu : (uint)csize); w.Write(zu ? 0xFFFFFFFFu : (uint)usize);
-                w.Write((ushort)name.Length); w.Write((ushort)(9 + (z64 > 0 ? 4 + z64 : 0))); w.Write((ushort)0);
-                w.Write((ushort)0); w.Write((ushort)0); w.Write((uint)it.Attr & 0x37u | (it.Dir ? 0x10u : 0u));
+                w.Write((ushort)name.Length); w.Write((ushort)(9 + (z64 > 0 ? 4 + z64 : 0) + (ext?.Length ?? 0))); w.Write((ushort)(note?.Length ?? 0));
+                w.Write((ushort)0); w.Write((ushort)0); w.Write(attr);
                 w.Write(zo ? 0xFFFFFFFFu : (uint)d.Offset);
                 w.Write(name);
                 w.Write((ushort)0x5455); w.Write((ushort)5); w.Write((byte)1); w.Write(Unix(it.Time));
                 if (z64 > 0) { w.Write((ushort)1); w.Write((ushort)z64); if (zu) w.Write(usize); if (zc) w.Write(csize); if (zo) w.Write(d.Offset); }
+                if (ext != null) w.Write(ext); if (note != null) w.Write(note);
             }
             long cdEnd = w.BaseStream.Position, cdSize = cdEnd - cdStart;
             bool z = list.Count >= 0xFFFF || cdStart >= 0xFFFFFFFF || cdSize >= 0xFFFFFFFF;
@@ -401,7 +432,7 @@ namespace ZipNow
             w.Write(0x06054b50u); w.Write((ushort)0); w.Write((ushort)0);
             ushort cnt = (ushort)Math.Min(list.Count, 0xFFFF); w.Write(cnt); w.Write(cnt);
             w.Write(cdSize >= 0xFFFFFFFF ? 0xFFFFFFFFu : (uint)cdSize); w.Write(cdStart >= 0xFFFFFFFF ? 0xFFFFFFFFu : (uint)cdStart);
-            w.Write((ushort)0);
+            w.Write((ushort)(about?.Length ?? 0)); if (about != null) w.Write(about);
         }
 
         // ═══════════════ 읽기 ═══════════════
@@ -425,70 +456,60 @@ namespace ZipNow
             try { using (var f = File.OpenRead(path)) { var b = new byte[4]; return f.Read(b, 0, 4) == 4 && b[0] == 0x50 && b[1] == 0x4B && (b[2] == 3 || b[2] == 5 || b[2] == 7) ; } } catch { return false; }
         }
 
-        /// <summary>중앙 디렉터리 읽기</summary>
-        public static List<ZEntry> List(string path)
+        const string DirMsg = "압축 파일의 목록이 손상되었습니다 (잘렸거나 일부가 깨짐). 아무것도 바꾸지 않았습니다";
+        /// <summary>항목 목록 (중앙 디렉터리). 끝 레코드의 개수 · 크기와 하나라도 맞지 않으면 예외: 덜 읽은 목록을 온전한 것처럼 돌려주지 않음</summary>
+        public static List<ZEntry> List(string path) => List(path, out _);
+        /// <summary>about = 압축 파일 설명 (고칠 때 그대로 옮김)</summary>
+        internal static List<ZEntry> List(string path, out byte[] about)
         {
-            using (var fs = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read, 1 << 16))
+            about = null; using (var fs = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read, 1 << 16))
             {
-                var r = new BinaryReader(fs);
-                long len = fs.Length;
-                int tail = (int)Math.Min(len, 65557);
-                fs.Position = len - tail;
-                var buf = r.ReadBytes(tail);
-                int e = -1;
-                for (int i = tail - 22; i >= 0; i--) if (buf[i] == 0x50 && buf[i + 1] == 0x4B && buf[i + 2] == 5 && buf[i + 3] == 6) { e = i; break; }
-                if (e < 0) throw new InvalidDataException("ZIP 파일이 아니거나 손상되었습니다 (끝 레코드 없음)");
-                long eocd = len - tail + e;
-                long count = BitConverter.ToUInt16(buf, e + 10);
-                long cdSize = BitConverter.ToUInt32(buf, e + 12), cdOff = BitConverter.ToUInt32(buf, e + 16);
-                if (count == 0xFFFF || cdSize == 0xFFFFFFFF || cdOff == 0xFFFFFFFF)
+                var r = new BinaryReader(fs); long len = fs.Length; int tail = (int)Math.Min(len, 65557); fs.Position = len - tail; var buf = r.ReadBytes(tail); int e = -1;
+                for (int pass = 0; pass < 2 && e < 0; pass++)   // 설명 길이가 끝과 딱 맞는 것 먼저 (설명 안에 같은 글자가 있을 수 있음)
+                    for (int i = tail - 22; i >= 0; i--) if (buf[i] == 0x50 && buf[i + 1] == 0x4B && buf[i + 2] == 5 && buf[i + 3] == 6 && (pass == 1 || i + 22 + BitConverter.ToUInt16(buf, i + 20) == tail)) { e = i; break; }
+                if (e < 0) throw new InvalidDataException(NowKit.I18n.T("ZIP 파일이 아니거나 손상되었습니다 (끝 레코드 없음)"));
+                long eocd = len - tail + e, end = eocd, count = BitConverter.ToUInt16(buf, e + 10), cdSize = BitConverter.ToUInt32(buf, e + 12), cdOff = BitConverter.ToUInt32(buf, e + 16); int disk = BitConverter.ToUInt16(buf, e + 4); bool wide = false;
+                int about0 = Math.Min(BitConverter.ToUInt16(buf, e + 20), tail - e - 22); if (about0 > 0) { about = new byte[about0]; Array.Copy(buf, e + 22, about, 0, about0); }
+                // ZIP64 (4 GB · 65,535개를 넘음): 끝 레코드 앞에 위치 레코드(20바이트)와 큰 끝 레코드가 더 있음 → 목록의 끝은 큰 끝 레코드의 자리
+                if (eocd >= 76)
                 {
-                    fs.Position = eocd - 20;
-                    if (r.ReadUInt32() == 0x07064b50) { r.ReadUInt32(); long z = r.ReadInt64(); fs.Position = z; if (r.ReadUInt32() == 0x06064b50) { r.ReadInt64(); r.ReadUInt16(); r.ReadUInt16(); r.ReadUInt32(); r.ReadUInt32(); r.ReadInt64(); count = r.ReadInt64(); cdSize = r.ReadInt64(); cdOff = r.ReadInt64(); } }
-                }
-                // 앞에 다른 데이터가 붙은 ZIP (자동 풀림 exe 등) 보정
-                long shift = eocd - cdSize - cdOff;
-                if (shift < 0) shift = 0;
-                fs.Position = cdOff + shift;
-                var cd = r.ReadBytes((int)Math.Min(cdSize, int.MaxValue));
-                var list = new List<ZEntry>((int)Math.Min(count, 1 << 20));
-                int p = 0;
-                while (p + 46 <= cd.Length && BitConverter.ToUInt32(cd, p) == 0x02014b50)
-                {
-                    var z = new ZEntry
+                    fs.Position = eocd - 20; if (r.ReadUInt32() == 0x07064b50)
                     {
-                        Flags = BitConverter.ToUInt16(cd, p + 8), Method = BitConverter.ToUInt16(cd, p + 10),
-                        Crc = BitConverter.ToUInt32(cd, p + 16), CSize = BitConverter.ToUInt32(cd, p + 20), USize = BitConverter.ToUInt32(cd, p + 24),
-                        Attr = BitConverter.ToUInt32(cd, p + 38), Offset = BitConverter.ToUInt32(cd, p + 42),
-                    };
-                    ushort tm = BitConverter.ToUInt16(cd, p + 12), dt = BitConverter.ToUInt16(cd, p + 14);
-                    int nl = BitConverter.ToUInt16(cd, p + 28), xl = BitConverter.ToUInt16(cd, p + 30), cl = BitConverter.ToUInt16(cd, p + 32);
-                    var nb = new byte[nl]; Array.Copy(cd, p + 46, nb, 0, nl);
-                    string name = null;
-                    int x = p + 46 + nl, xe = x + xl;
-                    while (x + 4 <= xe)
-                    {
-                        int id = BitConverter.ToUInt16(cd, x), sz = BitConverter.ToUInt16(cd, x + 2), q = x + 4;
-                        if (id == 1)
+                        r.ReadUInt32(); long z = r.ReadInt64(); foreach (long at in new[] { z, eocd - 76 })   // 앞에 다른 데이터가 붙었으면 적힌 자리가 밀려 있음 → 바로 앞도 봄
                         {
-                            if (z.USize == 0xFFFFFFFF && q + 8 <= x + 4 + sz) { z.USize = BitConverter.ToInt64(cd, q); q += 8; }
-                            if (z.CSize == 0xFFFFFFFF && q + 8 <= x + 4 + sz) { z.CSize = BitConverter.ToInt64(cd, q); q += 8; }
-                            if (z.Offset == 0xFFFFFFFF && q + 8 <= x + 4 + sz) { z.Offset = BitConverter.ToInt64(cd, q); }
+                            if (at < 0 || at > eocd - 76) continue; fs.Position = at; if (r.ReadUInt32() != 0x06064b50) continue;
+                            r.ReadInt64(); r.ReadInt32(); disk = (int)Math.Min(int.MaxValue, r.ReadUInt32()); r.ReadUInt32(); r.ReadInt64(); count = r.ReadInt64(); cdSize = r.ReadInt64(); cdOff = r.ReadInt64(); end = at; wide = true; break;
                         }
-                        else if (id == 0x5455 && sz >= 5 && (cd[q] & 1) != 0) { try { z.Time = new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc).AddSeconds(BitConverter.ToInt32(cd, q + 1)).ToLocalTime(); } catch { } }
-                        else if (id == 0x7075 && sz > 5) { try { name = Encoding.UTF8.GetString(cd, q + 5, sz - 5); } catch { } }
-                        x += 4 + sz;
                     }
-                    if (z.Time == default) try { z.Time = new DateTime(1980 + (dt >> 9), Math.Max(1, (dt >> 5) & 15), Math.Max(1, dt & 31), (tm >> 11) & 31, (tm >> 5) & 63, (tm & 31) * 2); } catch { z.Time = new DateTime(1980, 1, 1); }
-                    z.Name = (name ?? Name(nb, (z.Flags & 0x800) != 0)).Replace('\\', '/');
-                    z.IsDir = z.Name.EndsWith("/") || ((z.Attr & 0x10) != 0 && z.USize == 0);
-                    z.Encrypted = (z.Flags & 1) != 0;
-                    z.Offset += shift;
-                    list.Add(z);
-                    p = xe + cl;
                 }
-                return list;
+                if (disk != 0 && disk != 0xFFFF) throw new NotSupportedException(NowKit.I18n.T("여러 조각으로 나뉜 ZIP 은 열 수 없습니다."));
+                if (cdSize < 0 || cdSize > end || cdOff < 0 || count < 0 || cdSize > int.MaxValue - 64 || count > cdSize / 46) throw new InvalidDataException(NowKit.I18n.T(DirMsg));
+                // 앞에 다른 데이터가 붙은 ZIP (자동 풀림 exe 등) 보정. 맞지 않으면 적힌 자리 그대로
+                uint Sig(long p) { if (p < 0 || p + 4 > len) return 0; fs.Position = p; return r.ReadUInt32(); } long shift = end - cdSize - cdOff;
+                if (count == 0) { if (cdSize != 0 || Sig(0) == 0x04034b50 || shift != 0 && Sig(shift) == 0x04034b50) throw new InvalidDataException(NowKit.I18n.T(DirMsg)); return new List<ZEntry>(); }   // 내용이 있는데 목록이 빈 것은 빈 압축 파일이 아님
+                if (shift < 0 || Sig(end - cdSize) != 0x02014b50) { if (Sig(cdOff) != 0x02014b50) throw new InvalidDataException(NowKit.I18n.T(DirMsg)); shift = 0; }
+                fs.Position = cdOff + shift; var cd = r.ReadBytes((int)cdSize); var list = new List<ZEntry>((int)Math.Min(count, 1 << 20)); int q = 0;
+                try { while (q + 46 <= cd.Length && BitConverter.ToUInt32(cd, q) == 0x02014b50) { var z = Entry(cd, ref q, shift); if (z == null || z.Offset < 0 || z.Offset + 30 > cdOff + shift || z.USize < 0 || z.CSize < 0) { q = -1; break; } list.Add(z); } } catch (ArgumentException) { q = -1; }
+                bool done = q == cd.Length || q > 0 && q + 6 <= cd.Length && BitConverter.ToUInt32(cd, q) == 0x05054b50 /*전자 서명*/; if (!done || cd.Length != cdSize || (wide ? list.Count != count : (list.Count & 0xFFFF) != count) || Sig(list[0].Offset) != 0x04034b50) throw new InvalidDataException(NowKit.I18n.T(DirMsg)); return list;
             }
+        }
+        /// <summary>목록의 항목 하나. 끝을 넘으면 null</summary>
+        static ZEntry Entry(byte[] cd, ref int p, long shift)
+        {
+            var z = new ZEntry { Host = BitConverter.ToUInt16(cd, p + 4), Flags = BitConverter.ToUInt16(cd, p + 8), Method = BitConverter.ToUInt16(cd, p + 10), Crc = BitConverter.ToUInt32(cd, p + 16), CSize = BitConverter.ToUInt32(cd, p + 20), USize = BitConverter.ToUInt32(cd, p + 24), Attr = BitConverter.ToUInt32(cd, p + 38), Offset = BitConverter.ToUInt32(cd, p + 42) };
+            int tm = BitConverter.ToUInt16(cd, p + 12), dt = BitConverter.ToUInt16(cd, p + 14), nl = BitConverter.ToUInt16(cd, p + 28), xl = BitConverter.ToUInt16(cd, p + 30), cl = BitConverter.ToUInt16(cd, p + 32), x = p + 46 + nl, xe = x + xl; if ((long)xe + cl > cd.Length) return null;
+            var nb = new byte[nl]; Array.Copy(cd, p + 46, nb, 0, nl); string name = null; MemoryStream rest = null; while (x + 4 <= xe)
+            {
+                int id = BitConverter.ToUInt16(cd, x), sz = BitConverter.ToUInt16(cd, x + 2), q = x + 4, qe = q + sz; if (qe > xe) break;
+                if (id == 1) { if (z.USize == 0xFFFFFFFF && q + 8 <= qe) { z.USize = BitConverter.ToInt64(cd, q); q += 8; } if (z.CSize == 0xFFFFFFFF && q + 8 <= qe) { z.CSize = BitConverter.ToInt64(cd, q); q += 8; } if (z.Offset == 0xFFFFFFFF && q + 8 <= qe) z.Offset = BitConverter.ToInt64(cd, q); }
+                else if (id == 0x5455 && sz >= 5 && (cd[q] & 1) != 0) { try { z.Time = new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc).AddSeconds(BitConverter.ToInt32(cd, q + 1)).ToLocalTime(); } catch (ArgumentOutOfRangeException) { } }
+                else if (id == 0x7075 && sz > 5) { if (BitConverter.ToUInt32(cd, q + 1) == Crc32.Update(0, nb, 0, nb.Length)) name = Encoding.UTF8.GetString(cd, q + 5, sz - 5); }
+                else if (id != 0x5455) { rest = rest ?? new MemoryStream(); rest.Write(cd, x, 4 + sz); }
+                x = qe;
+            }
+            if (rest != null) z.Ext = rest.ToArray(); if (cl > 0) { z.Note = new byte[cl]; Array.Copy(cd, xe, z.Note, 0, cl); }
+            if (z.Time == default) try { z.Time = new DateTime(1980 + (dt >> 9), Math.Max(1, (dt >> 5) & 15), Math.Max(1, dt & 31), (tm >> 11) & 31, (tm >> 5) & 63, Math.Min(58, (tm & 31) * 2)); } catch (ArgumentOutOfRangeException) { z.Time = new DateTime(1980, 1, 1); }
+            z.Name = (name ?? Name(nb, (z.Flags & 0x800) != 0)).Replace('\\', '/'); z.IsDir = z.Name.EndsWith("/") || ((z.Attr & 0x10) != 0 && z.USize == 0); z.Encrypted = (z.Flags & 1) != 0; z.Offset += shift; p = xe + cl; return z;
         }
 
         /// <summary>이 엔진이 직접 풀 수 있는지 (암호 · 특수 압축 방식이면 tar 로 넘김)</summary>
@@ -510,11 +531,11 @@ namespace ZipNow
             return full.StartsWith(root, StringComparison.OrdinalIgnoreCase) ? full : null;
         }
 
-        public static string Unique(string path)
+        public static string Unique(string path, HashSet<string> taken = null)
         {
-            if (!File.Exists(path) && !Directory.Exists(path)) return path;
+            if (!File.Exists(path) && !Directory.Exists(path) && taken?.Contains(path) != true) return path;
             string dir = System.IO.Path.GetDirectoryName(path), name = System.IO.Path.GetFileNameWithoutExtension(path), ext = System.IO.Path.GetExtension(path);
-            for (int i = 2; ; i++) { var p = System.IO.Path.Combine(dir, name + " (" + i + ")" + ext); if (!File.Exists(p) && !Directory.Exists(p)) return p; }
+            for (int i = 2; ; i++) { var p = System.IO.Path.Combine(dir, name + " (" + i + ")" + ext); if (!File.Exists(p) && !Directory.Exists(p) && taken?.Contains(p) != true) return p; }
         }
 
         /// <summary>풀기 (항목을 여러 스트림으로 나눠 동시에). only = 고른 항목만 (null = 전부). test = 쓰지 않고 CRC 만 검사</summary>
@@ -533,7 +554,7 @@ namespace ZipNow
             var files = sel.Where(e => !e.IsDir).OrderByDescending(e => e.USize).ToList();
             var q = new ConcurrentQueue<ZEntry>(files);
             threads = threads > 0 ? threads : Threads;
-            var made = new ConcurrentDictionary<string, byte>(StringComparer.OrdinalIgnoreCase);
+            var mine = new HashSet<string>(StringComparer.OrdinalIgnoreCase); var made = new ConcurrentDictionary<string, byte>(StringComparer.OrdinalIgnoreCase);
             var workers = Enumerable.Range(0, Math.Max(1, Math.Min(threads, files.Count))).Select(_ => Task.Factory.StartNew(() =>
             {
                 var buf = new byte[1 << 20];
@@ -550,10 +571,12 @@ namespace ZipNow
                             {
                                 target = SafeJoin(dest, e.Name);
                                 if (target == null) { lock (res) { res.Errors.Add(e.Name + ": 안전하지 않은 경로라 건너뜀"); res.Skipped++; } continue; }
-                                if (File.Exists(target))
+                                // 압축 파일 안에 같은 이름(대소문자만 다른 것 포함)이 둘이면 둘 다 남김
+                                bool twin; lock (mine) { twin = !mine.Add(target); if (twin) { string d0 = System.IO.Path.GetDirectoryName(target), n0 = System.IO.Path.GetFileNameWithoutExtension(target), x0 = System.IO.Path.GetExtension(target); for (int k = 2; ; k++) { target = System.IO.Path.Combine(d0, n0 + " (" + k + ")" + x0); if (!File.Exists(target) && !Directory.Exists(target) && mine.Add(target)) break; } } }
+                                if (!twin && File.Exists(target))
                                 {
                                     if (conflict == Conflict.Skip) { lock (res) res.Skipped++; Interlocked.Add(ref done, e.USize); continue; }
-                                    if (conflict == Conflict.Rename) lock (res) target = Unique(target);
+                                    if (conflict == Conflict.Rename) lock (mine) { do target = Unique(target, mine); while (!mine.Add(target)); }
                                     else { keep = target; target = System.IO.Path.Combine(System.IO.Path.GetDirectoryName(target), "~" + Guid.NewGuid().ToString("N").Substring(0, 10) + ".zipnow~"); }
                                 }
                                 string pd = System.IO.Path.GetDirectoryName(target);
@@ -584,7 +607,7 @@ namespace ZipNow
                             finally { outS.Dispose(); }
                             if (written != e.USize || crc != e.Crc)
                             {
-                                lock (res) res.Errors.Add(e.Name + ": " + (written != e.USize ? "크기가 맞지 않음 (손상)" : "CRC 오류 (손상)"));
+                                lock (res) res.Bad.Add(e.Offset); lock (res) res.Errors.Add(e.Name + ": " + (written != e.USize ? "크기가 맞지 않음 (손상)" : "CRC 오류 (손상)"));
                                 if (keep != null) { try { File.Delete(target); } catch { } lock (res) res.Errors.Add(e.Name + ": " + NowKit.I18n.T("있던 파일은 그대로 두었습니다")); }
                                 continue;
                             }
@@ -593,7 +616,7 @@ namespace ZipNow
                             lock (res) { res.Files++; res.Bytes += e.USize; }
                         }
                         catch (OperationCanceledException) { if (target != null) try { File.Delete(target); } catch { } throw; }
-                        catch (Exception ex) when (!(ex is OperationCanceledException)) { if (keep != null && target != null) try { File.Delete(target); } catch { } lock (res) res.Errors.Add(e.Name + ": " + ex.Message); }
+                        catch (Exception ex) when (!(ex is OperationCanceledException)) { lock (res) res.Bad.Add(e.Offset); if (keep != null && target != null) try { File.Delete(target); } catch { } lock (res) res.Errors.Add(e.Name + ": " + ex.Message); }
                     }
                 }
             }, ct, TaskCreationOptions.LongRunning, TaskScheduler.Default)).ToArray();

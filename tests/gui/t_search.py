@@ -4,8 +4,8 @@ def grid(): return max([c for c in kids(h) if rect(c)[2]>500 and rect(c)[3]>400 
 def foot(): return [title(c) for c in kids(h) if 'STATIC' in cls(c).upper() and ('개' in title(c) or '⚠' in title(c))]
 g=grid(); print(cls(g),rect(g)); settext(ed,'영수증 hwp'); time.sleep(.6); n0=foot(); print(n0)
 # live: a new file shows up by itself
-p=os.path.join(DRV,'문서','영수증 방금 만든 것.hwp'); open(p,'w').write('x'); until(lambda:foot()[0].split('개')[0]!=n0[0].split('개')[0],8,'live'); ok('new file appears while the words stay',True,foot()[0][:12])
-settext(ed,'"영수증 방금"'); time.sleep(.6); click(g,200,42); key(g,0x71); time.sleep(.4); e2=[x for x in edits(h) if x!=ed]; ok('F2 opens the name box',len(e2)==1 and title(e2[0])=='영수증 방금 만든 것.hwp'); settext(e2[0],'영수증 새 이름.hwp'); key(e2[0],0x0D); time.sleep(.8); ok('renamed on disk',os.path.exists(os.path.join(DRV,'문서','영수증 새 이름.hwp')) and not os.path.exists(p)); settext(ed,'"새 이름"'); time.sleep(1.2); ok('index has the new name',foot()[0].startswith('1개'),foot())
+p=os.path.join(DRV,'문서','영수증 방금 만든 것.hwp'); open(p,'w').write('x'); t9=time.time(); until(lambda:foot()[0].split('개')[0]!=n0[0].split('개')[0],30,'live'); ok('new file appears while the words stay (%.1f s)'%(time.time()-t9),foot()[0].split('개')[0]!=n0[0].split('개')[0],(n0,foot()))
+settext(ed,'"영수증 방금"'); until(lambda:foot()[0].startswith('1개'),15,'found'); time.sleep(.3); click(g,200,42); time.sleep(.3); key(g,0x71); until(lambda:len(edits(h))>1,8,'name box'); e2=[x for x in edits(h) if x!=ed]; ok('F2 opens the name box',len(e2)==1 and title(e2[0])=='영수증 방금 만든 것.hwp'); settext(e2[0],'영수증 새 이름.hwp'); key(e2[0],0x0D); time.sleep(.8); ok('renamed on disk',os.path.exists(os.path.join(DRV,'문서','영수증 새 이름.hwp')) and not os.path.exists(p)); settext(ed,'"새 이름"'); time.sleep(1.2); ok('index has the new name',foot()[0].startswith('1개'),foot())
 # right-click menu
 click(g,200,42,right=True); time.sleep(.6); m=[x for x in a.tops() if x!=h]; ok("menu",len(m)>=1); pic(m[0],'menu'); 
 for _ in range(3): key(m[0],0x28)

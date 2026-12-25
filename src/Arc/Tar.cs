@@ -65,8 +65,9 @@ namespace ZipNow
         static string Pass(string pw) => string.IsNullOrEmpty(pw) ? "" : " --passphrase " + Q(pw);
 
         /// <summary>목록 (tar -tv). 크기는 tar 가 알려 주는 원래 크기</summary>
-        public static List<ZEntry> List(string path, string password = null)
+        public static List<ZEntry> List(string path, string password, out string broken)
         {
+            broken = null; int lost = 0; string odd = null;
             var psi = new ProcessStartInfo(Exe, "-tvf " + Q(path) + Pass(password)) { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true, StandardOutputEncoding = Encoding.Default, StandardErrorEncoding = Encoding.Default };
             var list = new List<ZEntry>();
             string err;
@@ -75,11 +76,11 @@ namespace ZipNow
                 var errTask = p.StandardError.ReadToEndAsync();
                 string l;
                 // -rw-rw-r--  0 0      0     200000 Dec 09 05:31 in/f1.txt
-                var rx = new Regex(@"^([\-dlhcbps][\-rwxsStT]{9})\S*\s+\d+\s+\S+\s+\S+\s+(\d+)\s+(\S+)\s+(\d{1,2})\S*\s+([\d:]{4,5})\s+(.*)$");
+                var rx = new Regex(@"^([\-dlhcbps][\-rwxsStT]{9})\S*\s+\d+\s+.*?\s+(\d+)(?:,\s*\d+)?\s+(\S+)\s+(\d{1,2})\S*\s+([\d:]{4,5})\s(.*)$");
                 while ((l = p.StandardOutput.ReadLine()) != null)
                 {
                     var m = rx.Match(l);
-                    if (!m.Success) continue;
+                    if (!m.Success) { if (l.Trim().Length > 0) { lost++; odd = odd ?? l; } continue; }
                     string name = m.Groups[6].Value; int arrow = name.IndexOf(" -> ", StringComparison.Ordinal); if (m.Groups[1].Value[0] == 'l' && arrow > 0) name = name.Substring(0, arrow);
                     var e = new ZEntry { Name = name.Replace('\\', '/'), IsDir = m.Groups[1].Value[0] == 'd', USize = long.Parse(m.Groups[2].Value), CSize = -1 };
                     if (e.IsDir && !e.Name.EndsWith("/")) e.Name += "/";
@@ -88,7 +89,9 @@ namespace ZipNow
                 }
                 p.WaitForExit();
                 err = errTask.Result.Trim();
-                if (p.ExitCode != 0 && list.Count == 0) throw new InvalidDataException(Friendly(err));
+                // 덜 읽은 목록을 온전한 것처럼 보이지 않게
+                if (p.ExitCode != 0 && list.Count == 0) throw new InvalidDataException(Friendly(err)); if (list.Count == 0 && (lost > 0 || new FileInfo(path).Length > 10240)) throw new InvalidDataException(NowKit.I18n.T("압축 파일의 목록을 읽지 못했습니다"));
+                if (p.ExitCode != 0) broken = Friendly(err); else if (lost > 0) broken = NowKit.I18n.F("목록에서 {0}줄을 알아보지 못했습니다", lost);
             }
             return list;
         }
@@ -129,7 +132,7 @@ namespace ZipNow
             else if (ext.EndsWith(".xz")) { opts.Add("xz:compression-level=" + Math.Max(0, level)); opts.Add("xz:threads=" + th); }
             else if (ext.EndsWith(".bz2")) opts.Add("bzip2:compression-level=" + Math.Max(1, level));
             else if (ext.EndsWith(".zst")) { opts.Add("zstd:compression-level=" + (level <= 1 ? 1 : level >= 9 ? 19 : level * 2)); opts.Add("zstd:threads=" + th); }
-            string part = output + ".part";
+            string part = output + "." + Guid.NewGuid().ToString("N").Substring(0, 8) + ".zipnow~";
             var sb = new StringBuilder("-cvf " + Q(part) + " " + fmt + filt);
             if (opts.Count > 0) sb.Append(" --options " + Q(string.Join(",", opts)));
             sb.Append(Pass(password));
@@ -144,12 +147,11 @@ namespace ZipNow
             try
             {
                 int code = Run(sb.ToString(), name => { n++; prog?.Invoke(n, Math.Max(1, fileCount), name); }, ct, out var err);
-                if (code != 0) { try { File.Delete(part); } catch { } throw new IOException(Friendly(err)); }
+                if (code != 0) throw new IOException(Friendly(err)); if (!File.Exists(part)) throw new IOException(Friendly(err));
                 if (err.Length > 0) res.Errors.AddRange(err.Split('\n').Select(x => x.Trim()).Where(x => x.Length > 0));
-                if (File.Exists(output)) File.Delete(output);
-                File.Move(part, output);
+                if (!MapNow.Native.MoveFileExW(MapNow.Native.L(part), MapNow.Native.L(Path.GetFullPath(output)), MapNow.Native.MOVEFILE_REPLACE_EXISTING)) throw MapNow.Native.Err(null, output);
             }
-            catch (OperationCanceledException) { try { File.Delete(part); } catch { } throw; }
+            catch { try { File.Delete(part); } catch { } throw; }
             res.Files = fileCount; res.Bytes = totalBytes; res.Time = sw.Elapsed;
             return res;
         }

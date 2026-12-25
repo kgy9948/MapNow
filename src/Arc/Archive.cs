@@ -16,6 +16,7 @@ namespace ZipNow
         public ArcKind Kind;
         public List<ZEntry> Entries;
         public bool Native;   // 자체 ZIP 엔진으로 풀 수 있음
+        public string Broken; // 목록을 끝까지 읽지 못했을 때 그 까닭 (null = 온전함)
         public long Total => Entries.Where(e => !e.IsDir).Sum(e => e.USize);
         public long Packed => Kind == ArcKind.Zip ? Entries.Sum(e => Math.Max(0, e.CSize)) : new FileInfo(Path).Length;
         public int FileCount => Entries.Count(e => !e.IsDir);
@@ -49,7 +50,7 @@ namespace ZipNow
             }
             if (!Tar.Available) throw new NotSupportedException("이 형식을 풀려면 Windows 의 tar 가 필요합니다 (Windows 10 1803 이상).");
             a.Kind = ArcKind.Tar;
-            a.Entries = Tar.List(path, password);
+            a.Entries = Tar.List(path, password, out a.Broken);
             return a;
         }
 
@@ -96,13 +97,19 @@ namespace ZipNow
             return e => set.Any(s => e.Name.TrimEnd('/').Equals(s, StringComparison.OrdinalIgnoreCase) || e.Name.StartsWith(s + "/", StringComparison.OrdinalIgnoreCase));
         }
 
+        /// <summary>풀기 · 검사(test). 고른 것이 없거나, 하나도 확인하지 못했거나, 일부만 풀렸으면 오류로 알림 (빈 결과를 '이상 없음' 으로 여기지 않게)</summary>
         public static OpResult Extract(Arc a, string dest, IList<string> names, Conflict conflict, Prog prog, CancellationToken ct, bool test = false)
         {
-            var only = Selector(names);
+            var only = Selector(names); if (names != null && !a.Entries.Any(only)) throw new FileNotFoundException(NowKit.I18n.F("압축 파일에 없는 항목: {0}", string.Join(", ", names.Take(5))));
+            long want = a.Entries.Count(e => !e.IsDir && (only == null || only(e))); var r = Extract_(a, dest, names, only, conflict, prog, ct, test); if (a.Broken != null) r.Errors.Insert(0, a.Broken);
+            if (a.Entries.Count == 0) r.Errors.Add(NowKit.I18n.T("압축 파일 안에 아무것도 없습니다")); else if (test && want == 0) r.Errors.Add(NowKit.I18n.T("파일이 하나도 없어 확인한 것이 없습니다")); else if (r.Errors.Count == 0 && r.Files + r.Skipped < want) r.Errors.Add(NowKit.I18n.F("파일 {0}개 가운데 {1}개만 처리했습니다", want, r.Files + r.Skipped)); return r;
+        }
+        static OpResult Extract_(Arc a, string dest, IList<string> names, Func<ZEntry, bool> only, Conflict conflict, Prog prog, CancellationToken ct, bool test)
+        {
             if (a.Kind == ArcKind.Zip && a.Native) return Zip.Extract(a.Path, dest, a.Entries, only, conflict, prog, ct, test);
             if (a.Kind == ArcKind.Gz1) return Gunzip(a, dest, conflict, prog, ct, test);
             long total = a.Entries.Count(e => only == null || only(e));
-            if (test) return Tar.Extract(a.Path, dest, null, a.Password, total, prog, ct, true);
+            if (test) { var t = Tar.Extract(a.Path, dest, null, a.Password, total, prog, ct, true); t.Files = Math.Max(0, t.Files - a.Entries.Count(e => e.IsDir)); return t; }   // tar 는 폴더도 한 줄로 셈
             // 임시 폴더(같은 드라이브)에 풀고 → 충돌 규칙대로 옮김 (경로 안전 검사 · 이름 바꾸기 · 건너뛰기를 직접 처리)
             Directory.CreateDirectory(dest);
             string tmp = Path.Combine(dest, ".zipnow-" + Guid.NewGuid().ToString("N").Substring(0, 8));
@@ -112,7 +119,8 @@ namespace ZipNow
                 try { File.SetAttributes(tmp, FileAttributes.Hidden | FileAttributes.Directory); } catch { }
                 var pass = names != null && Tar.AnsiSafe(names) ? names.Select(n => n.TrimEnd('/')).ToList() : null;
                 var r = Tar.Extract(a.Path, tmp, pass, a.Password, total, prog, ct);
-                var m = Merge(tmp, dest, only, conflict);
+                bool hurt = r.Errors.Count > 0; var m = Merge(tmp, dest, only, hurt && conflict == Conflict.Overwrite ? Conflict.Rename : conflict);   // 어느 파일이 덜 풀렸는지 모르므로 있던 파일은 덮어쓰지 않음
+                if (hurt) r.Errors.Add(NowKit.I18n.T("압축 파일에 문제가 있어, 있던 파일은 덮어쓰지 않고 옆에 (2) 로 풀었습니다. 풀린 파일도 확인해 주세요"));
                 r.Files = m.Files; r.Skipped = m.Skipped; r.Bytes = m.Bytes; r.Errors.AddRange(m.Errors); r.Output = dest;
                 return r;
             }
@@ -163,7 +171,7 @@ namespace ZipNow
                 if (File.Exists(target)) { if (conflict == Conflict.Skip) { res.Skipped++; return res; } if (conflict == Conflict.Rename) target = Zip.Unique(target); }
             }
             long total = Math.Max(1, a.Entries[0].USize), done = 0;
-            string part = test ? null : target + ".zipnow~"; bool whole = false; try {
+            string part = test ? null : target + "." + Guid.NewGuid().ToString("N").Substring(0, 6) + ".zipnow~"; bool whole = false; try {
             using (var f = new FileStream(a.Path, FileMode.Open, FileAccess.Read, FileShare.Read, 1 << 16))
             using (var z = new GZipStream(f, CompressionMode.Decompress))
             using (var o = test ? Stream.Null : new FileStream(part, FileMode.Create, FileAccess.Write, FileShare.None, 1 << 16))
@@ -171,6 +179,8 @@ namespace ZipNow
                 var buf = new byte[1 << 20]; int n;
                 while ((n = z.Read(buf, 0, buf.Length)) > 0) { ct.ThrowIfCancellationRequested(); o.Write(buf, 0, n); done += n; prog?.Invoke(done, total, a.Entries[0].Name); }
             }
+            // 끝에 적힌 크기와 견줌: 잘렸거나, 여러 조각을 이어 붙인 파일이면 앞부분만 풀린 것
+            if ((uint)done != (uint)a.Entries[0].USize) throw new InvalidDataException(a.Entries[0].Name + ": " + NowKit.I18n.T("크기가 맞지 않습니다 (잘렸거나 여러 조각을 이어 붙인 gz)"));
             if (!test) { if (File.Exists(target)) File.SetAttributes(target, FileAttributes.Normal); if (!MapNow.Native.MoveFileExW(MapNow.Native.L(part), MapNow.Native.L(target), conflict == Conflict.Overwrite ? MapNow.Native.MOVEFILE_REPLACE_EXISTING : 0)) throw MapNow.Native.Err(null, target); } whole = true;
             } finally { if (!test && !whole) try { File.Delete(part); } catch { } }   // 깨진 파일이면 있던 것을 그대로 둠
             res.Files = 1; res.Bytes = done; res.Time = sw.Elapsed;

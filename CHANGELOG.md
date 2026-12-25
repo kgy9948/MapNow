@@ -1,5 +1,25 @@
 # Changelog
 
+## 1.9.1 (2026-12-26) — 큰 ZIP 을 비어 있다고 읽던 심각한 문제 · A serious fault with large ZIP files
+**ZIP 을 폴더처럼 열어 고친다면 꼭 업데이트해 주세요.** 1.9.0 과 그 앞의 모든 판에 있던 문제입니다.
+- **4 GB 를 넘거나 파일이 65,535개를 넘는 ZIP** 이 비어 있는 것으로 보였고, 거기에 파일을 넣거나 지우거나 새 폴더를 만들면 **원래 들어 있던 것이 모두 사라졌습니다.** 이제 바르게 읽고 고칩니다
+- 목록이 잘렸거나 개수가 맞지 않는 압축 파일은 '비어 있음' 이 아니라 오류로 알리고, 아무것도 바꾸지 않습니다
+- ZIP 을 고칠 때 옆에 새로 만든 뒤 처음부터 끝까지 다시 읽어(이름 · 크기 · CRC) 맞을 때만 바꿔치기합니다. 큰 ZIP 은 그만큼 조금 더 걸립니다. 앞에 붙은 데이터(자동 풀림) · 설명 · 유닉스 권한도 그대로 남습니다
+- **검사**: 하나도 확인하지 못했으면 '이상 없음' 이라고 하지 않습니다
+- 서로 다른 폴더에서 고른 같은 이름은 하나만 넣지 않고 모두 넣습니다. 압축 파일 안에 같은 이름이 둘이면 풀 때도 둘 다 남깁니다
+- 잘린 gz, 이어 붙인 gz, 다 읽히지 않은 tar · 7z 도 알려 줍니다. 압축 파일에서 꺼내지 못한 것은 옮긴 것으로 치지 않습니다
+- **SwiftSearch**: NTFS 가 아닌 드라이브나 따로 더한 폴더를 처음 읽는 동안 생긴 파일이 다시 읽을 때까지 나오지 않던 것
+
+---
+**If you open ZIP files like folders and change them, please update.** This was in 1.9.0 and every version before.
+- **ZIP files over 4 GB or with more than 65,535 entries** looked empty, and adding a file, deleting one or making a folder in them **threw away everything that was inside.** They are now read and changed correctly
+- An archive whose list is cut off or does not add up is reported as an error instead of "empty", and is not changed
+- Changing a ZIP writes a new file next to it, reads it back completely (names, sizes, CRC) and only then swaps it in. Large ZIP files take a little longer for it. Data in front (self-extracting), the comment and Unix rights are kept
+- **Test** no longer says all is well when nothing was checked
+- Files with the same name from different folders are all packed instead of just one, and two entries with the same name are both kept when extracting
+- Cut or joined gz files and tar or 7z files that could not be read completely are reported. Things that could not be taken out of an archive no longer count as moved
+- **SwiftSearch**: files created while a drive without NTFS or an added folder was being read for the first time did not show up until the next full read
+
 ## 1.9.0 (2026-12-25) — 옮기기 전에 먼저 보기, 탐색기에서 하던 나머지 · Look before moving, and the rest of Explorer
 - **먼저 보기** (SwiftMV): 옮기기 전에 파일 수 · 크기 · 남은 공간과 겹치는 이름을 한눈에 봅니다. 똑같음 · 원본이 새것 · 대상이 새것 · 다름마다, 또는 하나씩 할 일을 정합니다. 본 뒤에 바뀐 것은 덮어쓰지 않고 둘 다 남기고, 되돌리기는 한 번에 됩니다
 - **자주 쓰는 짝**: 원본과 대상을 저장해 두고 눌러서 시작합니다. 이동은 늘 먼저 보여 줍니다

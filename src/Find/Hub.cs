@@ -149,7 +149,8 @@ namespace MapNow.Find
             var kind = r.Network ? Native.Kind.Network : r.Path.Length >= 2 && r.Path[1] == ':' ? Native.Volume(r.Path + "\\").Kind : Native.Kind.Unknown; int th = kind == Native.Kind.Ssd ? 6 : kind == Native.Kind.Network ? 4 : kind == Native.Kind.Unknown ? 4 : 2; long got = 0; var tell = Stopwatch.StartNew();
             void Count(int n) { got += n; r.Items = got; if (tell.ElapsedMilliseconds > 400) { tell.Restart(); Tell(true); } }
             if (ids) { Scan.Tree(r.Path, true, th, (p, rec, l) => { Write(() => { foreach (var i in l) { var f = new FileRec { Rec = i.Rec, Dir = i.Dir, Attr = i.Attr, Size = i.Size, Created = i.Created, Written = i.Written }; f.Names.Add((rec, i.Name)); X.Upsert(v, f, seen, true); } Count(l.Count); }); }, _stop.Token); return; }
-            // 번호가 없는 곳: 폴더마다 맞춤
+            // 번호가 없는 곳: 폴더마다 맞춤. 지켜보기를 먼저 켜고 훑음: 훑는 동안 생긴 파일을 놓치지 않게 (다 훑은 뒤 바뀐 폴더로 다시 봄)
+            lock (_watch) if (!_watch.ContainsKey(v.Id)) _watch[v.Id] = new Watch(r, Wake);
             var at = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase) { [r.Path] = v.Root }; ILookup<int, int> kids = null; X.Lock.EnterReadLock(); try { kids = seen == null ? new int[0].ToLookup(x => x) : Kids(v); } finally { X.Lock.ExitReadLock(); }
             Scan.Tree(r.Path, false, th, (p, rec, l) => { Write(() => { if (!at.TryGetValue(p, out int e)) return; at.Remove(p); foreach (var a in X.SyncDir(v, e, l, kids)) at[p + "\\" + a.name] = a.e; foreach (var i in kids[e]) if (!X.IsDead(i) && X.IsDir(i)) at[p + "\\" + X.Name(i)] = i; Count(l.Count); }); }, _stop.Token); _part = true;   // SyncDir 이 이미 맞춤
             Write(() => { });

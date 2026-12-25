@@ -212,7 +212,8 @@ namespace MapNow
     {
         public List<string> Roots = new List<string>(); public string Name = "", Exclude = "", Text = "", Hex = ""; public bool NameCase, TextCase, Word, TextRegex, Not, Archives, Dirs = true, Files = true, SkipBinary; public int Depth = -1, Max = 100000;
         /// <summary>온라인에만 있어 안을 보지 않은 파일 수</summary>
-        public int Skipped; public long MinSize = -1, MaxSize = -1; public DateTime? From, To; public uint AttrOn, AttrOff;
+        public int Skipped; /// <summary>안을 볼 수 없던 압축 파일 수 (암호 · 깨짐)</summary>
+        public int Shut; public long MinSize = -1, MaxSize = -1; public DateTime? From, To; public uint AttrOn, AttrOff;
     }
     public static class Finder
     {
@@ -237,7 +238,7 @@ namespace MapNow
                                 if (ex != null && ex(v.Name)) continue; if (v.Dir && !v.Link && (s.Depth < 0 || d < s.Depth)) st.Push((v.Path, d + 1));
                                 if (Ok(v)) { if (ctl != null) { if (!v.Dir) q.Add(v, stop.Token); } else Hit(v); }
                                 if (s.Archives && !v.Dir && !Cloud.Online(v.Attr) && ZipNow.Archive.OpenExts.Any(e => v.Name.EndsWith(e, StringComparison.OrdinalIgnoreCase)))
-                                    try { foreach (var e in ZipNow.Archive.Open(v.Path, null).Entries) { stop.Token.ThrowIfCancellationRequested(); var n = e.Path; var x = new VItem { Name = n.Substring(n.LastIndexOf('/') + 1), Path = "arc:" + v.Path + "|" + n, Dir = e.IsDir, Size = e.IsDir ? -1 : e.USize, Time = e.Time }; if (ctl == null && Ok(x)) Hit(x); } } catch (OperationCanceledException) { throw; } catch { }
+                                    try { foreach (var e in ZipNow_(v.Path, s)) { stop.Token.ThrowIfCancellationRequested(); var n = e.Path; var x = new VItem { Name = n.Substring(n.LastIndexOf('/') + 1), Path = "arc:" + v.Path + "|" + n, Dir = e.IsDir, Size = e.IsDir ? -1 : e.USize, Time = e.Time }; if (ctl == null && Ok(x)) Hit(x); } } catch (OperationCanceledException) { throw; } catch (Exception) { Interlocked.Increment(ref s.Shut); }
                             }
                         }
                     }
@@ -247,6 +248,7 @@ namespace MapNow
                 try { Task.WaitAll(ws); } catch (AggregateException) { }
                 ct.ThrowIfCancellationRequested(); prog?.Invoke(null, found);
             }
+            List<ZipNow.ZEntry> ZipNow_(string p, FindSpec f) { var a = ZipNow.Archive.Open(p, null); if (a.Broken != null) Interlocked.Increment(ref f.Shut); return a.Entries; }
             bool Ok(VItem v)
             {
                 if (v.Dir ? !s.Dirs : !s.Files) return false; if (!nm(v.Name)) return false; if (v.Dir && (s.MinSize >= 0 || s.MaxSize >= 0)) return false;

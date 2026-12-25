@@ -196,7 +196,7 @@ namespace MapNow
                 foreach (var i in items)
                 {
                     string s = Path.Combine(tmp, Vfs.ArcInner(i.Path).Replace('/', '\\'));
-                    if (Native.Exists(s)) Merge(s, Path.Combine(dest, i.Name), job, file + " › " + Vfs.ArcInner(i.Path));
+                    if (Native.Exists(s)) Merge(s, Path.Combine(dest, i.Name), job, file + " › " + Vfs.ArcInner(i.Path)); else Fail(job, file + " › " + Vfs.ArcInner(i.Path), new IOException(I18n.T("압축 파일에서 꺼내지 못했습니다")));   // 없는 것을 옮긴 셈 치고 원본에서 지우지 않게
                 }
             }
             finally { try { Engine.DeleteTree(tmp); } catch { } }
@@ -237,7 +237,7 @@ namespace MapNow
             }
             var r = ZipNow.Zip.Update(zip, src.Select(x => x.Path).ToList(), inner, null, ZipNow.Level.Normal, ZProg(job), ct);
             job.TotalFiles = job.DoneFiles = r.Files;
-            foreach (var e in r.Errors) Fail(job, zip, new IOException(e));
+            foreach (var e in r.Errors) Fail(job, zip, new IOException(e)); lock (job.Notes) job.Notes.AddRange(r.Notes);
         }
 
         // ── 서버 ──
