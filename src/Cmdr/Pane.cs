@@ -161,7 +161,7 @@ namespace MapNow
 
         // ── 열 (보기 방식이 아니라 곳의 종류마다 기억) ──
         string ColKey => "fm.cols." + Vfs.KindOf(Loc).ToString().ToLowerInvariant();
-        static string DefCols(Place k) => k == Place.Home ? "name:200,size:110,extra:240" : k == Place.Registry ? "name:220,size:56,extra:190" : k == Place.Bin ? "name:200,extra:220,size:84,time:124" : k == Place.Set ? "name:200,size:76,time:120,extra:150" : k == Place.Archive ? "name:220,size:84,extra:60,time:124" : "name:210,ext:60,size:84,time:124,attr:64";
+        static string DefCols(Place k) => k == Place.Home ? "name:200,size:110,extra:240" : k == Place.Registry ? "name:220,size:56,extra:190" : k == Place.Bin ? "name:200,extra:220,size:84,time:124" : k == Place.Recent ? "name:240,extra:260,accessed:130,size:76" : k == Place.Lib ? "name:220,extra:220,size:76,time:120" : k == Place.Set ? "name:200,size:76,time:120,extra:150" : k == Place.Archive ? "name:220,size:84,extra:60,time:124" : "name:210,ext:60,size:84,time:124,attr:64";
         void LoadCols() { Grid.Cols = Kit.Get(ColKey, DefCols(Vfs.KindOf(Loc))).Split(',').Select(x => x.Split(':')).Select(x => (GCol.Every.FirstOrDefault(c => c.Id == x[0]), int.TryParse(x.ElementAtOrDefault(1), out var w) ? w : 100)).Where(x => x.Item1 != null).ToList(); if (Grid.Cols.Count == 0 || Grid.Cols[0].col.Id != "name") Grid.Cols.Insert(0, (GCol.All[0], 200)); }
         void SaveCols() { Tab.SortBy = Grid.SortBy; Tab.Desc = Grid.Desc; FolderViews.Keep(Tab); var s = string.Join(",", Grid.Cols.Select(c => c.col.Id + ":" + c.w)); if (s != Kit.Get(ColKey, DefCols(Vfs.KindOf(Loc)))) Kit.Set(ColKey, s); FmState.Save(); }
         public void ToggleCol(string id) { int i = Grid.Cols.FindIndex(c => c.col.Id == id); if (i >= 0) Grid.Cols.RemoveAt(i); else { var c = GCol.Every.First(x => x.Id == id); Grid.Cols.Add((c, c.Width)); } SaveCols(); Grid.Invalidate(); if (!IsDisposed) Other.ReCols(); }
@@ -204,7 +204,7 @@ namespace MapNow
             }
             else Grid.Empty = "비어 있습니다";
             bool hid = Fm.ShowHidden, sys = Fm.ShowSystem; Grid.Extra = v => (hid || !v.Hidden) && (sys || (v.Attr & Native.A_SYSTEM) == 0 || !v.Hidden); Grid.DirsFirst = Kit.GetBool("fm.dirsfirst", true);
-            var up = Vfs.Parent(loc); if (up != null) l.Insert(0, new VItem { Name = "..", Path = up, Dir = true, Up = true }); _shown = loc; Grid.Tint = Fm.TintFor(this); { var pk = Vfs.KindOf(loc); Grid.HeadText = pk == Place.Bin ? c => c.Id == "extra" ? "원래 있던 곳" : c.Id == "time" ? "지운 날짜" : c.Title : pk == Place.Set ? c => c.Id == "extra" ? "폴더" : c.Title : (Func<GCol, string>)null; } Grid.Active = IsActive;
+            var up = Vfs.Parent(loc); if (up != null) l.Insert(0, new VItem { Name = "..", Path = up, Dir = true, Up = true }); _shown = loc; Grid.Tint = Fm.TintFor(this); { var pk = Vfs.KindOf(loc); Grid.HeadText = pk == Place.Bin ? c => c.Id == "extra" ? "원래 있던 곳" : c.Id == "time" ? "지운 날짜" : c.Title : pk == Place.Set || pk == Place.Lib ? c => c.Id == "extra" ? "폴더" : c.Title : pk == Place.Recent ? c => c.Id == "extra" ? "폴더" : c.Id == "accessed" ? "연 때" : c.Title : (Func<GCol, string>)null; } Grid.Active = IsActive;
             Grid.Extra = Grid.Extra; if (Grid.Filter != Tab.Filter) Grid.Filter = Tab.Filter; Grid.SetItems(l, keep ? null : Tab.Cursor, keep); Tab.Cursor = Grid.Current?.Name; Watch(loc); Stat(); if (IsActive) Fm.CursorChanged();
             if (Kit.GetBool("fm.autosize", false) && Vfs.KindOf(loc) == Place.Local) Measure(l.Where(v => v.Dir && !v.Up && !v.Link && v.Size < 0));
         }

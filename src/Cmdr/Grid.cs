@@ -34,6 +34,7 @@ namespace MapNow
             new GCol { Id = "attr", Title = "속성", Width = 62, Text = v => AttrText(v.Attr), Key = v => v.Attr },
             new GCol { Id = "type", Title = "종류", Width = 130, Text = v => v.Dir ? I18n.T("폴더") : Icons.TypeName(v), Key = v => Icons.TypeName(v) },
             new GCol { Id = "extra", Title = "내용", Width = 220, Text = v => v.Extra ?? "", Key = v => v.Extra ?? "" },
+            new GCol { Id = "cloud", Title = "OneDrive", Width = 100, Text = Cloud.Text, Key = v => Cloud.State(v) },
         }; public static readonly GCol[] Meta = Props.All.Select(d => new GCol { Id = d.Id, Title = d.Title, Width = d.W, Right = d.Kind == 'n' || d.Kind == 'l', Prop = d, Text = v => Props.Text(d, Props.Get(v, d)), Key = v => (IComparable)Props.Get(v, d, true) }).ToArray();
         public Props.Def Prop; public static readonly GCol[] Every = All.Concat(Meta).ToArray();
         public static string D(DateTime t) => t.Year < 1902 ? "" : t.ToString("yyyy-MM-dd HH:mm");
@@ -160,7 +161,14 @@ namespace MapNow
         public void Invert(bool dirs) { foreach (var v in _v) if (!v.Up && (dirs || !v.Dir)) if (!Marked.Remove(v)) Marked.Add(v); Invalidate(); MarksChanged?.Invoke(); }
 
         // ── 배치 ──
-        public int RowH => View == GridView.Thumbs ? T.Dpi(Thumb) + T.Fh(44) : T.Fh(26);
+        /// <summary>손가락으로 누르기 쉬운 넓은 줄 · 항목마다 고르는 칸</summary>
+        public static bool Roomy { get => Kit.GetBool("fm.touch", false); set => Kit.Set("fm.touch", value); } public static bool Checks { get => Kit.GetBool("fm.checks", false); set => Kit.Set("fm.checks", value); }
+        int CheckW => Checks ? T.Dpi(Roomy ? 34 : 24) : 0; Rectangle CheckAt(int i) { var r = Cell(i); int z = T.Dpi(Roomy ? 20 : 15); return new Rectangle(r.X + T.Dpi(8), View == GridView.Thumbs ? r.Y + T.Dpi(6) : r.Y + (r.Height - z) / 2, z, z); }
+        bool OnCheck(int i, Point p) { if (!Checks || i < 0 || _v[i].Up) return false; var r = CheckAt(i); r.Inflate(T.Dpi(7), View == GridView.Thumbs ? T.Dpi(7) : RowH / 2); return r.Contains(p); }
+        void Tick_(Graphics g, Rectangle r, bool? on) { var t = T.Cur; using (var p = Theme.RoundRect(r, T.Dpi(3))) { using (var b = new SolidBrush(on != false ? t.Accent : t.Input)) g.FillPath(b, p); if (on == false) using (var n = new Pen(t.InputBorder)) g.DrawPath(n, p); } if (on != false) using (var f = new Font("Segoe MDL2 Assets", r.Height * 72f / g.DpiY * 0.62f)) TextRenderer.DrawText(g, on == true ? "\uE73E" : "\uE738", f, r, t.AccentText, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding); }
+        /// <summary>화면을 손가락으로 끈 만큼(점) 굴림. 남은 것은 모아 둠</summary>
+        public void Pan(int px) { _pan += px; int n = _pan / RowH; if (n == 0) return; _pan -= n * RowH; _top = Math.Max(0, Math.Min(Math.Max(0, RowCount - PageRows), _top - n)); Bars(); Invalidate(); } int _pan; readonly TouchPan _tp = new TouchPan(); protected override void WndProc(ref Message m) { if (_tp.Take(ref m, Pan, () => { _pan = 0; _drag = _rdrag = _band = false; })) return; base.WndProc(ref m); }
+        public int RowH => View == GridView.Thumbs ? T.Dpi(Thumb) + T.Fh(44) : T.Fh(Roomy ? 40 : 26);
         public static int Thumb { get => (int)Kit.GetNum("fm.thumb", 112); set => Kit.Set("fm.thumb", Math.Max(64, Math.Min(256, value))); }
         int HeadH => View == GridView.Details ? T.Fh(26) : 0;
         int ItemW => View == GridView.Thumbs ? T.Dpi(Thumb) + T.Dpi(24) : T.Dpi(230);
@@ -233,9 +241,10 @@ namespace MapNow
                     int isz = T.Dpi(18), pad = T.Dpi(8);
                     void NameCell(Rectangle c)
                     {
+                        if (Checks) { if (!v.Up) Tick_(g, CheckAt(i), mk); c = new Rectangle(c.X + CheckW, c.Y, c.Width - CheckW, c.Height); }
                         var ic = Icons.Get(v, false); var ir = new Rectangle(c.X + pad, c.Y + (c.Height - isz) / 2, isz, isz); if (ic != null) { if (cutv || v.Hidden) Icons.Faint(g, ic, ir); else g.DrawImage(ic, ir); }
                         if (v.Link) TextRenderer.DrawText(g, "↗", t.Small, new Point(c.X + pad - T.Dpi(3), c.Y + c.Height / 2), t.Accent);
-                        TextRenderer.DrawText(g, v.Name, font, new Rectangle(c.X + pad + isz + T.Dpi(7), c.Y, c.Width - pad - isz - T.Dpi(10), c.Height), fg, F);
+                        int away = Cloud.Online(v) ? T.Dpi(20) : 0; TextRenderer.DrawText(g, v.Name, font, new Rectangle(c.X + pad + isz + T.Dpi(7), c.Y, c.Width - pad - isz - T.Dpi(10) - away, c.Height), fg, F); if (away > 0) using (var f = new Font("Segoe MDL2 Assets", T.Pt(8f))) TextRenderer.DrawText(g, "\uE753", f, new Rectangle(c.Right - away, c.Y, away, c.Height), t.SubText, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding);
                     }
                     if (View == GridView.Brief) NameCell(r);
                     else foreach (var (c, hr, ci) in cols)
@@ -246,6 +255,7 @@ namespace MapNow
                         TextRenderer.DrawText(g, c.Text(v), t.Font, new Rectangle(cell.X + pad / 2, cell.Y, cell.Width - pad, cell.Height), mk ? t.Text : t.SubText, F | (c.Right ? TextFormatFlags.Right : TextFormatFlags.Left));
                     }
                 }
+                if (Checks && View == GridView.Thumbs && !v.Up) Tick_(g, CheckAt(i), mk);
                 if (mk) using (var b = new SolidBrush(t.Accent)) g.FillRectangle(b, cr.X, cr.Y, T.Dpi(3), cr.Height);
                 if (cur) using (var p = new Pen(Active ? t.Accent : t.InputBorder)) { if (!Active) p.DashStyle = DashStyle.Dot; g.DrawRectangle(p, cr.X, cr.Y, cr.Width - 1, cr.Height - 1); }
                 if (i == _dropAt) using (var p = new Pen(t.Accent, 2)) g.DrawRectangle(p, cr.X + 1, cr.Y + 1, cr.Width - 3, cr.Height - 3);
@@ -255,7 +265,8 @@ namespace MapNow
                 using (var b = new SolidBrush(t.Surface2)) g.FillRectangle(b, 0, 0, Width, HeadH);
                 foreach (var (c, hr, _) in cols)
                 {
-                    bool s = c.Id == SortBy; TextRenderer.DrawText(g, I18n.T(HeadText?.Invoke(c) ?? c.Title) + (s ? (Desc ? "  ▾" : "  ▴") : ""), t.Small, new Rectangle(hr.X + T.Dpi(8), 0, hr.Width - T.Dpi(12), HeadH), s ? t.Accent : t.SubText, F | (c.Right ? TextFormatFlags.Right : TextFormatFlags.Left));
+                    int hx = c.Id == "name" ? CheckW : 0; if (hx > 0) { int z = T.Dpi(15); Tick_(g, new Rectangle(hr.X + T.Dpi(8), (HeadH - z) / 2, z, z), Marked.Count == 0 ? false : Marked.Count >= _v.Count(x => !x.Up) ? true : (bool?)null); }
+                    bool s = c.Id == SortBy; TextRenderer.DrawText(g, I18n.T(HeadText?.Invoke(c) ?? c.Title) + (s ? (Desc ? "  ▾" : "  ▴") : ""), t.Small, new Rectangle(hr.X + T.Dpi(8) + hx, 0, hr.Width - T.Dpi(12) - hx, HeadH), s ? t.Accent : t.SubText, F | (c.Right ? TextFormatFlags.Right : TextFormatFlags.Left));
                     if (hr.X > 0) using (var p = new Pen(t.Border)) g.DrawLine(p, hr.X, T.Dpi(6), hr.X, HeadH - T.Dpi(6));
                 }
                 using (var p = new Pen(t.Border)) g.DrawLine(p, 0, HeadH - 1, Width, HeadH - 1);
@@ -311,10 +322,10 @@ namespace MapNow
             EndRename(true); Focus(); base.OnMouseDown(e);
             if (e.Button == MouseButtons.XButton1 || e.Button == MouseButtons.XButton2 || e.Button == MouseButtons.Middle) return;
             int edge = HitEdge(e.Location); if (edge >= 0 && e.Button == MouseButtons.Left) { _sizing = edge; _sizeX = e.X; _sizeW = Cols[edge].w; return; }
-            if (e.Y < HeadH) { if (e.Button == MouseButtons.Left) foreach (var (c, r, _) in ColRects()) if (r.Contains(e.X, 1)) { SortOn(c.Id); break; } if (e.Button == MouseButtons.Right) HeadMenu?.Invoke(e.Location); return; }
+            if (e.Y < HeadH) { if (e.Button == MouseButtons.Left && Checks && ColRects().Any(c => c.col.Id == "name" && e.X >= c.r.X && e.X < c.r.X + CheckW)) { if (Marked.Count > 0) SetMarks(new VItem[0]); else SetMarks(_v); return; } if (e.Button == MouseButtons.Left) foreach (var (c, r, _) in ColRects()) if (r.Contains(e.X, 1)) { SortOn(c.Id); break; } if (e.Button == MouseButtons.Right) HeadMenu?.Invoke(e.Location); return; }
             _down = e.Location; int i = HitItem(e.Location);
             if (i < 0) { if (e.Button == MouseButtons.Left) { if ((ModifierKeys & Keys.Control) == 0 && Marked.Count > 0) SetMarks(new VItem[0]); _band = true; _bandBase = new HashSet<VItem>(Marked); _bandRect = Rectangle.Empty; Capture = true; } return; }
-            var v = _v[i];
+            var v = _v[i]; if (e.Button == MouseButtons.Left && OnCheck(i, e.Location)) { _anchor = i; Toggle(i); SetCursor(i); return; }
             if (e.Button == MouseButtons.Left)
             {
                 if ((ModifierKeys & Keys.Shift) != 0) { if ((ModifierKeys & Keys.Control) == 0) Marked.Clear(); for (int k = Math.Min(_anchor, i); k <= Math.Max(_anchor, i) && k < _v.Count; k++) if (!_v[k].Up) Marked.Add(_v[k]); SetCursor(i); MarksChanged?.Invoke(); return; }
@@ -354,7 +365,7 @@ namespace MapNow
             if (e.Button == MouseButtons.Right && e.Y >= HeadH) Menu?.Invoke(e.Location);
         }
         protected override void OnMouseLeave(EventArgs e) { base.OnMouseLeave(e); if (_hot >= 0) { _hot = -1; Invalidate(); } }
-        protected override void OnMouseDoubleClick(MouseEventArgs e) { base.OnMouseDoubleClick(e); int i = HitItem(e.Location); if (e.Button == MouseButtons.Left && i >= 0) Open?.Invoke(_v[i]); }
+        protected override void OnMouseDoubleClick(MouseEventArgs e) { base.OnMouseDoubleClick(e); int i = HitItem(e.Location); if (e.Button == MouseButtons.Left && i >= 0 && !OnCheck(i, e.Location)) Open?.Invoke(_v[i]); }
         protected override void OnMouseWheel(MouseEventArgs e)
         {
             base.OnMouseWheel(e);
@@ -388,7 +399,7 @@ namespace MapNow
         public void BeginRename()
         {
             var v = Current; if (v == null || v.Up) return; EndRename(false); EnsureVisible();
-            var r = Cell(_cur); var t = T.Cur; int off = View == GridView.Thumbs ? 0 : T.Dpi(32);
+            var r = Cell(_cur); var t = T.Cur; int off = View == GridView.Thumbs ? 0 : T.Dpi(32) + CheckW;
             int nw = View == GridView.Details ? ColRects().Where(c => c.col.Id == "name").Select(c => c.r.Width).DefaultIfEmpty(r.Width).First() : r.Width;
             _edItem = v; _ed = new TextBox { Text = v.Name, BorderStyle = BorderStyle.FixedSingle, BackColor = t.Input, ForeColor = t.InputText, Font = t.Font };
             _ed.SetBounds(r.X + off, View == GridView.Thumbs ? r.Bottom - T.Fh(34) : r.Y + 1, Math.Max(T.Dpi(120), nw - off - T.Dpi(4)), r.Height);
@@ -471,10 +482,10 @@ namespace MapNow
 
         public static Image Get(VItem v, bool big)
         {
-            bool local = Vfs.KindOf(v.Path) == Place.Local; bool own = local && !v.Up && (Array.IndexOf(Own, v.Ext) >= 0 || v.Tag is string || (v.Dir && v.Path.Length <= 3));
+            bool local = Vfs.KindOf(v.Path) == Place.Local; bool own = local && !v.Up && !Cloud.Online(v.Attr) && (Array.IndexOf(Own, v.Ext) >= 0 || v.Tag is string || (v.Dir && v.Path.Length <= 3));
             string gen = v.Dir || v.Up ? "<dir>" : "." + v.Ext, key = (big ? "L" : "S") + (own ? v.Path : gen);
             lock (_ic) if (_ic.TryGetValue(key, out var im)) return im;
-            Later(key, () => { var i = Load(own ? v.Path : v.Dir || v.Up ? "folder" : "x" + gen, own, v.Dir || v.Up, big); lock (_ic) { if (_ic.Count > 6000) _ic.Clear(); _ic[key] = i; } });
+            Later(key, () => { bool own_ = own && (v.Dir || !Cloud.Online(v.Path)); var i = Load(own_ ? v.Path : v.Dir || v.Up ? "folder" : "x" + gen, own_, v.Dir || v.Up, big); lock (_ic) { if (_ic.Count > 6000) _ic.Clear(); _ic[key] = i; } });
             if (!own) return null; string gk = (big ? "L" : "S") + gen; lock (_ic) return _ic.TryGetValue(gk, out var g) ? g : null;
         }
         static readonly System.Drawing.Imaging.ImageAttributes _faint = Half(); static System.Drawing.Imaging.ImageAttributes Half() { var a = new System.Drawing.Imaging.ImageAttributes(); a.SetColorMatrix(new System.Drawing.Imaging.ColorMatrix { Matrix33 = 0.45f }); return a; }
@@ -500,17 +511,18 @@ namespace MapNow
         static readonly string[] Pics = { "jpg", "jpeg", "png", "gif", "bmp", "webp", "heic", "heif", "tif", "tiff", "mp4", "mkv", "avi", "mov", "webm", "wmv", "m4v", "pdf", "psd", "svg", "cr2", "cr3", "nef", "arw", "dng", "ico", "exe", "lnk", "ttf", "otf", "mp3", "flac", "m4a", "docx", "pptx", "xlsx", "hwp", "hwpx" };
         public static Image Thumb(VItem v, int size)
         {
-            if (v.Up || v.Dir || Vfs.KindOf(v.Path) != Place.Local || Array.IndexOf(Pics, v.Ext) < 0) return null;
+            if (v.Up || v.Dir || Vfs.KindOf(v.Path) != Place.Local || Array.IndexOf(Pics, v.Ext) < 0) return null; bool away = Cloud.Online(v.Attr);
             string key = "T" + size + v.Path + v.Time.Ticks; lock (_th) if (_th.TryGetValue(key, out var im)) return im;
-            Later(key, () => { Image i = ShellImage(v.Path, size); lock (_th) { if (_th.Count > 1500) _th.Clear(); _th[key] = i; } }); return null;
+            Later(key, () => { Image i = ShellImage(v.Path, size, away || Cloud.Online(v.Path)); lock (_th) { if (_th.Count > 1500) _th.Clear(); _th[key] = i; } }); return null;
         }
         /// <summary>탐색기와 같은 미리보기 그림 (그림 · 영상 · 문서)</summary>
-        public static Image ShellImage(string path, int size)
+        public static Image ShellImage(string path, int size, bool? away = null)
         {
             try
             {
+                bool stored = away ?? Vfs.KindOf(path) == Place.Local && Cloud.Online(path);   // 온라인에만 있으면 Windows 가 이미 갖고 있는 그림만 (내려받지 않음)
                 var g = typeof(IImageFactory).GUID; if (SHCreateItemFromParsingName(path, IntPtr.Zero, ref g, out var f) != 0) return null;
-                if (f.GetImage(new Size(size, size), 0, out IntPtr h) != 0) return null;
+                if (f.GetImage(new Size(size, size), stored ? 0x10 | 0x8 /*INCACHEONLY | THUMBNAILONLY*/ : 0, out IntPtr h) != 0) return null;
                 try { using (var b = Image.FromHbitmap(h)) { if (Image.GetPixelFormatSize(b.PixelFormat) < 32) return new Bitmap(b); var d = b.LockBits(new Rectangle(0, 0, b.Width, b.Height), System.Drawing.Imaging.ImageLockMode.ReadOnly, b.PixelFormat); try { using (var a = new Bitmap(b.Width, b.Height, d.Stride, System.Drawing.Imaging.PixelFormat.Format32bppPArgb, d.Scan0)) { var r = new Bitmap(a); return r; } } finally { b.UnlockBits(d); } } }
                 finally { DeleteObject(h); Marshal.ReleaseComObject(f); }
             }

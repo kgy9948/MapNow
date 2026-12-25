@@ -28,7 +28,7 @@ namespace MapNow
                     var pk = Vfs.KindOf(p);
                     if (pk == Place.Archive) { foreach (var d in Native.Volume(Vfs.ArcFile(p)).Disks) keys.Add("disk:" + d); continue; }
                     if (pk == Place.Net) { keys.Add("srv:" + Vfs.NetSite(p).ToLowerInvariant()); continue; }
-                    if (pk == Place.Registry || pk == Place.Set || pk == Place.Home) continue;
+                    if (pk == Place.Registry || pk == Place.Set || pk == Place.Home || pk == Place.Bin || pk == Place.Recent || pk == Place.Lib) continue;
                     if (Device.Is(p)) { keys.Add("dev:" + Device.Leaf(p.Split('\\')[0]).ToLowerInvariant()); continue; }
                     var v = Native.Volume(p);
                     if (v.Kind == Native.Kind.Network) keys.Add("net:" + v.Root.ToLowerInvariant());

@@ -71,6 +71,13 @@ namespace MapNow
         }
         public static void Deleted(IList<string> l, DateTime when) { if (l.Count == 0) return; var c = l.ToList(); Push(new UndoItem { Title = I18n.T("지우기") + " · " + Few(c), Touch = Dirs(c), Back = say => { _did += Bin.Restore(c, when, out var bad); return bad; }, Again = say => { when = DateTime.UtcNow; return Trash(c); } }); }
 
+        /// <summary>파일 정보(태그 …)를 고침. 그 뒤에 다시 고친 파일은 그대로 둠</summary>
+        public static void Tagged(IList<(string p, Dictionary<string, string> was, Dictionary<string, string> now)> l)
+        {
+            if (l.Count == 0) return; var c = l.ToList(); List<string> To(bool back) { var bad = new List<string>(); foreach (var (p, was, now) in c) { var want = back ? was : now; var have = back ? now : was; try { if (!Native.Exists(p)) { bad.Add(I18n.F("찾을 수 없음: {0}", p)); continue; } var cur = Tags.Get(p); if (have.Any(kv => Tags.Same(kv.Key, cur[kv.Key], kv.Value) == false)) { bad.Add(I18n.F("그 뒤에 바뀌어 그대로 두었습니다: {0}", p)); continue; } Tags.Set(p, want); _did++; } catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is System.Runtime.InteropServices.COMException) { bad.Add(Name(p) + ": " + ex.Message); } } return bad; }
+            Push(new UndoItem { Title = I18n.T("정보 고치기") + " · " + Few(c.Select(x => x.p).ToList()), Touch = Dirs(c.Select(x => x.p)), Back = say => To(true), Again = say => To(false) });
+        }
+
         // ── 하기 ──
         /// <summary>하나를 되돌림 (기본 = 마지막). 뒤 스레드에서 부름. 못 한 것들의 까닭을 돌려줌</summary>
         public static List<string> Undo(UndoItem i, Action<string> say = null) => Go(i ?? Next, true, say); public static List<string> Again(Action<string> say = null) => Go(Redo, false, say);

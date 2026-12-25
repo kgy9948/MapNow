@@ -58,7 +58,7 @@ namespace MapNow
             bool localOnly = kinds.All(k => k == Place.Local), hasDev = kinds.Contains(Place.Device);
             if (dk == Place.Bin) return Delete(items, from, false); if (kinds.Contains(Place.Bin)) return Unbin(items, to);
             if (dk != Place.Local && dk != Place.Home && dk != Place.Set || kinds.Any(k => k != Place.Local)) { var two = items.GroupBy(i => i.Name, StringComparer.OrdinalIgnoreCase).FirstOrDefault(g => g.Count() > 1); if (two != null) throw new IOException(I18n.F("이름이 같은 것이 둘 이상이라 서로 덮어쓰게 됩니다: {0}\n따로따로 보내 주세요.", two.Key)); }
-            if (dk == Place.Home) throw new IOException(I18n.T("여기에는 복사할 수 없습니다. 드라이브나 폴더를 여세요."));
+            if (dk == Place.Home || dk == Place.Recent || dk == Place.Lib) throw new IOException(I18n.T("여기에는 복사할 수 없습니다. 드라이브나 폴더를 여세요."));
             if (dk == Place.Set) { Sets.Add(to.Substring(4), items.Select(i => i.Path)); Touch(to); return null; }
             if (dk == Place.Registry || kinds.Contains(Place.Registry))
             {

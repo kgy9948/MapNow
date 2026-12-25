@@ -104,7 +104,7 @@ namespace MapNow.Find
         };
         public static void Open(SearchView v)
         {
-            string pick = null; Dialogs.Custom(v.FindForm(), I18n.T("찾기 말"), I18n.T("Everything 과 같은 말을 씁니다. 한 줄을 두 번 누르면 바로 써 봅니다."), new[] { "닫기" }, b => { var l = new TList { Width = T.Dpi(720), Height = Math.Min(T.Dpi(460), Screen.FromControl(v).WorkingArea.Height - T.Dpi(260)), Sortable = false }; l.Col("이렇게", T.Dpi(190)).Col("뜻", T.Dpi(500)); l.SetRows(All.SelectMany(g => new[] { new TRow(null, "— " + I18n.T(g.g), "") { Fore = T.Cur.Accent } }.Concat(g.l.Select(x => new TRow(x.q, x.q, I18n.T(x.d)))))); l.RowActivated += r => { if (r.Tag is string s) { pick = s; b.DialogResult = DialogResult.Cancel; b.Close(); } }; b.Body.Controls.Add(l); }, 780); if (pick != null) v.SetText(pick);
+            string pick = null; Dialogs.Custom(v.FindForm(), I18n.T("찾기 말"), I18n.T("Everything 과 같은 말을 씁니다. 한 줄을 두 번 누르면 바로 써 봅니다."), new[] { "닫기" }, b => { var l = new TList { Width = T.Dpi(720), Height = Math.Min(T.Dpi(460), Screen.FromControl(v).WorkingArea.Height - T.Dpi(260)), Sortable = false }; l.Col("이렇게", 190).Col("뜻", 500); l.SetRows(All.SelectMany(g => new[] { new TRow(null, "— " + I18n.T(g.g), "") { Fore = T.Cur.Accent } }.Concat(g.l.Select(x => new TRow(x.q, x.q, I18n.T(x.d)))))); l.RowActivated += r => { if (r.Tag is string s) { pick = s; b.DialogResult = DialogResult.Cancel; b.Close(); } }; b.Body.Controls.Add(l); }, 780); if (pick != null) v.SetText(pick);
         }
     }
 

@@ -421,6 +421,7 @@ namespace ZipNow
         /// <summary>ZIP 인지 (서명으로)</summary>
         public static bool IsZip(string path)
         {
+            if (MapNow.Cloud.Online(path)) return false;   // 온라인에만 있는 파일은 알아보려고 열지 않음
             try { using (var f = File.OpenRead(path)) { var b = new byte[4]; return f.Read(b, 0, 4) == 4 && b[0] == 0x50 && b[1] == 0x4B && (b[2] == 3 || b[2] == 5 || b[2] == 7) ; } } catch { return false; }
         }
 

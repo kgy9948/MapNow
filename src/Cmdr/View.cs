@@ -130,25 +130,39 @@ namespace MapNow
     /// <summary>아래 선반의 미리보기: 그림 · 글 · 압축 안 목록 · 상세 정보</summary>
     sealed class PreviewBox : Panel
     {
-        readonly TextPane _t = new TextPane { Dock = DockStyle.Fill, Visible = false, Numbers = false }; readonly PicPane _p = new PicPane { Dock = DockStyle.Fill, Visible = false }; readonly TList _l = new TList { Dock = DockStyle.Fill, Visible = false, Sortable = false }; readonly Label _m; readonly TList _d = new TList { Dock = DockStyle.Right, Width = T.Dpi(320), Sortable = false }; string _cur; int _gen;
-        public PreviewBox() { var t = T.Cur; BackColor = t.Surface; _m = new Label { Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleCenter, ForeColor = t.SubText, BackColor = t.Surface, UseMnemonic = false }; _l.Col("이름", 420).Col("크기", 100, 1).Col("수정한 날짜", 140); _d.Col("항목", 110).Col("값", 200); Controls.Add(_t); Controls.Add(_p); Controls.Add(_l); Controls.Add(_m); Controls.Add(_d); }
+        readonly TextPane _t = new TextPane { Dock = DockStyle.Fill, Visible = false, Numbers = false }; readonly PicPane _p = new PicPane { Dock = DockStyle.Fill, Visible = false }; readonly TList _l = new TList { Dock = DockStyle.Fill, Visible = false, Sortable = false }; readonly Label _m; readonly TList _d = new TList { Dock = DockStyle.Right, Width = T.Dpi(320), Sortable = false }; string _cur; int _gen; readonly TButton _get = new TButton("내려받아 보기", BtnKind.Normal, "\uE896") { Visible = false }; VItem _v; bool _yes;
+        public PreviewBox() { var t = T.Cur; _get.Click += (s, e) => { var v = _v; _cur = null; _yes = true; try { Show_(v); } finally { _yes = false; } }; Resize += (s, e) => Mid_(); Controls.Add(_get); _win.Click += (s, e) => { _win.Visible = false; Live(true); }; Controls.Add(_win); VisibleChanged += (s, e) => { if (!Visible) Unlive(); }; BackColor = t.Surface; _m = new Label { Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleCenter, ForeColor = t.SubText, BackColor = t.Surface, UseMnemonic = false }; _l.Col("이름", 420).Col("크기", 100, 1).Col("수정한 날짜", 140); _d.Col("항목", 110).Col("값", 200); Controls.Add(_t); Controls.Add(_p); Controls.Add(_l); Controls.Add(_m); Controls.Add(_d); }
         /// <summary>좁고 긴 자리: 정보를 아래로</summary>
         public void Tall() { _d.Dock = DockStyle.Bottom; _d.Height = T.Dpi(190); }
-        void Only(Control c) { _t.Visible = c == _t; _p.Visible = c == _p; _l.Visible = c == _l; _m.Visible = c == _m; }
+        // ── Windows 미리보기 (따로 된 프로세스) ──
+        readonly TButton _win = new TButton("Windows 미리보기", BtnKind.Normal, "\uE890") { Visible = false }; LivePreview _live; /// <summary>고르기만 해도 저절로 (끔이 기본)</summary>
+        public static bool Auto { get => Kit.GetBool("fm.live", false); set => Kit.Set("fm.live", value); }
+        void Unlive() { if (_live == null) return; var l = _live; _live = null; Controls.Remove(l); l.Dispose(); }
+        /// <summary>이 파일을 맡은 처리기가 있으면 단추를, 저절로면 바로</summary>
+        void Offer(VItem v) { if (v == null || LivePreview.Handler(v.Ext) == null) return; if (Auto && !LivePreview.Broken(v.Ext) && !LivePreview.FromWeb(v.Path)) { Live(false); return; } _win.Visible = true; Mid_(); }
+        void Live(bool asked)
+        {
+            var v = _v; if (v == null) return; if (asked && LivePreview.FromWeb(v.Path) && !Dialogs.Confirm(FindForm(), I18n.F("인터넷에서 받은 파일입니다: {0}\n\n미리보기는 파일을 다른 프로그램으로 읽습니다. 믿을 수 있는 파일일 때만 보세요.", v.Name), "보기", "취소")) { Offer(v); return; }
+            if (_live == null) { _live = new LivePreview { Dock = DockStyle.Fill, Visible = false }; Controls.Add(_live); _live.BringToFront(); _d.SendToBack(); _live.Shown_ += () => { if (_live != null) Only(_live); }; _live.Failed += why => { _m.Text = why; Only(_m); }; } int g = _gen; try { _live.Visible = true; _live.BringToFront(); _live.Show_(v.Path); } catch (Exception ex) when (ex is System.ComponentModel.Win32Exception || ex is InvalidOperationException) { _m.Text = ex.Message; Only(_m); }
+        }
+        void Mid_() { _win.Location = new Point(T.Dpi(10), Math.Max(0, Height - (_d.Dock == DockStyle.Bottom ? _d.Height : 0) - _win.Height - T.Dpi(10))); _win.BringToFront(); int w = Width - (_d.Dock == DockStyle.Right ? _d.Width : 0), h = Height - (_d.Dock == DockStyle.Bottom ? _d.Height : 0); _get.Location = new Point(Math.Max(0, (w - _get.Width) / 2), h / 2 + T.Dpi(22)); _get.BringToFront(); }
+        void Only(Control c) { _get.Visible = _win.Visible = false; if (_live != null) _live.Visible = c == _live; if (c != _live) Unlive(); _t.Visible = c == _t; _p.Visible = c == _p; _l.Visible = c == _l; _m.Visible = c == _m; }
         public void Show_(VItem v)
         {
             if (v?.Path == _cur && v != null) return; _cur = v?.Path; int g = ++_gen; if (v == null || v.Up) { _m.Text = ""; _d.SetRows(new TRow[0]); Only(_m); return; } var info = new List<TRow> { new TRow(null, I18n.T("이름"), v.Name) }; if (v.Size >= 0) info.Add(new TRow(null, I18n.T("크기"), Kit.Size(v.Size) + " (" + v.Size.ToString("N0") + ")")); if (v.Time.Year > 1902) info.Add(new TRow(null, I18n.T("수정한 날짜"), v.Time.ToString("yyyy-MM-dd HH:mm:ss"))); if (v.Created.Year > 1902) info.Add(new TRow(null, I18n.T("만든 날짜"), v.Created.ToString("yyyy-MM-dd HH:mm:ss"))); if (GCol.AttrText(v.Attr).Length > 0) info.Add(new TRow(null, I18n.T("속성"), GCol.AttrText(v.Attr))); if (!string.IsNullOrEmpty(v.Extra)) info.Add(new TRow(null, I18n.T("정보"), v.Extra)); _d.SetRows(info); if (v.Dir || Vfs.KindOf(v.Path) != Place.Local) { _m.Text = v.Dir ? v.Name : I18n.T("F3 을 누르면 가져와서 보여 줍니다"); Only(_m); return; }
+            // 온라인에만 있는 파일은 고르기만 해서는 내려받지 않음
+            _v = v; if (!_yes && Cloud.Online(v.Path)) { _m.Text = I18n.F("온라인에만 있는 파일입니다 ({0})", Kit.Size(v.Size)); Only(_m); _get.Visible = true; Mid_(); return; }
             Task.Run(() =>
             {
-                Action show = null; List<(string, string)> det = null; try
+                Action show = null; bool more = false; List<(string, string)> det = null; try
                 {
                     if (Pic.Is(v) && v.Size < 200 << 20) { var im = PicPane.Load(v.Path, 1600); show = () => { _p.Set(im); Only(_p); }; }
                     else if (ZipNow.Archive.OpenExts.Contains("." + v.Ext) && v.Size < 2L << 30) { var a = Vfs.OpenArc(v.Path); var rows = a.Entries.Take(1000).Select(e => new TRow(null, e.Name, e.IsDir ? "" : Kit.Size(e.USize), GCol.D(e.Time))).ToList(); show = () => { _l.SetRows(rows); Only(_l); }; }
-                    else { var b = new byte[8000]; int n; using (var s = new FileStream(v.Path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete)) n = s.Read(b, 0, b.Length); if (n > 0 && !TextTool.Binary(b, n)) { var tx = TextTool.Load(v.Path, 256 << 10).Text; show = () => { _t.SetText(tx); Only(_t); }; } else { var im = Icons.ShellImage(v.Path, 256); show = im == null ? (Action)(() => { _m.Text = v.Name; Only(_m); }) : () => { _p.Set((Image)im.Clone()); Only(_p); }; } }
+                    else { var b = new byte[8000]; int n; using (var s = new FileStream(v.Path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete)) n = s.Read(b, 0, b.Length); if (n > 0 && !TextTool.Binary(b, n)) { var tx = TextTool.Load(v.Path, 256 << 10).Text; show = () => { _t.SetText(tx); Only(_t); }; } else { var im = Icons.ShellImage(v.Path, 256); more = true; show = im == null ? (Action)(() => { _m.Text = v.Name; Only(_m); }) : () => { _p.Set((Image)im.Clone()); Only(_p); }; } }
                     det = Media.Details(v.Path);
                 }
                 catch (Exception ex) { show = show ?? (() => { _m.Text = ex.Message; Only(_m); }); }
-                try { BeginInvoke(new Action(() => { if (g != _gen || IsDisposed) return; show?.Invoke(); if (det != null) _d.SetRows(info.Concat(det.Where(x => info.All(i => i.Cells[0] != x.Item1)).Take(40).Select(x => new TRow(null, x.Item1, x.Item2)))); })); } catch { }
+                try { BeginInvoke(new Action(() => { if (g != _gen || IsDisposed) return; show?.Invoke(); if (more) Offer(v); if (det != null) _d.SetRows(info.Concat(det.Where(x => info.All(i => i.Cells[0] != x.Item1)).Take(40).Select(x => new TRow(null, x.Item1, x.Item2)))); })); } catch { }
             });
         }
     }

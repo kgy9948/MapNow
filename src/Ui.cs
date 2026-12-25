@@ -204,7 +204,7 @@ namespace MapNow
                 int r = Dialogs.Custom(owner, model + " (ADB)", "adb:" + cur, btns, b =>
                 {
                     l = new TList { Width = T.Dpi(620), Height = T.Dpi(340), Sortable = false };
-                    l.Col("이름", T.Dpi(600));
+                    l.Col("이름", 600);
                     var rows = new List<TRow>();
                     if (cur.Count(c => c == '/') > 2) rows.Add(new TRow("..", "📁 .."));
                     rows.AddRange(list.Select(x => new TRow(x.name + (x.dir ? "/" : ""), (x.dir ? "📁 " : "📄 ") + x.name)));
@@ -277,7 +277,7 @@ namespace MapNow
                 b =>
                 {
                     var t = T.Cur;
-                    box = new TInput(T.Dpi(420)); box.Box.Text = recent.FirstOrDefault() ?? "";
+                    box = new TInput(420); box.Box.Text = recent.FirstOrDefault() ?? "";
                     var br = new TButton("찾아보기…", BtnKind.Normal, "");
                     br.Click += (s, e) => { var p = FolderPicker.Pick(b, "대상 폴더 고르기", box.Box.Text); if (p != null) box.Box.Text = p; };
                     b.Body.Controls.Add(L.Text(I18n.T("대상 폴더"), false));
@@ -298,7 +298,7 @@ namespace MapNow
                     }
                     seg = new TSegment(I18n.T("복사"), I18n.T("이동")) { SelectedIndex = op == OpKind.Move ? 1 : 0, Margin = new Padding(0, T.Dpi(6), 0, T.Dpi(6)) };
                     b.Body.Controls.Add(seg);
-                    cf = new TCombo(T.Dpi(420), Prefs.ConflictNames.Select(x => (object)I18n.T(x)).ToArray()) { SelectedIndex = (int)Prefs.Conflict };
+                    cf = new TCombo(420, Prefs.ConflictNames.Select(x => (object)I18n.T(x)).ToArray()) { SelectedIndex = (int)Prefs.Conflict };
                     b.Body.Controls.Add(L.Text(I18n.T("같은 이름이 있으면"), true));
                     b.Body.Controls.Add(cf);
                     vf = new TCheck("다 쓴 뒤 검증 (디스크에서 다시 읽어 해시 비교)") { Checked = Prefs.Verify, Margin = new Padding(0, T.Dpi(8), 0, 0) };

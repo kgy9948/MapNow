@@ -44,6 +44,8 @@ namespace MapNow
         /// <summary>엔진 대신 할 일 (압축 · 서버 전송 · 지우기처럼 대기열만 같이 쓰는 작업)</summary>
         public Action<Job> Runner;
         public List<string> Exclude = new List<string>();
+        /// <summary>미리 정한 할 일 (대상 경로마다). 있으면: 계획과 달라진 자리 · 계획에 없던 겹침은 묻지 않고 둘 다 남김</summary>
+        public Dictionary<string, Clash> Plan;
         /// <summary>새로 만든 작업에 붙이는 이름 (화면용)</summary>
         public string Title;
 
@@ -638,6 +640,11 @@ namespace MapNow
 
         static ConflictChoice Resolve(Ctx c, FileItem it, string dst, Native.WIN32_FILE_ATTRIBUTE_DATA d)
         {
+            if (c.S.Plan != null)
+            {
+                long ds = ((long)d.SizeHigh << 32) | d.SizeLow; if (c.S.Plan.TryGetValue(dst, out var pl) && string.Equals(pl.Src, it.Src, StringComparison.OrdinalIgnoreCase) && pl.SrcSize == it.Size && pl.SrcTime == it.Written && pl.DstSize == ds && pl.DstTime == d.Written) return pl.Do;
+                lock (c.Job.Notes) c.Job.Notes.Add(I18n.F("본 뒤에 생기거나 바뀌어 둘 다 남김: {0}", dst)); return ConflictChoice.Rename;
+            }
             var mode = c.AllChoice ?? c.S.Conflict;
             switch (mode)
             {

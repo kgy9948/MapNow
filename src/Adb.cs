@@ -52,7 +52,7 @@ namespace MapNow
         public static List<Dev> Devices()
         {
             var r = new List<Dev>();
-            if (Exe == null) return r;
+            if (App.Test.Length > 0 || Exe == null) return r;   // 시험 사본은 진짜 휴대폰을 찾지 않음
             try
             {
                 Run("devices -l", out string o, 10000);

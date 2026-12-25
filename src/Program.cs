@@ -29,12 +29,13 @@ namespace MapNow
             if (Updater.HandleApplyUpdate(args)) return 0;
             if (args.Length >= 2 && args[0] == "--shot-setup") { SetupWizard.Shot(args); return 0; }
             if (args.Length >= 2 && args[0] == "--shot") { DevShot.Run(args, () => { MainForm.Demo(); return new MainForm(null); }); return 0; }
+            if (args.Length > 0 && args[0] == "--preview-host") return PreviewHost.Run(args);
             if (args.Length > 0 && args[0].StartsWith("--index-")) return ServiceSetup.Admin(args);
             if (args.Length > 0 && args[0] == "--win11-trust") return Win11Menu.TrustCli(true);
             if (args.Length > 0 && args[0] == "--win11-untrust") return Win11Menu.TrustCli(false);
             if (args.Length > 0 && args[0] == "--unregister")
             {
-                Shell.RemoveAll(); Modes.RemoveLinks(); AutoStart.RemoveRun(); ServiceSetup.RemoveWithApp();
+                Shell.RemoveAll(); Modes.RemoveLinks(); AutoStart.RemoveRun(); FolderHandler.Remove(); ServiceSetup.RemoveWithApp();
                 try { Win11Menu.Apply(false, false); if (Kit.IsAdmin) Win11Menu.TrustCli(false); } catch { }
                 return 0;
             }
@@ -51,7 +52,7 @@ namespace MapNow
             SetupWizard.MarkExistingUser();
             Shell.Refresh();
             Shell.Sync();
-            System.Threading.Tasks.Task.Run(() => { if (App.Test.Length == 0) Win11Menu.Sync(); });   // Windows 11 기본 메뉴: 업데이트로 판이 바뀌었으면 다시 등록 (UAC 없이)
+            System.Threading.Tasks.Task.Run(() => { if (App.Test.Length == 0) { Win11Menu.Sync(); try { FolderHandler.Sync(Kit.ExePath); } catch (Exception ex) { Kit.Log("폴더 열기: " + ex.Message); } } });   // Windows 11 기본 메뉴: 업데이트로 판이 바뀌었으면 다시 등록 (UAC 없이)
             Kit.RunGui(() => new Host(first, back));
             return Kit.ExitCode;
         }
@@ -79,6 +80,7 @@ namespace MapNow
                     if (move) try { Clipboard.Clear(); } catch { }   // 잘라내기는 한 번만 붙여넣음 (탐색기와 같게)
                     req = MiniJson.O("op", move ? "move" : "copy", "src", files.Cast<object>().ToList(), "dest", dest);
                 }
+                else if (verb == "open" && a.Count > 0 && a[0].EndsWith("\"")) return Verb(verb, new[] { a[0].TrimEnd('"') + "\\" }.Concat(a.Skip(1)).ToList());   // "C:\" 처럼 역빗금으로 끝나는 따옴표
                 else if (verb == "open") req = MiniJson.O("op", "open", "dest", a.Count == 0 ? "" : Vfs.KindOf(a[0]) == Place.Local ? Path.GetFullPath(a[0]) : a[0], "dest2", a.Count > 1 ? Vfs.KindOf(a[1]) == Place.Local ? Path.GetFullPath(a[1]) : a[1] : null);
                 else if (verb == "--drop")
                 {

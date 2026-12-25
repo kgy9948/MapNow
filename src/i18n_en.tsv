@@ -1545,3 +1545,104 @@ Windows 가 가상 메모리로 쓰는 드라이브입니다.	Windows uses this 
 그 뒤에 바뀌어 그대로 두었습니다: {0}	Changed since then, so it was left: {0}
 되돌릴 수 없는 일입니다.	This can't be undone.
 되돌리지 못함	Could not undo
+온라인에만	Online only
+이 PC 에 있음	On this PC
+항상 이 PC 에	Always on this PC
+OneDrive 폴더 안의 것이 아닙니다: {0}	Not inside a OneDrive folder: {0}
+항상 이 PC 에 두기	Always keep on this PC
+PC 공간 비우기	Free up space
+PC 공간 비우기 (온라인에만 두기)	Free up space (keep online only)
+내려받기는 OneDrive 가 이어서 합니다.	OneDrive goes on with the download.
+다 올라간 파일부터 OneDrive 가 비웁니다. 아직 올라가지 않은 것은 그대로 남습니다.	OneDrive frees files that are fully uploaded. Anything not uploaded yet stays.
+온라인에만 있는 파일이 {0}개 있습니다 ({1}). 이 일을 하려면 모두 내려받아야 합니다.\n\n내려받을까요?	{0} files are online only ({1}). They all have to be downloaded for this.\n\nDownload them?
+내려받기	Download
+최근 파일 (Windows)	Recent files (Windows)
+라이브러리	Libraries
+탐색기의 빠른 실행에 고정	Pin to Explorer's quick access
+탐색기의 빠른 실행에서 빼기	Unpin from Explorer's quick access
+Windows 미리보기를 저절로 (PDF · 오피스 …)	Show Windows previews automatically (PDF, Office …)
+빠른 실행 · 라이브러리 보이기	Show quick access and libraries
+고르는 칸 보이기	Show check boxes
+넓은 줄 (손가락으로 누르기 쉽게)	Wide rows (easier to touch)
+정보 고치기 (제목 · 태그 · 별점)…	Edit details (title, tags, rating)…
+목록에서 빼는 것이 아니라 파일 자체를 지웁니다.	This deletes the file itself, not just the entry in the list.
+온라인에만 있는 {0}개는 안을 보지 않음	{0} online-only files were not looked into
+미리보기가 꺼졌습니다. 이 파일을 맡은 프로그램의 문제입니다.	The preview ended. The program behind this file type has a problem.
+미리보기가 대답하지 않아 껐습니다. 이 파일을 맡은 프로그램의 문제입니다.	The preview stopped answering and was closed. The program behind this file type has a problem.
+이 파일을 미리 보는 프로그램이 없습니다.	No program can preview this file.
+이 파일을 미리 보지 못했습니다.	This file could not be previewed.
+연 때	Opened
+빠른 실행 (탐색기)	Quick access (Explorer)
+이 종류의 파일에는 정보를 적을 수 없습니다.	Details can't be written into this type of file.
+별점은 0 – 5 입니다.	Ratings go from 0 to 5.
+이 파일에는 '{0}' 을(를) 적을 수 없습니다.	'{0}' can't be written into this file.
+온라인에만 있는 파일입니다. 먼저 내려받아 주세요.	This file is online only. Please download it first.
+읽기 전용 파일입니다.	The file is read-only.
+고치는 동안 파일이 바뀌어 그만두었습니다.	Stopped: the file changed in the meantime.
+정보 고치기	Edit details
+(서로 다름 — 그대로 둠)	(different — left as they are)
+파일 안에 적힙니다. 되돌리기(Ctrl+Z)로 앞의 값으로 돌릴 수 있습니다.	Written into the file itself. Undo (Ctrl+Z) brings the old values back.
+여럿이면 ; 로 나눔	separate several with ;
+수정한 날짜는 그대로	Keep the modified date
+최근 파일	Recent files
+Windows 에서 최근에 연 파일	Files opened lately in Windows
+내려받아 보기	Download and show
+Windows 미리보기	Windows preview
+인터넷에서 받은 파일입니다: {0}\n\n미리보기는 파일을 다른 프로그램으로 읽습니다. 믿을 수 있는 파일일 때만 보세요.	This file came from the internet: {0}\n\nThe preview reads it with another program. Only look at it if you trust the file.
+온라인에만 있는 파일입니다 ({0})	Online-only file ({0})
+카메라 앨범	Camera Roll
+저장한 사진	Saved Pictures
+본 뒤에 생기거나 바뀌어 둘 다 남김: {0}	New or changed since the preview, kept both: {0}
+설치한 SwiftHaul 에서만 켤 수 있습니다. 포터블은 폴더째 지우면 Windows 가 폴더를 열지 못하게 되기 때문입니다.	Only in the installed version. If a portable folder were deleted, Windows could no longer open folders.
+{C} 로 열기	Open with {C}
+자주 쓰는 짝	Saved pairs
+한 번 정해 두고 눌러서 시작	Set up once, start with a click
+먼저 보기…	Look first…
+먼저 보기	Look first
+새것만 복사	Copy newer
+짝으로 저장	Save as pair
+짝으로 저장…	Save as pair…
+짝 고치기	Edit pair
+짝 지우기	Delete pair
+폴더 안의 것만 (폴더 자체는 그대로 둠)	Only what is inside the folder (the folder itself stays)
+원본 폴더	Source folder
+먼저 보기는 PC 의 폴더 사이에서, 미러가 아닐 때 쓸 수 있습니다.	Look first works between folders of the PC and not with mirror.
+폴더 하나와 대상 폴더를 정한 뒤에 저장할 수 있습니다.	Choose one folder and a target folder first.
+다른 프로그램이 폴더를 열 때 {C} 로	Open folders from other programs with {C}
+Win+E 를 누르면 {C} 로	Win+E opens {C}
+내 계정에만 적용됩니다. 탐색기 안에서 폴더를 두 번 눌러도 {C} 로 열립니다. 끄거나 앱을 지우면 앞의 설정으로 돌아가고, 탐색기 자체는 바꾸지 않습니다.	Only for your account. Double-clicking a folder inside Explorer opens {C} too. Switching this off or removing the app brings the earlier settings back. Explorer itself is not changed.
+이름이 같은 원본이 여럿 있습니다. 하나만 그 이름을 쓰고 나머지는 '이름 (2)' 처럼 둘 다 남깁니다.	Several sources have the same name. One keeps it, the others get a name like 'name (2)'.
+같은 폴더라 새 이름으로 복사본을 만듦: {0}	Same folder, a copy with a new name is made: {0}
+다른 폴더를 가리키는 연결이라 옮기지 않음: {0}	Not moved, it is a link to another folder: {0}
+대상 디스크의 공간이 모자랍니다: 필요 {0} · 남음 {1}	Not enough space on the target disk: {0} needed, {1} free
+온라인에만 있는 파일 {0}개를 내려받게 됩니다.	{0} online-only files will be downloaded.
+연결 폴더(정션) {0}개는 따라가지 않습니다.	{0} linked folders (junctions) are not followed.
+같은 이름의 파일이 있어 폴더를 만들 수 없음: {0}	A file with this name is in the way of a folder: {0}
+FAT32 에는 4 GB 넘는 파일을 담을 수 없음: {0}	FAT32 can't hold files over 4 GB: {0}
+같은 이름의 폴더가 있어 파일을 놓을 수 없음: {0}	A folder with this name is in the way of a file: {0}
+원본 폴더가 지금 없습니다: {0}	The source folder is not there right now: {0}
+대상 드라이브가 지금 없습니다: {0}	The target drive is not there right now: {0}
+옮길 것이 없습니다: {0}	Nothing to move: {0}
+그대로 둠	Leave
+둘 다 남김	Keep both
+똑같음	Identical
+원본이 새것	Source newer
+대상이 새것	Target newer
+시각은 같고 크기가 다름	Same time, other size
+막힘	Blocked
+무엇이 다른가	Difference
+이대로 이동	Move like this
+이대로 복사	Copy like this
+다시 보기	Look again
+훑어보는 중… {0}개	Looking… {0} files
+겹치는 이름이 없습니다	No names clash
+겹치는 이름 {0}개: 	{0} names clash: 
+이동: 파일 {0}개 · 폴더 {1}개 · {2}	Move: {0} files · {1} folders · {2}
+복사: 파일 {0}개 · 폴더 {1}개 · {2}	Copy: {0} files · {1} folders · {2}
+필요 {0} · 남음 {1}	{0} needed · {1} free
+되돌리기: 한 번에 됩니다. 덮어쓰는 {0}개만 되돌릴 수 없습니다.	Undo: in one step. Only the {0} overwritten files can't be brought back.
+되돌리기: Ctrl+Z 한 번으로 모두 되돌릴 수 있습니다.	Undo: one Ctrl+Z brings everything back.
+줄을 두 번 누르면 할 일이 바뀝니다.	Double-click a line to change what happens.
+할 수 없는 것이 {0}개 있습니다. 나머지만 할까요?	{0} things can't be done. Do the rest?
+나머지만 하기	Do the rest
+대상의 파일 {0}개를 덮어씁니다. 덮어쓴 것은 되돌릴 수 없습니다.	{0} files in the target will be overwritten. Overwritten files can't be brought back.

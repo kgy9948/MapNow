@@ -211,7 +211,8 @@ namespace MapNow
     public sealed class FindSpec
     {
         public List<string> Roots = new List<string>(); public string Name = "", Exclude = "", Text = "", Hex = ""; public bool NameCase, TextCase, Word, TextRegex, Not, Archives, Dirs = true, Files = true, SkipBinary; public int Depth = -1, Max = 100000;
-        public long MinSize = -1, MaxSize = -1; public DateTime? From, To; public uint AttrOn, AttrOff;
+        /// <summary>온라인에만 있어 안을 보지 않은 파일 수</summary>
+        public int Skipped; public long MinSize = -1, MaxSize = -1; public DateTime? From, To; public uint AttrOn, AttrOff;
     }
     public static class Finder
     {
@@ -221,7 +222,7 @@ namespace MapNow
             using (var q = new BlockingCollection<VItem>(4096)) using (var stop = CancellationTokenSource.CreateLinkedTokenSource(ct))
             {
                 void Hit(VItem v) { lock (q) { if (found >= s.Max) return; found++; hit(v); if (found >= s.Max) stop.Cancel(); } }
-                var ws = ctl == null ? new Task[0] : Enumerable.Range(0, Math.Max(2, Math.Min(8, Environment.ProcessorCount))).Select(_ => Task.Factory.StartNew(() => { try { foreach (var v in q.GetConsumingEnumerable(stop.Token)) { bool ok = false; try { ok = ctl.In(v.Path, stop.Token); } catch (OperationCanceledException) { throw; } catch { continue; } if (ok != s.Not) Hit(v); } } catch (OperationCanceledException) { } }, TaskCreationOptions.LongRunning)).ToArray();
+                var ws = ctl == null ? new Task[0] : Enumerable.Range(0, Math.Max(2, Math.Min(8, Environment.ProcessorCount))).Select(_ => Task.Factory.StartNew(() => { try { foreach (var v in q.GetConsumingEnumerable(stop.Token)) { bool ok = false; if (Cloud.Online(v.Attr)) { Interlocked.Increment(ref s.Skipped); continue; } try { ok = ctl.In(v.Path, stop.Token); } catch (OperationCanceledException) { throw; } catch { continue; } if (ok != s.Not) Hit(v); } } catch (OperationCanceledException) { } }, TaskCreationOptions.LongRunning)).ToArray();
                 try
                 {
                     foreach (var root in s.Roots.Distinct(StringComparer.OrdinalIgnoreCase))
@@ -235,7 +236,7 @@ namespace MapNow
                             {
                                 if (ex != null && ex(v.Name)) continue; if (v.Dir && !v.Link && (s.Depth < 0 || d < s.Depth)) st.Push((v.Path, d + 1));
                                 if (Ok(v)) { if (ctl != null) { if (!v.Dir) q.Add(v, stop.Token); } else Hit(v); }
-                                if (s.Archives && !v.Dir && ZipNow.Archive.OpenExts.Any(e => v.Name.EndsWith(e, StringComparison.OrdinalIgnoreCase)))
+                                if (s.Archives && !v.Dir && !Cloud.Online(v.Attr) && ZipNow.Archive.OpenExts.Any(e => v.Name.EndsWith(e, StringComparison.OrdinalIgnoreCase)))
                                     try { foreach (var e in ZipNow.Archive.Open(v.Path, null).Entries) { stop.Token.ThrowIfCancellationRequested(); var n = e.Path; var x = new VItem { Name = n.Substring(n.LastIndexOf('/') + 1), Path = "arc:" + v.Path + "|" + n, Dir = e.IsDir, Size = e.IsDir ? -1 : e.USize, Time = e.Time }; if (ctl == null && Ok(x)) Hit(x); } } catch (OperationCanceledException) { throw; } catch { }
                             }
                         }
@@ -285,7 +286,7 @@ namespace MapNow
         public static List<List<VItem>> Duplicates(IList<VItem> files, bool byName, bool byContent, Action<long, long> prog, CancellationToken ct)
         {
             IEnumerable<List<VItem>> g = files.Where(f => !f.Dir && f.Size > 0).GroupBy(f => (byContent ? f.Size : 0) + "|" + (byName ? f.Name.ToLowerInvariant() : "")).Where(x => x.Count() > 1).Select(x => x.ToList());
-            if (!byContent) return g.ToList(); long done = 0; var first = g.ToList(); long total = first.Sum(x => x.Sum(y => Math.Min(y.Size, 65536)));
+            if (!byContent) return g.ToList(); g = g.Select(x => x.Where(f => !Cloud.Online(f.Attr)).ToList()).Where(x => x.Count > 1); long done = 0; var first = g.ToList(); long total = first.Sum(x => x.Sum(y => Math.Min(y.Size, 65536)));
             var second = new ConcurrentBag<List<VItem>>();
             Parallel.ForEach(first, new ParallelOptions { MaxDegreeOfParallelism = 8, CancellationToken = ct }, l => { foreach (var k in l.GroupBy(f => { var h = Head(f.Path); Interlocked.Add(ref done, Math.Min(f.Size, 65536)); prog?.Invoke(done, total); return h; }).Where(x => x.Key != null && x.Count() > 1)) second.Add(k.ToList()); });
             var res = new ConcurrentBag<List<VItem>>(); done = 0; total = second.Sum(x => x.Sum(y => y.Size));
@@ -319,7 +320,7 @@ namespace MapNow
                     var d = new DiffItem { Rel = rp, L = i, R = j };
                     if (i == null) d.Kind = DiffKind.RightOnly; else if (j == null) d.Kind = DiffKind.LeftOnly;
                     else if (i.Dir != j.Dir) d.Kind = DiffKind.Different;
-                    else { double dt = (i.Time - j.Time).TotalSeconds; bool same = i.Size == j.Size && (content ? Vfs.KindOf(i.Path) == Place.Local && Vfs.KindOf(j.Path) == Place.Local && Sum.FirstDiff(i.Path, j.Path, ct) < 0 : Math.Abs(dt) <= 2 || Math.Abs(Math.Abs(dt) - 3600) <= 2); d.Kind = same ? DiffKind.Same : Math.Abs(dt) <= 2 ? DiffKind.Different : dt > 0 ? DiffKind.LeftNewer : DiffKind.RightNewer; }
+                    else { double dt = (i.Time - j.Time).TotalSeconds; bool same = i.Size == j.Size && (content && !Cloud.Online(i.Attr) && !Cloud.Online(j.Attr) ? Vfs.KindOf(i.Path) == Place.Local && Vfs.KindOf(j.Path) == Place.Local && Sum.FirstDiff(i.Path, j.Path, ct) < 0 : Math.Abs(dt) <= 2 || Math.Abs(Math.Abs(dt) - 3600) <= 2); d.Kind = same ? DiffKind.Same : Math.Abs(dt) <= 2 ? DiffKind.Different : dt > 0 ? DiffKind.LeftNewer : DiffKind.RightNewer; }
                     res.Add(d);
                 }
             }

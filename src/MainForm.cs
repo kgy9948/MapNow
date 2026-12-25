@@ -232,7 +232,7 @@ namespace MapNow
             var bPause = new TButton("모두 일시정지", BtnKind.Normal, ""); bPause.Click += (s, e) => { foreach (var j in Jobs.Active) j.Pause(); _refresh?.Invoke(); };
             var bRes = new TButton("모두 계속", BtnKind.Normal, ""); bRes.Click += (s, e) => { foreach (var j in Jobs.Active) { j.Held = false; j.Resume(); } Jobs.Pump(); _refresh?.Invoke(); };
             var bClr = new TButton("끝난 것 지우기", BtnKind.Normal, ""); bClr.Click += (s, e) => { Jobs.ClearDone(); };
-            var after = new TCombo(T.Dpi(190), I18n.T("아무것도 안 함"), I18n.T("절전"), I18n.T("PC 끄기"), I18n.T("SwiftHaul 닫기")) { SelectedIndex = _after };
+            var after = new TCombo(190, I18n.T("아무것도 안 함"), I18n.T("절전"), I18n.T("PC 끄기"), I18n.T("SwiftHaul 닫기")) { SelectedIndex = _after };
             after.SelectedIndexChanged += (s, e) =>
             {
                 if (after.SelectedIndex == 2 && _after != 2 && !Dialogs.Confirm(this, I18n.T("작업이 모두 끝나면 1분 뒤 PC 를 끕니다 (그 사이 '끄기 취소' 가능). 저장하지 않은 문서가 있으면 잃을 수 있습니다. 켤까요?"), "켜기", "취소", true)) { after.SelectedIndex = _after; return; }
@@ -244,7 +244,7 @@ namespace MapNow
             bar.Controls.Add(lbl); bar.Controls.Add(after);
 
             var list = new TList { Dock = DockStyle.Top, Height = T.Dpi(190), Sortable = false, BarColumn = 2 };
-            list.Col("상태", T.Dpi(110)).Col("작업 내용", T.Dpi(330)).Col("진행", T.Dpi(160)).Col("속도", T.Dpi(110)).Col("남은 시간", T.Dpi(110));
+            list.Col("상태", 110).Col("작업 내용", 330).Col("진행", 160).Col("속도", 110).Col("남은 시간", 110);
             list.SetRowHeight(30);
             var listHost = new Panel { Dock = DockStyle.Top, Height = T.Dpi(190) + T.Dpi(2), Padding = new Padding(T.Dpi(18), 0, T.Dpi(18), 0), BackColor = t.Window };
             listHost.Controls.Add(list);
@@ -388,7 +388,7 @@ namespace MapNow
             int r = Dialogs.Custom(this, I18n.T("실패 · 알림 보기"), I18n.F("실패 {0}개 · 알림 {1}개", j.Failed.Count, j.Notes.Count), new[] { "닫기", "목록 복사" }, b =>
             {
                 l = new TList { Width = T.Dpi(840), Height = T.Dpi(320), Sortable = true };
-                l.Col("항목", T.Dpi(460)).Col("내용", T.Dpi(360));
+                l.Col("항목", 460).Col("내용", 360);
                 l.SetRows(j.Failed.Select(f => new TRow(f, f.Src ?? "", f.Error ?? "")).Concat(j.Notes.Select(n => new TRow(null, "·", n))));
                 b.Body.Controls.Add(l);
             }, 900);
@@ -402,13 +402,34 @@ namespace MapNow
             ShowPage("new");
         }
 
+        // ═══════════ 자주 쓰는 짝 ═══════════
+        void Pairs_(FlowLayoutPanel f)
+        {
+            var l = Pair.All; if (l.Count == 0) return; var c = new TCard("자주 쓰는 짝", "한 번 정해 두고 눌러서 시작"); foreach (var p0 in l)
+            {
+                var p = p0; void Run_(bool see) { try { var s = p.Spec(); if (see || s.Op == OpKind.Move && Kit.GetBool("mv.pairsee", true)) { PlanForm.Open(this, s, x => Start(x)); return; } s.Conflict = Conflict.Newer; Start(s); /* 대상이 더 새것이면 덮어쓰지 않음 */ } catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException) { Dialogs.Error(this, ex.Message); } }
+                var tx = L.Text((p.Move ? "⇢ " : "→ ") + p.Name + "\n" + p.Src + (p.Inside ? "\\*" : "") + "  →  " + p.Dest, false, 430); var see = new TButton("먼저 보기…", BtnKind.Normal); see.Click += (s, e) => Run_(true); var go = new TButton(p.Move ? "이동" : "새것만 복사", BtnKind.Primary); go.Click += (s, e) => Run_(false); var ed = new TButton("고치기…", BtnKind.Ghost); ed.Click += (s, e) => { if (EditPair(p, false)) RefreshPage(); }; Full(c, L.Row(tx, see, go, ed));
+            }
+            f.Controls.Add(c);
+        }
+        /// <summary>짝 만들기 · 고치기 · 지우기 (짝만 지움, 파일은 그대로). 바뀌었으면 true</summary>
+        bool EditPair(Pair p, bool add)
+        {
+            TInput n = null, a = null, d = null, ex = null; TSegment op = null; TCheck ins = null, vf = null; int r = Dialogs.Custom(this, add ? "짝으로 저장" : "짝 고치기", "", add ? new[] { "저장", "취소" } : new[] { "저장", "취소", "짝 지우기" }, b =>
+            {
+                n = new TInput(520) { Text = p.Name }; a = new TInput(520) { Text = p.Src }; d = new TInput(520) { Text = p.Dest }; ex = new TInput(420) { Text = p.Exclude }; op = new TSegment(I18n.T("복사"), I18n.T("이동")) { SelectedIndex = p.Move ? 1 : 0 }; ins = new TCheck("폴더 안의 것만 (폴더 자체는 그대로 둠)") { Checked = p.Inside }; vf = new TCheck("다 쓴 뒤 검증 (디스크에서 다시 읽어 해시 비교)") { Checked = p.Verify }; foreach (var (t, x) in new (string, Control)[] { ("이름", n), ("원본 폴더", a), ("대상 폴더", d), ("방식", op), ("빼고 복사할 이름 (예: *.tmp;node_modules)", ex) }) { b.Body.Controls.Add(L.Text(I18n.T(t), true)); b.Body.Controls.Add(x); } b.Body.Controls.Add(ins); b.Body.Controls.Add(vf);
+            }, 600);
+            var l = Pair.All; int at = add ? -1 : l.FindIndex(x => x.Name == p.Name && x.Src == p.Src && x.Dest == p.Dest && x.Move == p.Move); if (r == 2 && at >= 0) { l.RemoveAt(at); Pair.All = l; return true; } if (r != 0) return false; string s1, d1; try { s1 = Path.GetFullPath(a.Text.Trim().Trim('"')); d1 = Path.GetFullPath(d.Text.Trim().Trim('"')); } catch (Exception e) when (e is ArgumentException || e is NotSupportedException || e is IOException) { Dialogs.Error(this, I18n.T("폴더 경로가 올바르지 않습니다.")); return false; }
+            var q = new Pair { Name = n.Text.Trim().Length > 0 ? n.Text.Trim() : Path.GetFileName(s1.TrimEnd('\\')), Src = s1, Dest = d1, Move = op.SelectedIndex == 1, Inside = ins.Checked, Verify = vf.Checked, Exclude = ex.Text.Trim() }; if (at >= 0) l[at] = q; else l.Add(q); Pair.All = l; return true;
+        }
+
         void BuildNew(FlowLayoutPanel f)
         {
             var t = T.Cur;
             Header(f, "새 작업", "복사 · 이동할 파일과 폴더를 고르고 대상 폴더를 정하세요. 이 창에 끌어다 놓아도 됩니다.");
             var c1 = new TCard("무엇을", I18n.F("{0}개 항목", _newSrc.Count));
             var list = new TList { Width = T.Dpi(760), Height = T.Dpi(170), Sortable = false };
-            list.Col("이름", T.Dpi(260)).Col("위치", T.Dpi(480));
+            list.Col("이름", 260).Col("위치", 480);
             list.SetRows(_newSrc.Select(p => new TRow(p, Device.Leaf(p), Device.Is(p) ? I18n.T("휴대폰 · 기기") + " · " + p : Path.GetDirectoryName(p.TrimEnd('\\')) ?? "")));
             var bF = new TButton("파일 추가…", BtnKind.Normal, "");
             bF.Click += (s, e) =>
@@ -443,10 +464,10 @@ namespace MapNow
             var bC = new TButton("비우기", BtnKind.Ghost, "");
             bC.Click += (s, e) => { _newSrc.Clear(); RefreshPage(); };
             Full(c1, list); Full(c1, L.Row(bF, bD, bP, bX, bC));
-            f.Controls.Add(c1);
+            Pairs_(f); f.Controls.Add(c1);
 
             var c2 = new TCard("어디로");
-            var box = new TInput(T.Dpi(520)); box.Box.Text = _newDest ?? Prefs.Recent.FirstOrDefault(Directory.Exists) ?? "";
+            var box = new TInput(520); box.Box.Text = _newDest ?? Prefs.Recent.FirstOrDefault(Directory.Exists) ?? "";
             box.Box.TextChanged += (s, e) => _newDest = box.Box.Text;
             var br = new TButton("찾아보기…", BtnKind.Normal, "");
             br.Click += (s, e) => { var p = FolderPicker.Pick(this, "대상 폴더 고르기", box.Box.Text); if (p != null) box.Box.Text = p; };
@@ -467,7 +488,7 @@ namespace MapNow
             var c3 = new TCard("어떻게");
             var seg = new TSegment(I18n.T("복사"), I18n.T("이동")) { SelectedIndex = _newOp };
             seg.SelectedIndexChanged += (s, e) => _newOp = seg.SelectedIndex;
-            var cf = new TCombo(T.Dpi(420), Prefs.ConflictNames.Select(x => (object)I18n.T(x)).ToArray()) { SelectedIndex = (int)Prefs.Conflict };
+            var cf = new TCombo(420, Prefs.ConflictNames.Select(x => (object)I18n.T(x)).ToArray()) { SelectedIndex = (int)Prefs.Conflict };
             var vf = new TCheck("다 쓴 뒤 검증 (디스크에서 다시 읽어 해시 비교)") { Checked = Prefs.Verify };
             var mr = new TCheck("미러 — 대상을 원본과 똑같이 (원본에 없는 대상 항목은 휴지통으로, 복사에서만)");
             Row(c3, "방식", seg); Row(c3, "같은 이름이 있으면", cf); Full(c3, vf); Full(c3, mr);
@@ -490,7 +511,13 @@ namespace MapNow
                 _newSrc.Clear();
                 Start(spec);
             };
-            var row = L.Row(go, L.Text(I18n.T("같은 디스크를 쓰는 작업이 이미 있으면 대기열에서 차례를 기다립니다."), true, 560));
+            var see = new TButton("먼저 보기…", BtnKind.Normal, "\uE7B3"); see.Click += (s, e) =>
+            {
+                if (_newSrc.Count == 0) { Dialogs.Error(this, I18n.T("복사 · 이동할 파일이나 폴더를 넣으세요.")); return; } string d = Dlg.CheckDest(this, box.Box.Text); if (d == null) return; if (Device.Is(d) || _newSrc.Any(Device.Is) || mr.Checked) { Dialogs.Info(this, I18n.T("먼저 보기는 PC 의 폴더 사이에서, 미러가 아닐 때 쓸 수 있습니다.")); return; }
+                var spec = Prefs.Spec(seg.SelectedIndex == 1 ? OpKind.Move : OpKind.Copy, _newSrc, d); spec.Verify = vf.Checked; spec.Eject = ej.Checked && Dlg.IsRemovable(d); PlanForm.Open(this, spec, x => { Prefs.AddRecent(d); _newSrc.Clear(); Start(x); });
+            };
+            var keep = new TButton("짝으로 저장…", BtnKind.Ghost, "\uE734"); keep.Click += (s, e) => { if (_newSrc.Count != 1 || Device.Is(_newSrc[0]) || !Directory.Exists(_newSrc[0]) || box.Box.Text.Trim().Length < 3 || Device.Is(box.Box.Text)) { Dialogs.Info(this, I18n.T("폴더 하나와 대상 폴더를 정한 뒤에 저장할 수 있습니다.")); return; } if (EditPair(new Pair { Name = Path.GetFileName(_newSrc[0].TrimEnd('\\')), Src = _newSrc[0], Dest = box.Box.Text.Trim(), Move = seg.SelectedIndex == 1, Verify = vf.Checked }, true)) RefreshPage(); };
+            var row = L.Row(go, see, keep, L.Text(I18n.T("같은 디스크를 쓰는 작업이 이미 있으면 대기열에서 차례를 기다립니다."), true, 560));
             f.Controls.Add(row);
         }
 
@@ -548,7 +575,7 @@ namespace MapNow
             var au = new TCheck("휴대폰 · 휴대용 게임기는 가능하면 ADB 로 (USB 디버깅을 켜고 이 PC 를 허용한 경우)") { Checked = Adb.Pref };
             au.CheckedChanged += (s, e) => Adb.Pref = au.Checked;
             var stOpts = new[] { 1, 2, 4, 6, 8, 12, 16 };
-            var sc = new TCombo(T.Dpi(200), stOpts.Select(n => (object)I18n.F("{0}줄", n)).ToArray()) { SelectedIndex = Math.Max(0, Array.IndexOf(stOpts, Adb.Streams)) };
+            var sc = new TCombo(200, stOpts.Select(n => (object)I18n.F("{0}줄", n)).ToArray()) { SelectedIndex = Math.Max(0, Array.IndexOf(stOpts, Adb.Streams)) };
             sc.SelectedIndexChanged += (s, e) => Adb.Streams = stOpts[sc.SelectedIndex];
             Full(ac2, au); Row(ac2, "동시에 보내는 줄", sc);
             string adbInfo;
@@ -560,16 +587,18 @@ namespace MapNow
             var fc = new TCard("파일 화면", "두 창 파일 관리자 — 자세한 것은 파일 화면에서 Ctrl+Shift+P (명령 찾기)");
             TCheck FC(string text, string key, bool def) { var c0 = new TCheck(text) { Checked = Kit.GetBool(key, def) }; c0.CheckedChanged += (s, e) => Kit.Set(key, c0.Checked); return c0; }
             FmState.Load(); var lay = new TSegment(I18n.T("두 창"), I18n.T("한 창 + 폴더 나무")) { SelectedIndex = FmState.One ? 1 : 0 }; lay.SelectedIndexChanged += (s, e) => { FmState.One = lay.SelectedIndex == 1; FmState.Dual = !FmState.One; FmState.Save(); }; Row(fc, "배치", lay);
+            // 다른 프로그램이 여는 폴더 · Win+E (꺼진 것이 기본, 끄면 앞의 값으로 돌아감)
+            { var why = FolderHandler.Why; var fh = new TCheck(Modes.Fill(I18n.T("다른 프로그램이 폴더를 열 때 {C} 로"))) { Checked = FolderHandler.FoldersOn, Enabled = why == null }; var we = new TCheck(Modes.Fill(I18n.T("Win+E 를 누르면 {C} 로"))) { Checked = FolderHandler.WinEOn, Enabled = why == null }; void Sw(TCheck c, Action<bool> set) { bool own = false; c.CheckedChanged += (s, e) => { if (own || DevShot.On) return; try { set(c.Checked); } catch (Exception ex) { own = true; c.Checked = !c.Checked; own = false; Dialogs.Error(this, ex.Message); } }; } Sw(fh, on => FolderHandler.SetFolders(on, Kit.ExePath)); Sw(we, on => FolderHandler.SetWinE(on, Kit.ExePath)); Full(fc, L.Stack(fh, we)); Full(fc, KitForm.Sub(why ?? Modes.Fill(I18n.T("내 계정에만 적용됩니다. 탐색기 안에서 폴더를 두 번 눌러도 {C} 로 열립니다. 끄거나 앱을 지우면 앞의 설정으로 돌아가고, 탐색기 자체는 바꾸지 않습니다.")))); }
             Full(fc, L.Stack(FC("폴더마다 보기 · 정렬 · 묶기를 기억", "fm.perfolder", true), FC("지울 때 묻기 (휴지통)", "fm.askdel", true), FC("끌어 놓을 때 묻기", "fm.dropask", true), FC("압축 파일을 폴더처럼 열기", "fm.arcenter", true), FC("폴더를 먼저", "fm.dirsfirst", true), FC("폴더 크기를 자동으로 재기 (큰 폴더에서는 디스크를 계속 읽음)", "fm.autosize", false), FC("고치기에서 저장할 때 .bak 남기기", "fm.bak", false)));
             var ed = new TInput(360); ed.Text = Kit.Get("fm.editor", ""); ed.Box.TextChanged += (s, e) => Kit.Set("fm.editor", ed.Text.Trim().Trim('"')); var eb = new TButton("찾아보기…"); eb.Click += (s, e) => { using (var od = new OpenFileDialog { Filter = "*.exe|*.exe" }) if (od.ShowDialog(this) == DialogResult.OK) ed.Text = od.FileName; };
             Full(fc, L.Row(L.Text(I18n.T("다른 편집기 (비우면 안의 것)")), ed, eb)); f.Controls.Add(fc);
 
             var dc = new TCard("기본값", "탐색기 메뉴 · 끌어서 놓기 · 새 작업에서 씁니다");
-            var cf = new TCombo(T.Dpi(420), Prefs.ConflictNames.Select(x => (object)I18n.T(x)).ToArray()) { SelectedIndex = (int)Prefs.Conflict };
+            var cf = new TCombo(420, Prefs.ConflictNames.Select(x => (object)I18n.T(x)).ToArray()) { SelectedIndex = (int)Prefs.Conflict };
             cf.SelectedIndexChanged += (s, e) => Prefs.Conflict = (Conflict)cf.SelectedIndex;
             var vf = new TCheck("다 쓴 뒤 검증 (디스크에서 다시 읽어 해시 비교 — 시간이 더 걸림)") { Checked = Prefs.Verify };
             vf.CheckedChanged += (s, e) => Prefs.Verify = vf.Checked;
-            var hk = new TCombo(T.Dpi(200), "xxHash64", "CRC32") { SelectedIndex = Prefs.Hash == "crc32" ? 1 : 0 };
+            var hk = new TCombo(200, "xxHash64", "CRC32") { SelectedIndex = Prefs.Hash == "crc32" ? 1 : 0 };
             hk.SelectedIndexChanged += (s, e) => Prefs.Hash = hk.SelectedIndex == 1 ? "crc32" : "xxhash";
             var tm = new TCheck("만든 · 수정한 · 접근한 시간 보존") { Checked = Prefs.Times }; tm.CheckedChanged += (s, e) => Prefs.Times = tm.Checked;
             var at = new TCheck("속성 보존 (읽기 전용 · 숨김 · 시스템)") { Checked = Prefs.Attrs }; at.CheckedChanged += (s, e) => Prefs.Attrs = at.Checked;
@@ -580,13 +609,13 @@ namespace MapNow
 
             var pc = new TCard("성능", "기본은 자동 — 디스크 종류를 보고 정합니다");
             var thOpts = new[] { 0, 1, 2, 4, 8, 16, 32 };
-            var th = new TCombo(T.Dpi(200), thOpts.Select(n => (object)(n == 0 ? I18n.T("자동") : I18n.F("{0}개", n))).ToArray()) { SelectedIndex = Math.Max(0, Array.IndexOf(thOpts, Prefs.Threads)) };
+            var th = new TCombo(200, thOpts.Select(n => (object)(n == 0 ? I18n.T("자동") : I18n.F("{0}개", n))).ToArray()) { SelectedIndex = Math.Max(0, Array.IndexOf(thOpts, Prefs.Threads)) };
             th.SelectedIndexChanged += (s, e) => Prefs.Threads = thOpts[th.SelectedIndex];
             var bfOpts = new[] { 0, 1, 4, 8, 16, 32, 64, 128 };
-            var bf = new TCombo(T.Dpi(200), bfOpts.Select(n => (object)(n == 0 ? I18n.T("자동") : n + " MB")).ToArray()) { SelectedIndex = Math.Max(0, Array.IndexOf(bfOpts, Prefs.BufMB)) };
+            var bf = new TCombo(200, bfOpts.Select(n => (object)(n == 0 ? I18n.T("자동") : n + " MB")).ToArray()) { SelectedIndex = Math.Max(0, Array.IndexOf(bfOpts, Prefs.BufMB)) };
             bf.SelectedIndexChanged += (s, e) => Prefs.BufMB = bfOpts[bf.SelectedIndex];
             var nbKeys = new[] { "auto", "on", "off" };
-            var nb = new TCombo(T.Dpi(300), I18n.T("자동 (로컬 디스크는 켬)"), I18n.T("항상 켬"), I18n.T("끔 (Windows 캐시 사용)")) { SelectedIndex = Math.Max(0, Array.IndexOf(nbKeys, Prefs.NoBuf)) };
+            var nb = new TCombo(300, I18n.T("자동 (로컬 디스크는 켬)"), I18n.T("항상 켬"), I18n.T("끔 (Windows 캐시 사용)")) { SelectedIndex = Math.Max(0, Array.IndexOf(nbKeys, Prefs.NoBuf)) };
             nb.SelectedIndexChanged += (s, e) => Prefs.NoBuf = nbKeys[nb.SelectedIndex];
             var q = new TCheck("같은 디스크를 쓰는 작업은 차례로 (다른 디스크끼리는 동시에)") { Checked = Jobs.QueueSameDisk };
             q.CheckedChanged += (s, e) => Jobs.QueueSameDisk = q.Checked;

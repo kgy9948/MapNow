@@ -155,7 +155,7 @@ namespace MapNow
         /// <summary>내 PC 아래, 드라이브 문자가 없는 기기 (휴대폰 · 카메라 · MTP 플레이어)</summary>
         public static List<string> List()
         {
-            var r = new List<string>();
+            var r = new List<string>(); if (App.Test.Length > 0) return r;
             try
             {
                 foreach (var it in Children(ThisPc()))

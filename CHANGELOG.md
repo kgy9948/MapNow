@@ -1,5 +1,25 @@
 # Changelog
 
+## 1.9.0 (2026-12-25) — 옮기기 전에 먼저 보기, 탐색기에서 하던 나머지 · Look before moving, and the rest of Explorer
+- **먼저 보기** (SwiftMV): 옮기기 전에 파일 수 · 크기 · 남은 공간과 겹치는 이름을 한눈에 봅니다. 똑같음 · 원본이 새것 · 대상이 새것 · 다름마다, 또는 하나씩 할 일을 정합니다. 본 뒤에 바뀐 것은 덮어쓰지 않고 둘 다 남기고, 되돌리기는 한 번에 됩니다
+- **자주 쓰는 짝**: 원본과 대상을 저장해 두고 눌러서 시작합니다. 이동은 늘 먼저 보여 줍니다
+- **OneDrive**: 온라인에만 있는 파일을 표시하고, 목록 · 그림 · 해시 · 내용 찾기 때문에 내려받지 않습니다. 안을 읽는 일을 시키면 먼저 묻습니다. 항상 이 PC 에 두기 · PC 공간 비우기
+- **최근 파일 · 빠른 실행 · 라이브러리**를 왼쪽과 내 PC 에서
+- **정보 고치기**: 제목 · 태그 · 만든 이 · 설명 · 별점을 여러 파일에 한 번에, 되돌리기까지
+- **Windows 미리보기**: PDF · 오피스처럼 다른 프로그램이 맡은 파일을 미리보기에서. 따로 된 프로세스라 그 프로그램이 멈추거나 죽어도 SwiftHaul 은 그대로입니다. 인터넷에서 받은 파일은 먼저 묻습니다
+- **고르는 칸** · **넓은 줄**(손가락으로 누르고 끌어 굴리기): 보기 메뉴에서
+- **다른 프로그램이 여는 폴더 · Win+E 를 SwiftCommand 로**: 설정 › 파일 화면. 꺼진 것이 기본이고, 끄거나 앱을 지우면 앞의 설정으로 돌아갑니다. 설치한 판에서만 됩니다
+
+---
+- **Look first** (SwiftMV): before moving, see the number of files, size, free space and clashing names at a glance. Decide per group (identical, source newer, target newer, different) or per file. Anything that changed since you looked is never overwritten, both are kept, and one undo takes it all back
+- **Saved pairs**: keep a source and a target and start with a click. Moves always show you first
+- **OneDrive**: online-only files are marked and never downloaded by listing, thumbnails, checksums or content search. Anything that reads them asks first. Always keep on this PC, free up space
+- **Recent files, quick access and libraries** on the left and under This PC
+- **Edit details**: title, tags, author, comments and rating for many files at once, with undo
+- **Windows previews** for PDF, Office and other files in the preview area. They run in a process of their own, so a program that hangs or crashes can't take SwiftHaul down. Files from the internet are asked about first
+- **Check boxes** and **wide rows** (touch and pan with a finger) in the View menu
+- **Folders from other programs and Win+E with SwiftCommand**: Settings › Files. Off by default; switching it off or removing the app brings the earlier settings back. Installed version only
+
 ## 1.8.1 (2026-12-25) — 파일을 잃을 수 있던 일들을 고침 · Fixes for ways to lose files
 **1.8.0 과 그 앞의 판을 쓰고 있다면 꼭 업데이트해 주세요.** 드물지만 파일을 잃을 수 있던 경우들입니다.
 - **미러**(`--mirror`): 원본 폴더 하나를 읽지 못하면(권한 없음 · 디스크가 뽑힘) 대상의 그 폴더가 비워지던 것. 이제 원본을 다 읽지 못하면 아무것도 지우지 않습니다. 대상 안의 연결(정션) 너머도 건드리지 않습니다

@@ -34,13 +34,14 @@ namespace MapNow
         string _ext;
         public string Ext => _ext ?? (_ext = Dir ? "" : ExtOf(Name));
         public bool Hidden => (Attr & Native.A_HIDDEN) != 0;
-        public bool Link => (Attr & Native.A_REPARSE) != 0;
+        /// <summary>다른 곳을 가리키는 것 (정션 · 심볼릭 링크). OneDrive 폴더처럼 표시만 붙은 것은 아님</summary>
+        public bool Link { get { if ((Attr & Native.A_REPARSE) == 0) return false; if (_link == null) _link = Vfs.KindOf(Path) != Place.Local || Native.IsLink(Path); return _link.Value; } set => _link = value; } bool? _link;
         public static string ExtOf(string n) { int i = n.LastIndexOf('.'); return i > 0 && i < n.Length - 1 ? n.Substring(i + 1).ToLowerInvariant() : ""; }
         public string Base => Dir || Ext.Length == 0 ? Name : Name.Substring(0, Name.Length - Ext.Length - 1);
         public override string ToString() => Path;
     }
 
-    public enum Place { Home, Local, Archive, Net, Registry, Device, Set, Bin }
+    public enum Place { Home, Local, Archive, Net, Registry, Device, Set, Bin, Recent, Lib }
 
     public static class Vfs
     {
@@ -50,7 +51,7 @@ namespace MapNow
             if (loc.StartsWith("arc:")) return Place.Archive;
             if (loc.StartsWith("net:")) return Place.Net;
             if (loc.StartsWith("reg:")) return Place.Registry;
-            if (loc.StartsWith("set:")) return Place.Set; if (loc.StartsWith("bin:")) return Place.Bin;
+            if (loc.StartsWith("set:")) return Place.Set; if (loc.StartsWith("bin:")) return Place.Bin; if (loc.StartsWith("recent:")) return Place.Recent; if (loc.StartsWith("lib:")) return Place.Lib;
             if (Device.Is(loc)) return Place.Device;
             return Place.Local;
         }
@@ -77,7 +78,7 @@ namespace MapNow
             string s = Environment.ExpandEnvironmentVariables((text ?? "").Trim().Trim('"'));
             if (s.Length == 0) return cur ?? "pc:";
             if (s.StartsWith("file:///")) s = Uri.UnescapeDataString(s.Substring(8)).Replace('/', '\\');
-            foreach (var p in new[] { "pc:", "bin:", "arc:", "net:", "reg:", "set:", "adb:", "mtp:", "::" }) if (s.StartsWith(p, StringComparison.OrdinalIgnoreCase)) return s.Length > 3 && s.EndsWith("\\") && p == "reg:" ? s.TrimEnd('\\') : s;
+            foreach (var p in new[] { "pc:", "bin:", "recent:", "lib:", "arc:", "net:", "reg:", "set:", "adb:", "mtp:", "::" }) if (s.StartsWith(p, StringComparison.OrdinalIgnoreCase)) return s.Length > 3 && s.EndsWith("\\") && p == "reg:" ? s.TrimEnd('\\') : s;
             foreach (var h in new[] { "HKCU", "HKLM", "HKCR", "HKU", "HKCC", "HKEY_" }) if (s.StartsWith(h, StringComparison.OrdinalIgnoreCase) && (s.Length == h.Length || s[h.Length] == '\\' || h == "HKEY_")) return "reg:" + s.TrimEnd('\\');
             if (s.StartsWith("~")) s = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile) + s.Substring(1);
             s = s.Replace('/', '\\');
@@ -113,7 +114,7 @@ namespace MapNow
                     int i = inner.LastIndexOf('/');
                     return "arc:" + f + "|" + (i < 0 ? "" : inner.Substring(0, i));
                 }
-                case Place.Bin: return loc.Length > 4 ? "bin:" : "pc:";
+                case Place.Bin: return loc.Length > 4 ? "bin:" : "pc:"; case Place.Lib: return loc.Length > 4 ? "lib:" : "pc:";
                 case Place.Net: { var p = NetPath(loc); return p == "/" || p.Length == 0 ? "pc:" : "net:" + NetSite(loc) + "|" + ClientNow.RPath.Parent(p); }
                 case Place.Registry: { var s = loc.Substring(4); if (s.Length == 0) return "pc:"; int i = s.LastIndexOf('\\'); return "reg:" + (i < 0 ? "" : s.Substring(0, i)); }
                 case Place.Device:
@@ -154,7 +155,7 @@ namespace MapNow
                 case Place.Archive: { var i = ArcInner(loc); return i.Length == 0 ? Path.GetFileName(ArcFile(loc)) : i.Substring(i.LastIndexOf('/') + 1); }
                 case Place.Net: { var p = NetPath(loc); return p == "/" || p.Length == 0 ? NetSite(loc) : ClientNow.RPath.Name(p); }
                 case Place.Registry: { var s = loc.Substring(4); return s.Length == 0 ? I18n.T("레지스트리") : s.Substring(s.LastIndexOf('\\') + 1); }
-                case Place.Set: return loc.Substring(4); case Place.Bin: return loc.Length <= 4 ? I18n.T("휴지통") : loc.Substring(loc.LastIndexOf('\\') + 1);
+                case Place.Set: return loc.Substring(4); case Place.Recent: return I18n.T("최근 파일"); case Place.Lib: return loc.Length <= 4 ? I18n.T("라이브러리") : WinLists.LibName(loc.Substring(4)); case Place.Bin: return loc.Length <= 4 ? I18n.T("휴지통") : loc.Substring(loc.LastIndexOf('\\') + 1);
                 default: { var s = loc.TrimEnd('/', '\\'); int i = Math.Max(s.LastIndexOf('/'), s.LastIndexOf('\\')); return i < 0 ? s.Substring(4) : s.Substring(i + 1); }
             }
         }
@@ -185,7 +186,7 @@ namespace MapNow
                 case Place.Net: return Net.With(NetSite(loc), r => r.List(NetPath(loc)).Select(x => new VItem { Name = x.Name, Path = Join(loc, x.Name), Dir = x.IsDir, Size = x.IsDir ? -1 : x.Size, Time = x.MTime == DateTime.MinValue ? default(DateTime) : x.MTime.ToLocalTime(), Attr = x.ReadOnly ? Native.A_READONLY : 0 }).ToList());
                 case Place.Registry: return Reg.List(loc);
                 case Place.Device: return DeviceItems(loc);
-                case Place.Bin: return Bin.Items();
+                case Place.Bin: return Bin.Items(); case Place.Recent: return WinLists.Recent(ct); case Place.Lib: return WinLists.LibItems(loc.Substring(4), ct);
                 case Place.Set: return Sets.Items(loc.Substring(4), ct);
             }
             return new List<VItem>();
@@ -207,6 +208,7 @@ namespace MapNow
             foreach (var n in Sets.Names()) r.Add(new VItem { Name = n, Path = "set:" + n, Dir = true, Extra = I18n.F("모음 · {0}개 항목", Sets.Count(n)), Tag = "set" });
             foreach (var d in DeviceCache) r.Add(new VItem { Name = d.name, Path = d.loc, Dir = true, Extra = d.loc.StartsWith("adb:") ? "ADB" : "MTP", Tag = "phone" });
             r.Add(new VItem { Name = I18n.T("휴지통"), Path = "bin:", Dir = true, Extra = I18n.T("지운 파일을 되살리거나 비우기"), Tag = "bin" });
+            r.Add(new VItem { Name = I18n.T("최근 파일"), Path = "recent:", Dir = true, Extra = I18n.T("Windows 에서 최근에 연 파일"), Tag = "recent" }); if (WinLists.Libs().Count > 0) r.Add(new VItem { Name = I18n.T("라이브러리"), Path = "lib:", Dir = true, Extra = string.Join(" · ", WinLists.Libs().Select(WinLists.LibName)), Tag = "lib" });
             r.Add(new VItem { Name = I18n.T("레지스트리"), Path = "reg:", Dir = true, Extra = "Windows Registry", Tag = "reg" });
             return r;
         }
@@ -250,7 +252,7 @@ namespace MapNow
         {
             Name = d.Name, Path = (dir.EndsWith("\\") ? dir : dir + "\\") + d.Name, Dir = (d.Attr & Native.A_DIR) != 0, Attr = d.Attr,
             Size = (d.Attr & Native.A_DIR) != 0 ? -1 : ((long)d.SizeHigh << 32) | d.SizeLow,
-            Time = Ft(d.Written), Created = Ft(d.Created), Accessed = Ft(d.Accessed),
+            Time = Ft(d.Written), Created = Ft(d.Created), Accessed = Ft(d.Accessed), Link = Native.IsLink(d),
         };
         public static DateTime Ft(long t) { try { return t <= 0 ? default(DateTime) : DateTime.FromFileTime(t); } catch { return default(DateTime); } }
 

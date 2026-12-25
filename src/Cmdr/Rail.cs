@@ -17,7 +17,7 @@ namespace MapNow
         public Rail(Fm fm)
         {
             _fm = fm; SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.UserPaint | ControlStyles.ResizeRedraw, true); Width = T.Dpi(196); Dock = DockStyle.Left; AllowDrop = true; Reload();
-            _t.Tick += (s, e) => { var g = Sig(); if (g != _sig) Reload(); }; _t.Start(); Disposed += (s, e) => _t.Dispose();
+            void Pins_() { try { if (IsHandleCreated && !IsDisposed) BeginInvoke(new Action(Reload)); } catch (InvalidOperationException) { } } HandleCreated += (s, e) => WinLists.Refresh(Pins_); int tick = 0; _t.Tick += (s, e) => { var g = Sig(); if (g != _sig) Reload(); if (++tick % 12 == 0) WinLists.Refresh(Pins_); }; _t.Start(); Disposed += (s, e) => _t.Dispose();
         }
         static string Sig() { try { return string.Join("|", System.IO.DriveInfo.GetDrives().Select(d => d.Name + d.DriveType)); } catch { return ""; } }
         public void Reload()
@@ -25,7 +25,7 @@ namespace MapNow
             _sig = Sig(); var l = new List<Row>(); var home = Vfs.List("pc:", default(System.Threading.CancellationToken));
             void Sec(string title, string kind, IEnumerable<Row> rows) { var r = rows.ToList(); if (r.Count == 0 && kind != "server" && kind != "set") return; l.Add(new Row { Text = title, Head = true, Kind = kind }); if (!Shut.Contains(kind)) l.AddRange(r); }
             Sec("드라이브", "drive", home.Where(v => (string)v.Tag == "drive").Select(v => new Row { Text = v.Name, Sub = v.Extra, Loc = v.Path, Kind = "drive", Bar = v.Bar }));
-            Sec("즐겨찾기", "fav", Favs.All.Select(Favs.Parse).Select(f => new Row { Text = f.name, Loc = f.loc, Kind = "fav" })); Sec("내 폴더", "folder", home.Where(v => (string)v.Tag == "folder").Select(v => new Row { Text = v.Name, Loc = v.Path, Kind = "folder" }));
+            Sec("즐겨찾기", "fav", Favs.All.Select(Favs.Parse).Select(f => new Row { Text = f.name, Loc = f.loc, Kind = "fav" })); Sec("빠른 실행 (탐색기)", "pin", WinLists.Pins.Where(p => !Favs.All.Select(Favs.Parse).Any(f => Same(f.loc, p.path))).Select(p => new Row { Text = p.name, Loc = p.path, Kind = "pin" })); Sec("내 폴더", "folder", home.Where(v => (string)v.Tag == "folder").Select(v => new Row { Text = v.Name, Loc = v.Path, Kind = "folder" }));
             Sec("모음", "set", Sets.Names().Select(n => new Row { Text = n, Sub = Sets.Count(n).ToString(), Loc = "set:" + n, Kind = "set" })); Sec("서버", "server", ClientNow.Sites.All.Select(s => new Row { Text = s.Name, Sub = Net.Live(s.Name) ? "●" : "", Loc = "net:" + s.Name + "|" + s.Path, Kind = "server" })); Sec("휴대폰", "phone", Vfs.DeviceCache.Select(d => new Row { Text = d.name, Loc = d.loc, Kind = "phone" }));
             _rows = l; Invalidate();
         }
