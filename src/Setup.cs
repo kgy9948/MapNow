@@ -9,15 +9,18 @@ using System.Linq;
 using System.Windows.Forms;
 using NowKit;
 using NowKit.UI;
+using MapNow.Find;
 
 namespace MapNow
 {
     sealed class SetupWizard : ThemedForm
     {
-        public static readonly string[] Steps = { "모양", "탐색기 · 업데이트", "복사 방식", "실험실", "준비 완료" };
+        public static readonly string[] Steps = { "모양", "모드", "어디서든 찾기", "탐색기 · 업데이트", "복사 방식", "실험실", "준비 완료" };
         static readonly string[] Descs =
         {
             "SwiftHaul 에 오신 것을 환영합니다. 몇 가지만 정하면 바로 쓸 수 있습니다 — 아무것도 바꾸지 않고 넘어가면 지금 기본값 그대로입니다.",
+            "SwiftHaul 은 세 가지 모드로 쓸 수 있습니다. 켤 때 들어갈 모드를 고르세요 — 창 위쪽 단추로 언제든 바꿉니다.",
+            "단축키를 누르면 어떤 프로그램을 쓰는 중에도 바로 파일을 찾습니다. 원하지 않으면 그대로 넘어가세요.",
             "탐색기 오른쪽 클릭 메뉴 · 보내기 · 끌기 메뉴, 그리고 자동 업데이트",
             "탐색기 메뉴 · 끌어서 놓기 · 새 작업에서 쓰는 기본값",
             Labs.Warning,
@@ -119,9 +122,11 @@ namespace MapNow
             switch (_step)
             {
                 case 0: b = BuildLook; break;
-                case 1: b = BuildShell; break;
-                case 2: b = BuildCopy; break;
-                case 3: b = BuildLabs; break;
+                case 1: b = BuildMode; break;
+                case 2: b = BuildHot; break;
+                case 3: b = BuildShell; break;
+                case 4: b = BuildCopy; break;
+                case 5: b = BuildLabs; break;
                 default: b = BuildDone; break;
             }
             var page = KitForm.CardHost(b);
@@ -173,7 +178,19 @@ namespace MapNow
             f.Controls.Add(k);
         }
 
-        // ── ② 탐색기 · 업데이트 ──
+        // ── ② 모드 ──
+        void BuildMode(FlowLayoutPanel f)
+        {
+            if (!_shot) Modes.Asked = true; f.Controls.Add(MainForm.ModeCard_(_shot));
+        }
+        // ── ③ 어디서든 찾기 ──
+        void BuildHot(FlowLayoutPanel f)
+        {
+            f.Controls.Add(FindCards.Hot(this, null)); var c = new TCard("Windows 와 함께 시작", "단축키는 SwiftHaul 이 켜져 있을 때만 됩니다"); AutoState st = null; try { st = _shot ? new AutoState() : AutoStart.Read(); } catch { st = new AutoState(); } var k = new TCheck("로그인하면 창 없이 알림 영역에서 기다리기 (기본 꺼짐)") { Checked = st.Mode != "off" }; bool own = false; if (!_shot) k.CheckedChanged += (s, e) => { if (own) return; if (AutoStart.Set(k.Checked ? "normal" : "off", 0, false, false, false, out var err) != 0) { own = true; k.Checked = !k.Checked; own = false; Dialogs.Error(this, err); } }; KitForm.Full(c, k); f.Controls.Add(c);
+            var i = new TCard("색인"); KitForm.Full(i, KitForm.Sub("찾기를 처음 쓸 때 PC 안의 드라이브를 한 번 훑어 이름을 모읍니다. 찾기 화면 › 색인 › '색인할 드라이브 · 제외 · 서비스' 에서 색인 서비스를 켜면 몇 초로 줄고, 드라이브와 제외할 폴더도 고를 수 있습니다.")); f.Controls.Add(i);
+        }
+
+        // ── ④ 탐색기 · 업데이트 ──
         void BuildShell(FlowLayoutPanel f)
         {
             var c = new TCard("탐색기 연결", "현재 사용자에게만 등록합니다 (관리자 권한 필요 없음)");
@@ -217,11 +234,11 @@ namespace MapNow
             auto.CheckedChanged += (s, e) => Kit.Set("update.auto", auto.Checked);
             inst.CheckedChanged += (s, e) => Kit.Set("update.install", inst.Checked);
             KitForm.Full(up, auto); KitForm.Full(up, inst);
-            KitForm.Full(up, KitForm.Sub("SwiftHaul 은 트레이 · 자동 실행 없이, 쓸 때만 켜집니다."));
+            KitForm.Full(up, KitForm.Sub("단축키로 찾기와 자동 실행을 켜지 않으면, SwiftHaul 은 쓸 때만 켜집니다."));
             f.Controls.Add(up);
         }
 
-        // ── ③ 복사 방식 ──
+        // ── ⑤ 복사 방식 ──
         void BuildCopy(FlowLayoutPanel f)
         {
             var c = new TCard("기본값");
@@ -243,7 +260,7 @@ namespace MapNow
             f.Controls.Add(x);
         }
 
-        // ── ④ 실험실 ──
+        // ── ⑥ 실험실 ──
         void BuildLabs(FlowLayoutPanel f)
         {
             var lab = new TCard("실험실", "모두 기본 꺼짐 · 설정 맨 아래에서도 켜고 끌 수 있습니다");
@@ -262,7 +279,7 @@ namespace MapNow
             f.Controls.Add(lab);
         }
 
-        // ── ⑤ 준비 완료 ──
+        // ── ⑦ 준비 완료 ──
         void BuildDone(FlowLayoutPanel f)
         {
             var c = new TCard("고른 내용");
@@ -272,6 +289,7 @@ namespace MapNow
             {
                 ("테마", I18n.T(Kit.ThemeLabel(Kit.Get("theme", "auto")))),
                 ("언어", langs.TryGetValue(Kit.Get("lang", "auto"), out var ln) ? ln : langs["auto"]),
+                ("켤 때", MainForm.StartText()), ("찾기 단축키", Hotkey.Key.Length > 0 ? Hotkey.Key : I18n.T("꺼짐")),
                 ("탐색기 메뉴", On(Shell.MenuOn) + " · " + I18n.T("보내기") + " " + On(Shell.SendToOn) + " · " + I18n.T("끌기 메뉴") + " " + On(Shell.DllOn) + " · " + I18n.T("끌어서 놓기 대체") + " " + On(Shell.DragDefaultOn)),
                 ("자동 업데이트", On(Updater.AutoCheck)),
                 ("같은 이름이 있으면", I18n.T(Prefs.ConflictNames[(int)Prefs.Conflict])),

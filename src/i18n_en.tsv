@@ -1139,3 +1139,261 @@ KEXINIT 전 KEXDH_REPLY	KEXDH_REPLY before KEXINIT
 open <폴더> [반대쪽 폴더]	open <folder> [other folder]
 파일 화면(두 창)을 그 폴더로 열기	Open the Files screen (two panes) at that folder
 내 폴더	My folders
+find <찾기 말> [옵션]	find <search> [options]
+모든 드라이브에서 이름으로 찾기 (찾기 말은 Everything 과 같음)	Find by name on all drives (same search language as Everything)
+  -n <개수>  -o <건너뛸 개수>  -s <name|path|size|time|created|ext>  -desc	  -n <count>  -o <skip>  -s <name|path|size|time|created|ext>  -desc
+개수 · 순서	how many · order
+정규식 · 대소문자 구분 · 낱말 전체 · 경로까지 · 악센트 구분	regex · match case · whole words · full path · match accents
+  -path <폴더>  -parent <폴더>  /ad  /a-d	  -path <folder>  -parent <folder>  /ad  /a-d
+이 폴더 아래 · 바로 안 · 폴더만 · 파일만	below this folder · directly inside · folders only · files only
+함께 보일 것 (기본은 전체 경로)	extra columns (default: full path)
+  -csv  -tsv  -txt  -efu  -json  -export <파일>	  -csv  -tsv  -txt  -efu  -json  -export <file>
+형식 · 파일로 저장 (확장자가 형식)	format · save to a file (the extension sets the format)
+개수만 · 크기 합만	count only · total size only
+찾을 말을 주세요. 예: swifthaul find "사진 *.jpg" -n 20	Type something to find. Example: swifthaul find "holiday *.jpg" -n 20
+모르는 옵션: {0}	Unknown option: {0}
+{0}개를 저장했습니다: {1}	Saved {0} items: {1}
+켜면 (관리자 확인 한 번): NTFS 드라이브의 이름표를 바로 읽어 몇 초 만에 모든 파일을 색인합니다. 내 권한으로 열 수 없는 폴더의 이름도 찾을 수 있습니다.\n끄면: 폴더를 하나씩 훑습니다. 처음 한 번은 몇십 초에서 몇 분 걸리고, 열 수 없는 폴더는 나오지 않습니다. 그 뒤 바뀐 것은 똑같이 바로 반영됩니다.\n\n서비스는 읽기만 하고, 이 PC 의 관리자에게만 답합니다 (다른 사용자가 감춘 파일 이름이 새지 않게). 앱을 지우면 함께 지워집니다.	On (one administrator prompt): reads the name table of NTFS drives directly and indexes every file in seconds. Names in folders you can't open yourself are found too.\nOff: goes through the folders one by one. The first time takes from some ten seconds to a few minutes, and folders you can't open are left out. After that, changes show up just as quickly.\n\nThe service only reads, and answers only administrators of this PC (so the names of files another user keeps private don't leak). It is removed together with the app.
+색인할 드라이브	Drives to index
+켜 둔 드라이브의 파일 · 폴더 이름을 찾을 수 있게 모아 둡니다	File and folder names of the drives you turn on are kept ready for searching
+끔	Off
+읽는 중… {0}개	Reading… {0} items
+서비스로 읽음	read by the service
+관리자 권한으로 읽음	read as administrator
+폴더를 훑음	read folder by folder
+기다리는 중	Waiting
+폴더 더하기…	Add a folder…
+색인에 더할 폴더 (네트워크 폴더도 됨)	Folder to add to the index (network folders work too)
+모두 다시 읽기	Read all again
+USB · SD 카드는 지켜보지 않고 꽂을 때와 새로 고칠 때 읽습니다 (지켜보는 동안에는 안전하게 꺼낼 수 없어서). 바뀐 것이 안 보이면 '모두 다시 읽기' 를 누르세요.	USB drives and SD cards are not watched, only read when plugged in and on refresh (a watched drive can't be ejected safely). If a change is missing, press 'Read all again'.
+색인 서비스	Index service
+모든 폴더를 몇 초 만에 — 켤 때 관리자 확인을 한 번 묻습니다	Every folder in seconds — asks for administrator approval once when you turn it on
+꺼짐 — 폴더를 훑어 색인합니다	Off — indexing folder by folder
+설치돼 있지만 멈춰 있습니다	Installed but not running
+켜짐 — 앱에 든 새 판으로 바꿀 수 있습니다	On — a newer version is in the app
+서비스 지우기	Remove the service
+서비스 켜기…	Turn on the service…
+새 판으로 바꾸기	Use the newer version
+다시 켜기	Start again
+포터블 판을 지울 때는 먼저 여기서 서비스를 지워 주세요.	Before deleting the portable version, remove the service here first.
+찾지 않을 것	Leave out
+폴더 고르기…	Choose a folder…
+찾지 않을 폴더	Folder to leave out
+숨긴 파일 · 폴더	Hidden files and folders
+시스템 파일 · 폴더	System files and folders
+폴더 (한 줄에 하나)	Folders (one per line)
+파일 (예: *.tmp;*.lnk)	Files (e.g. *.tmp;*.lnk)
+이 파일만 (비우면 모두)	Only these files (empty = all)
+찾기 단축키	Search hotkey
+어디서든 누르면 바로 찾기	Press it anywhere to search
+{0} 은(는) 다른 프로그램이 이미 쓰고 있어 쓸 수 없습니다. 다른 키를 골라 주세요.	{0} is already used by another program. Please choose another key.
+{0} 을(를) 누르면 뜹니다. 창을 닫아도 뒤에서 기다립니다.	Press {0} to open it. It keeps waiting in the background after you close the window.
+단축키로 찾기	Search with a hotkey
+{0} 은(는) 보통 '{1}' 이(가) 쓰는 키입니다. 그래도 쓸까요?	{0} is normally used for '{1}'. Use it anyway?
+쓰기	Use it
+추천 키	Suggestions
+쓰는 중	in use
+창	Window
+큰 창이 뜹니다. 목록을 길게 보고 정렬 · 미리보기까지.	A full window with a long list, sorting and preview.
+막대	Bar
+화면 위쪽에 한 줄이 뜹니다. 파일 · 프로그램을 열고 셈도 합니다.	One line near the top of the screen. Opens files and programs and does sums.
+전체 화면 게임을 하는 동안에는 쉬기	Pause while a full-screen game runs
+지금 띄워 보기	Try it now
+창을 열 때 찾던 말 비우기	Clear the last search when it opens
+파일을 열면 찾기 창 숨기기	Hide the search window after opening a file
+Everything 에서 옮겨 오기	Bring over from Everything
+제외 폴더 · 거르개 · 즐겨찾기 · 단축키를 읽어 옵니다. Everything 의 파일은 읽기만 하고 바꾸지 않습니다	Reads excluded folders, filters, bookmarks and the hotkey. Everything's files are only read, never changed
+읽어 오기…	Read…
+찾은 말과 연 횟수 기억하기 (이 PC 에만, 자주 연 것을 위로)	Remember searches and how often you open things (only on this PC, to put favourites first)
+Windows 탐색기	Windows Explorer
+'폴더 열기' 는	'Open folder' uses
+여기를 누르고 키를 누르세요	Click here and press keys
+Ctrl · Alt · Win 과 함께 눌러 주세요	Press it together with Ctrl, Alt or Win
+{S} 색인	{S} index
+SwiftHaul 이 세 가지 모드로 나뉘었습니다	SwiftHaul now has three modes
+무엇을 할까요?	What would you like to do?
+켤 때 들어갈 모드를 고르세요. 창 위쪽 단추나 설정에서 언제든 바꿀 수 있습니다.	Choose the mode to start in. You can switch any time with the buttons at the top of the window or in Settings.
+창 위쪽 단추로 언제든 바꿀 수 있습니다.	You can switch any time with the buttons at the top of the window.
+늘 고른 모드로	always start in this mode
+마지막에 쓰던 모드로	start in the last mode used
+켤 때마다 묻기	Ask every time
+다음부터는	From now on
+{0} 을(를) 누르면 어디서든 바로 찾기 (창을 닫아도 뒤에서 기다림)	Press {0} anywhere to search (keeps waiting in the background after closing)
+이대로 시작	Start
+다음부터 묻지 않고 고른 모드로	Don't ask again, always use this mode
+사진 2024	holiday 2024
+두 낱말이 모두 든 이름	names with both words
+둘 가운데 하나라도	either of the two
+!임시	!temp
+이 낱말이 없는 이름	names without this word
+"회의 기록"	"meeting notes"
+빈칸까지 그대로	exactly as written, with the space
+묶기	grouping
+* 는 여러 글자 · ? 는 한 글자 (이름 전체에 맞춤)	* = any letters · ? = one letter (matches the whole name)
+초성만으로 (사진 · 숙제…)	Korean initial consonants only (finds 사진, 숙제…)
+사진\\여행	photos\\trip
+\\ 를 쓰면 폴더 경로까지	with \\ the folder path counts too
+종류 · 크기 · 날짜	Type, size, date
+그림 · video: 영상 · audio: 소리 · doc: 문서 · zip: 압축 · exe: 실행 파일	pictures · video: · audio: · doc: documents · zip: archives · exe: programs
+폴더만 · file: 파일만	folders only · file: files only
+크기 (size:1gb..2gb · size:empty · size:large)	size (size:1gb..2gb · size:empty · size:large)
+수정한 날 (yesterday · thisweek · lastmonth · last3days · 2026-12 · >=2026-12-01)	date modified (yesterday · thisweek · lastmonth · last3days · 2026-12 · >=2026-12-01)
+만든 날 · rc: 최근 바뀐 날 · dr: 연 날	date created · rc: recently changed · dr: opened from here
+parent:D:\\사진	parent:D:\\Photos
+이 폴더 바로 안	directly inside this folder
+under:D:\\사진	under:D:\\Photos
+이 폴더 아래 모두 (D:\\사진\\ 과 같음)	everything below this folder (same as D:\\Photos\\)
+빈 폴더	empty folders
+안에 든 개수 · child:*.mp4 이런 것이 든 폴더	number of items inside · child:*.mp4 folders that contain these
+안의 크기를 모두 더한 값	total size of everything inside
+몇 단계 아래인지	how many levels deep
+이름이 같은 것 · dupe:size;name 크기까지 같은 것 · unique: 하나뿐인 것	same names · dupe:size;name same size too · unique: only one of its kind
+속성 (R H S A C E L) · attrib:-r 는 빼기	attributes (R H S A C E L) · attrib:-r leaves out
+이름 길이 · pathlen: 경로 길이	name length · pathlen: path length
+정규식 · case: 대소문자 · ww: 낱말 전체 · wfn: 이름 전체	regular expression · case: match case · ww: whole word · wfn: whole name
+startwith:새	startwith:new
+앞에서 · endwith: 뒤에서	at the start · endwith: at the end
+여기서 자주 연 것	opened often from here
+ext:txt;md content:할일	ext:txt;md content:todo
+파일 안의 글 (하나씩 열어 보므로 느림 — 다른 조건으로 먼저 좁히세요)	text inside files (slow, opens each file — narrow it down with other conditions first)
+개수 · 순서 정하기	number and order of results
+기본	Basics
+더	More
+찾기 말	Search words
+Everything 과 같은 말을 씁니다. 한 줄을 두 번 누르면 바로 써 봅니다.	The same language as Everything. Double-click a line to try it.
+이렇게	Type
+뜻	Meaning
+Everything.ini 고르기	Choose Everything.ini
+옮겨 올 설정이 없습니다 (모두 기본값).	Nothing to bring over (all default settings).
+제외할 것 (폴더 {0}개)	What to leave out ({0} folders)
+거르개 {0}개 (직접 만든 것)	{0} filters (your own)
+즐겨찾기 {0}개	{0} bookmarks
+더한 폴더 {0}개	{0} added folders
+단축키 {0} (Everything 이 켜져 있는 동안에는 그쪽이 씀)	Hotkey {0} (Everything keeps it while it is running)
+단축키 (정한 것 없음)	Hotkey (none set)
+고른 것을 지금 설정에 더합니다.	Adds what you choose to the current settings.
+옮겨 오기	Bring over
+{0}가지를 옮겨 왔습니다.	Brought over {0} kinds of settings.
+{0} 읽는 중… {1}개	Reading {0}… {1} items
+색인을 여는 중…	Opening the index…
+묶음이 너무 깊습니다	Too many nested groups
+수가 아닙니다	Not a number
+크기가 아닙니다	Not a size
+날짜가 아닙니다	Not a date
+찾기 막대	Search bar
+찾을 이름	Name to find
+파일 · 프로그램 · 셈 (12*3)	Files, programs, sums (12*3)
+Enter 열기 · Ctrl+Enter 폴더 · Tab 큰 창에서 · Esc 닫기	Enter opens · Ctrl+Enter folder · Tab big window · Esc closes
+Enter 를 누르면 답을 복사합니다	Press Enter to copy the answer
+찾는 이름이 없습니다.	No matching names.
+연 횟수	Opened
+영상	Videos
+실행 파일	Programs
+빈 목록 파일입니다.	This list file is empty.
+목록 파일이 아닙니다 (Filename 열이 없음).	Not a list file (no Filename column).
+파일 · 폴더 이름   (예: 사진 .jpg   ㅅㅈ   *.pdf   size:>1gb)	File or folder name   (e.g. holiday .jpg   *.pdf   size:>1gb)
+드라이브를 읽는 중입니다. 읽은 만큼 바로 찾을 수 있습니다.	Reading the drives. You can already search what has been read.
+{0}개 고름	{0} selected
+파일을 하나씩 열어 보는 중 (느림)…	opening files one by one (slow)…
+'{0}' 도 함께 찾음	also searching for '{0}'
+색인 {0}개	{0} items in the index
+누르면 끔	Click to turn off
+낱말 전체	Whole words
+경로까지	Full path
+악센트 구분	Accents
+즐겨 찾는 말	Saved searches
+찾는 방법	Search options
+목록으로 보기	Show as a list
+그림으로 보기	Show as pictures
+미리보기 (Alt+P)	Preview (Alt+P)
+모든 기능	All functions
+거르개 만들기 · 고치기	Add or change filters
+{0}개를 한꺼번에 열까요?	Open {0} items at once?
+있는 폴더 열기	Open its folder
+{C} 에서 보기	Show in {C}
+이 폴더에서 PowerShell 열기	Open PowerShell in this folder
+{M} 로 복사할 곳…	Copy to… with {M}
+{M} 로 이동할 곳…	Move to… with {M}
+글로 복사	Copy as text
+폴더 경로 복사	Copy folder path
+모두 고르기	Select all
+고른 것 뒤집기	Invert selection
+목록 저장… (csv · txt · efu · json)	Save the list… (csv · txt · efu · json)
+목록 파일 열기… (efu)	Open a list file… (efu)
+목록 파일 닫기	Close the list file
+순서	Order
+폴더 먼저	Folders first
+폴더 크기도 보이기	Show folder sizes
+항상 위에	Always on top
+찾기 창 따로 열기	Open a separate search window
+찾기 상자로	Go to the search box
+찾은 말 기록	Search history
+이 찾기를 즐겨 찾기에	Save this search
+대소문자 구분	Match case
+경로까지 찾기	Match the full path
+악센트 구분 (é ≠ e)	Match accents (é ≠ e)
+초성으로 찾기 (ㅅㅈ → 사진)	Korean initial consonants (ㅅㅈ → 사진)
+한/영을 잘못 놓고 쳐도 찾기 (dkssud → 안녕)	Wrong keyboard language (dkssud → 안녕)
+찾기 말 도움말	Help on search words
+색인	Index
+목록	List
+드라이브 다시 읽기	Read the drives again
+색인할 드라이브 · 제외 · 서비스…	Drives, exclusions, service…
+거르개 만들기 · 고치기…	Add or change filters…
+아직 찾은 말이 없습니다	No searches yet
+기록을 남기지 않도록 해 두었습니다	History is turned off
+이 찾기의 이름	Name for this search
+거르개	Filters
+이름을 붙인 찾기 말입니다. 찾기 상자 아래 단추로 나오고, 찾기 말 안에서는 '매크로:' 로 쓸 수 있습니다.	Searches with a name. They appear as buttons under the search box, and can be used inside a search as 'macro:'.
+매크로	Macro
+넣기 · 바꾸기	Add or replace
+{0} 을(를) 완전히 지울까요? 휴지통으로 가지 않아 되돌릴 수 없습니다.	Delete {0} for good? It does not go to the Recycle Bin and can't be brought back.
+새 모음…	New collection…
+새 모음의 이름	Name of the new collection
+목록 저장	Save the list
+목록이 바뀌었습니다. 다시 해 보세요.	The list has changed. Please try again.
+관리자 확인을 취소했습니다. 서비스 없이도 폴더를 훑어 색인합니다.	Administrator approval was cancelled. Indexing continues folder by folder without the service.
+이 판에는 서비스 프로그램이 들어 있지 않습니다.	This build does not contain the service program.
+서비스를 둘 폴더를 보통 프로그램이 바꿀 수 있어 멈췄습니다. 회사 정책이나 다른 프로그램이 권한을 바꿨을 수 있습니다.	Stopped because ordinary programs could change the service's folder. A company policy or another program may have changed its permissions.
+꺼낸 파일이 앱 안의 것과 달라 멈췄습니다. 백신이 막았을 수 있습니다.	Stopped because the unpacked file differs from the one in the app. Antivirus software may have blocked it.
+서비스가 대답하지 않아 되돌렸습니다. 폴더를 훑는 방법은 그대로 쓸 수 있습니다.	The service did not answer, so it was removed again. Folder by folder indexing still works.
+Windows 에 서비스를 등록하지 못했습니다.	The service could not be registered with Windows.
+Windows 창 메뉴 · 일부 실행 도구	the Windows window menu and some launchers
+입력기 바꾸기	switching the input method
+Windows 검색	Windows Search
+파일 탐색기	File Explorer
+실행	Run
+한/영 바꾸기	switching Korean/English
+PowerToys 명령 팔레트	PowerToys Command Palette
+뒤에서 기다립니다. {0} 을(를) 누르면 바로 찾을 수 있습니다. 완전히 끝내려면 이 아이콘을 오른쪽 클릭하세요.	Waiting in the background. Press {0} to search right away. Right-click this icon to quit completely.
+{0} 은(는) 다른 프로그램이 쓰고 있어 찾기 단축키로 쓸 수 없습니다. 설정에서 다른 키를 고르세요.	{0} is used by another program and can't be the search hotkey. Choose another key in Settings.
+끝내기	Quit
+{0} 을(를) 쓸 수 없음	{0} is not available
+{0} = 찾기	{0} = search
+모드	Mode
+켤 때 들어갈 곳	Where to start
+마지막에 쓰던 모드로 시작	Start in the last mode used
+시작 메뉴에 모드마다 따로 넣기 (작업 표시줄에서도 아이콘이 따로)	A Start menu entry for each mode (with its own taskbar icon)
+바탕 화면 바로 가기	Desktop shortcuts
+찾기 색인	Search index
+드라이브 · 제외할 것 · 색인 서비스 · Everything 에서 옮겨 오기	Drives · what to leave out · index service · bring over from Everything
+색인 설정…	Index settings…
+찾기를 처음 쓸 때 색인을 만듭니다.	The index is made the first time you search.
+이름만 치면 모든 드라이브에서 바로 찾습니다.	Type a name and find it on every drive at once.
+파일을 빠르고 확실하게 복사하고 옮깁니다.	Copies and moves files fast and safely.
+두 창으로 파일을 정리하고 다룹니다.	Tidy up and work with files in two panes.
+로그인하면 창 없이 알림 영역에서 기다립니다. 찾기 단축키를 바로 쓸 수 있습니다.	Waits in the notification area without a window after you sign in. The search hotkey works right away.
+SwiftHaul 은 관리자 권한으로 저절로 켜지지 않습니다. 모든 폴더의 빠른 색인은 설정 › 찾기 색인 의 색인 서비스가 맡습니다.	SwiftHaul never starts by itself as administrator. Fast indexing of every folder is the job of the index service in Settings › Search index.
+start search [찾기 말] | mv | command | bar	start search [words] | mv | command | bar
+그 모드로 열기 (bar = 찾기 막대)	Open in that mode (bar = the search bar)
+모드를 주세요: search · mv · command · bar	Give a mode: search · mv · command · bar
+어디서든 찾기	Search from anywhere
+SwiftHaul 은 세 가지 모드로 쓸 수 있습니다. 켤 때 들어갈 모드를 고르세요 — 창 위쪽 단추로 언제든 바꿉니다.	SwiftHaul has three modes. Choose the one to start in — switch any time with the buttons at the top of the window.
+단축키를 누르면 어떤 프로그램을 쓰는 중에도 바로 파일을 찾습니다. 원하지 않으면 그대로 넘어가세요.	Press a hotkey to find files from inside any program. If you don't want that, just go on.
+단축키는 SwiftHaul 이 켜져 있을 때만 됩니다	The hotkey works only while SwiftHaul is running
+로그인하면 창 없이 알림 영역에서 기다리기 (기본 꺼짐)	Wait in the notification area after signing in (off by default)
+찾기를 처음 쓸 때 PC 안의 드라이브를 한 번 훑어 이름을 모읍니다. 찾기 화면 › 색인 › '색인할 드라이브 · 제외 · 서비스' 에서 색인 서비스를 켜면 몇 초로 줄고, 드라이브와 제외할 폴더도 고를 수 있습니다.	The first search goes through the drives in this PC once and collects the names. With the index service (Search › Index › 'Drives, exclusions, service') that takes only seconds; drives and folders to leave out are chosen there too.
+단축키로 찾기와 자동 실행을 켜지 않으면, SwiftHaul 은 쓸 때만 켜집니다.	Unless you turn on the search hotkey or autostart, SwiftHaul only runs while you use it.
+켤 때	On start
+지금	Now
+{0} 로 이 폴더 안에서 바로 찾기	Find in this folder with {0}

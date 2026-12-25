@@ -46,7 +46,9 @@ namespace NowKit.UI
         public Font CardTitle { get { CheckScale(); return _card ?? (_card = MakeFont(FontSize + 1.5f, FontStyle.Bold)); } }
         public Font Huge { get { CheckScale(); return _huge ?? (_huge = MakeFont(FontSize + 12f, FontStyle.Bold)); } }
 
-        static readonly string[] Installed = new InstalledFontCollection().Families.Select(f => f.Name).ToArray();
+        /// <summary>글꼴이 있는지 그 글꼴만 물어봄 (모든 글꼴 이름을 읽으면 글꼴이 많은 PC 에서 켤 때마다 0.4초)</summary>
+        static readonly System.Collections.Concurrent.ConcurrentDictionary<string, bool> _has = new System.Collections.Concurrent.ConcurrentDictionary<string, bool>();
+        static bool Has(string n) => _has.GetOrAdd(n, x => { try { using (var f = new FontFamily(x)) return string.Equals(f.Name, x, StringComparison.OrdinalIgnoreCase) || string.Equals(f.GetName(0x409), x, StringComparison.OrdinalIgnoreCase); } catch (ArgumentException) { return false; } });
 
         float _fontScale = 1f;
         Font MakeFont(float size, FontStyle st, string family = null)
@@ -56,7 +58,7 @@ namespace NowKit.UI
             // 사용자가 고른 시스템 글꼴이 있으면 그것 먼저 (테마 글꼴 · XP 제목 글꼴보다 앞)
             string name = FontOverride.Length > 0 ? FontOverride : family ?? FontName;
             foreach (var cand in (name + ",Malgun Gothic,Segoe UI").Split(','))
-                if (Installed.Contains(cand))
+                if (Has(cand))
                     try { return new Font(cand, size, st); } catch { }   // 그 굵기가 없는 글꼴
             return new Font(FontFamily.GenericSansSerif, size, st);
         }
@@ -70,7 +72,7 @@ namespace NowKit.UI
         public static void SetFontOverride(string name)
         {
             name = (name ?? "").Trim();
-            if (name.Length > 0 && !Installed.Contains(name)) name = "";
+            if (name.Length > 0 && !Has(name)) name = "";
             if (name == FontOverride) return;
             FontOverride = name; _fontRev++;
         }
@@ -87,7 +89,7 @@ namespace NowKit.UI
             FontScale = v; _fontRev++;
         }
 
-        public static bool IsInstalled(string name) => !string.IsNullOrEmpty(name) && Installed.Contains(name);
+        public static bool IsInstalled(string name) => !string.IsNullOrEmpty(name) && Has(name);
 
         public Theme Clone() { var c = (Theme)MemberwiseClone(); c._font = c._bold = c._small = c._title = c._big = c._huge = c._card = null; return c; }
         public static Color C(int rgb) => Color.FromArgb(255, (rgb >> 16) & 255, (rgb >> 8) & 255, rgb & 255);

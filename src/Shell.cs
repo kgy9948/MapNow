@@ -135,6 +135,7 @@ namespace MapNow
         /// <summary>창을 열 때: 바라는 상태대로 등록 (제거 → 다시 설치한 경우 포함)</summary>
         public static void Sync()
         {
+            if (App.Test.Length > 0) return;   // 시험 중에는 사용자의 탐색기 등록을 건드리지 않음
             try
             {
                 I18n.Init(Kit.Get("lang", "auto"));
@@ -148,6 +149,7 @@ namespace MapNow
         /// <summary>설치 위치 · 버전이 바뀌었으면 켜 둔 연결을 새로 씀</summary>
         public static void Refresh()
         {
+            if (App.Test.Length > 0) return;
             try
             {
                 using (var m = Registry.CurrentUser.OpenSubKey(Cls + @"*\shell\MapNow")) using (var k = m?.OpenSubKey(@"shell\01copy\command"))
@@ -183,7 +185,7 @@ namespace MapNow
         /// <summary>같은 명령으로 거의 동시에 뜬 다른 MapNow 들의 경로를 모은다. null = 이 프로세스는 넘겨주고 끝낼 것</summary>
         public static List<string> Collect(string verb, IEnumerable<string> mine)
         {
-            string id = verb.Trim('-') + "." + System.Diagnostics.Process.GetCurrentProcess().SessionId;
+            string id = verb.Trim('-') + "." + System.Diagnostics.Process.GetCurrentProcess().SessionId + App.Test;
             using (var mx = new Mutex(false, @"Local\NAMU.LABS.MapNow.collect." + id))
             {
                 bool owner = false;
@@ -225,7 +227,7 @@ namespace MapNow
         }
 
         // ── 이미 켜진 MapNow 에 작업 넘기기 ──
-        static string JobPipe => "MapNow.jobs." + System.Diagnostics.Process.GetCurrentProcess().SessionId;
+        static string JobPipe => "MapNow.jobs." + System.Diagnostics.Process.GetCurrentProcess().SessionId + App.Test;
 
         /// <summary>켜진 MapNow 가 있으면 작업 요청을 보내고 true</summary>
         public static bool SendToRunning(Dictionary<string, object> req)

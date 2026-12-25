@@ -7,9 +7,30 @@
 
 **[🌐 웹사이트 · Website](https://kgy9948.github.io/SwiftHaul/)** · [다운로드 · Download](../../releases/latest)
 
+![SwiftSearch](docs/img/search-dark.png)
+
+## 세 가지 모드, 한 창
+창 위쪽 단추(Alt+1 · 2 · 3)로 닫지 않고 바꿉니다. 처음 켤 때 들어갈 모드를 고르고, 설정에서 언제든 바꿉니다.
+| 모드 | |
+|---|---|
+| **SwiftSearch** | 이름만 치면 모든 드라이브에서 바로 찾기 |
+| **SwiftMV** | 빠르고 확실한 복사 · 이동 (작업 · 대기열 · 새 작업) |
+| **SwiftCommand** | 두 창 파일 관리자 |
+
+## SwiftSearch — 파일 이름으로 바로 찾기
+- **치는 동안 바로**: 100만 개에서 한 번 찾는 데 6 ~ 30 ms, 바뀐 파일은 저절로 반영. 색인 파일 31 MB, 알림 영역에서 기다릴 때 메모리 약 80 MB (100만 개 기준, 지어낸 이름으로 잼)
+- **찾기 말은 Everything 과 같음**: 빈칸 = 그리고 · `|` `!` `< >` `"…"` · `*` `?` · 정규식 · `ext:` `size:` `dm:` `folder:` `parent:` `dupe:` `empty:` `content:` … (F1 도움말)
+- **한글**: 초성(`ㅅㅈ` → 사진) · 풀어쓴 한글도 같게 · 한/영을 잘못 놓고 친 말(`dkssud` → 안녕)
+- **어디서든 단축키** (고르기 전에는 꺼져 있음): 큰 **창** 또는 화면 위쪽의 **막대** — 막대는 프로그램도 열고 셈도 합니다. 전체 화면 게임 중에는 쉼
+- 결과에서 바로: 열기 · 폴더 · 이름 바꾸기 · 지우기 · 끌어 놓기 · Windows 메뉴 · 미리보기 · SwiftMV 로 복사 · SwiftCommand 에서 보기 · 목록 저장(csv · txt · efu · json)
+- **색인하는 두 방법**: 권한 없이 폴더를 훑기(25만 개에 약 4초, 그 뒤로는 바뀐 것만) — 또는 **색인 서비스**(관리자 확인 한 번, 내가 못 여는 폴더까지 몇 초). 서비스는 읽기만 하고 이 PC 의 관리자에게만 답하며, 앱을 지우면 함께 지워집니다
+- Everything 의 제외 폴더 · 거르개 · 즐겨찾기 · 단축키를 읽어 올 수 있습니다 (Everything 은 그대로)
+
+![찾기 막대](docs/img/bar-dark.png)
+
 ![파일 화면](docs/img/files-dark.png)
 
-## 두 창 파일 관리자
+## SwiftCommand — 두 창 파일 관리자
 - **화면**: 왼쪽 '장소' · 두 창 · 그 사이 '다리' · 아래 '선반'. 메뉴 줄 대신 **명령 찾기(Ctrl+Shift+P)** 로 모든 기능을 이름으로 실행합니다
 - **자주 쓰는 키**: Tab 반대쪽 창 · Space 표시 · F2 이름 · F3 보기 · F4 고치기 · F5 복사 · F6 이동 · F7 새 폴더 · Del 휴지통 · Alt+F5 압축 · Alt+F7 찾기 · Ctrl+M 이름 여러 개 · Ctrl+T 새 탭 (모두 바꿀 수 있음)
 - **폴더처럼 여는 것**: 압축 파일 · SFTP / FTP / FTPS / WebDAV · 휴대폰(MTP · ADB) · 레지스트리 · 모음
@@ -68,6 +89,9 @@ swifthaul move D:\다운로드\*.iso E:\이미지 --skip
 swifthaul copy D:\프로젝트 \\NAS\백업 --mirror
 swifthaul copy D:\영상 E:\ --limit 80 --quiet
 swifthaul copy src dst --json
+swifthaul find "회의 ext:hwp;pdf dm:thismonth" -s time -desc -n 20
+swifthaul find "size:>1gb" -export D:\큰것.csv
+swifthaul start search | mv | command | bar
 swifthaul disk D:\ E:\
 swifthaul devices
 swifthaul copy D:\게임 adb:/storage/6FA6-92B2/ROMs --streams 8
@@ -82,20 +106,23 @@ swifthaul shell dragdrop on | off
 ## 앱 성격
 | 항목 | |
 |---|---|
-| 관리자 권한 | X (Windows 11 첫 메뉴를 켤 때 인증서 신뢰에 한 번만) |
-| 자동 실행 | X |
+| 관리자 권한 | X (색인 서비스를 켤 때 · Windows 11 첫 메뉴를 켤 때 한 번씩만) |
+| 자동 실행 | 선택 (기본 꺼짐, 단축키로 찾기를 쓸 때) |
 | NowDock 실행 · 관리 · 업데이트 | O |
 | 앱 자체 자동 업데이트 | O |
 | 추가 테마 | X (심플 다크 / 라이트) |
 | CLI | O |
 
 ## 빌드
-- 앱: `dotnet build -c Release` (.NET Framework 4.8, 런타임 설치 필요 없음)
+- 앱: `dotnet build -c Release` (.NET Framework 4.8, 런타임 설치 필요 없음). 색인 서비스(`service\`)도 함께 만들어 앱 안에 넣습니다
+- 시험: `tests\` (NTFS 이미지는 `tests\ntfs\make.sh` 로 WSL 에서 만들고 `SWIFT_NTFS` 로 폴더를 알려 줌)
 - 끌기 메뉴 DLL: `shellext\build.cmd` (MSVC x64) → `shellext\MapNowShell.dll`
 - Windows 11 메뉴 패키지: `shell11\pack.ps1` (서명 키 `signing\` 은 저장소에 없음)
 - 설치 파일 · 포터블: `bash NowKit/package.sh SwiftHaul`
 
 ## English
+SwiftHaul has three modes in one window (buttons at the top, Alt+1 · 2 · 3): **SwiftSearch** finds files by name on every drive while you type, **SwiftMV** copies and moves, **SwiftCommand** is the two-pane file manager. SwiftSearch understands Everything's search language, follows changes live, opens with a hotkey as a window or as a bar near the top of the screen (which also starts programs and does sums), and indexes either without any rights or, with one administrator prompt, through a small read-only service that also covers folders you can't open yourself.
+
 SwiftHaul is also a two-pane file manager: Places on the left, two panes with a copy/move bridge between them, and a shelf with preview, log, jobs and a command line. Press Ctrl+Shift+P to find any command. Archives, SFTP/FTP/WebDAV servers, phones and the registry open like folders, with bulk rename, search, duplicates, folder sync, compare, checksums, a viewer and an editor built in.
 
 SwiftHaul replaces Explorer's slow copy and move. It starts copying while still scanning, detects SSDs, HDDs, network and removable drives (and the physical disk) to choose parallelism and buffers, copies many small files at once through Windows CopyFile, streams big files through an unbuffered reader/writer pipeline, alternates reads and writes in 64 MB blocks on the same HDD, and renames instead of copying for same-volume moves. It verifies with xxHash64 or CRC32 by reading the copy back from disk, retries locked files and lists failures, queues jobs per disk, keeps long paths, timestamps, attributes, alternate data streams and optionally ACLs, copies to and from USB drives, SD cards (with safe eject) and phones/cameras over MTP, and plugs into Explorer: right-click menus, Paste with SwiftHaul, Send to, the right-drag menu, the Windows 11 main menu and an optional drag-and-drop replacement. MIT License.

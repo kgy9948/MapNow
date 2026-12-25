@@ -16,7 +16,7 @@
     <ApplicationIcon>app.ico</ApplicationIcon>
     <PlatformTarget>AnyCPU</PlatformTarget>
     <Prefer32Bit>false</Prefer32Bit>
-    <Version>1.6.0</Version>
+    <Version>1.7.0</Version>
     <Product>SwiftHaul</Product>
     <Company>NAMU.LABS</Company>
     <AssemblyTitle>SwiftHaul</AssemblyTitle>
@@ -45,9 +45,17 @@
     <Reference Include="System.IO.Compression.FileSystem" />
   </ItemGroup>
   <ItemGroup>
-    <Compile Remove="docs\**;bin\**;obj\**;shellext\**;bench\**;tests\**" />
+    <Compile Remove="docs\**;bin\**;obj\**;shellext\**;bench\**;tests\**;service\**" />
     <EmbeddedResource Include="src\i18n_en.tsv" LogicalName="i18n_en.tsv" />
     <EmbeddedResource Include="src\Kit\kit.i18n_en.tsv" LogicalName="kit.i18n_en.tsv" />
+    <EmbeddedResource Include="branding\search.ico" LogicalName="mode.search.ico" />
+    <EmbeddedResource Include="branding\mv.ico" LogicalName="mode.mv.ico" />
+    <EmbeddedResource Include="branding\command.ico" LogicalName="mode.command.ico" />
     <None Include="shellext\MapNowShell.dll" Condition="Exists('shellext\MapNowShell.dll')" CopyToOutputDirectory="PreserveNewest" Link="MapNowShell.dll" />
   </ItemGroup>
+  <!-- 색인 서비스 (service\)를 먼저 만들어 앱 안에 넣음. 꺼내서 쓰는 것은 ServiceSetup.cs -->
+  <Target Name="IndexService" BeforeTargets="AssignTargetPaths">
+    <Exec Command="dotnet build &quot;$(MSBuildProjectDirectory)\service\SwiftIndex.csproj&quot; -c Release -nologo -v q -o &quot;$(MSBuildProjectDirectory)\obj\svc&quot;" StandardOutputImportance="low" />
+    <ItemGroup><EmbeddedResource Include="obj\svc\SwiftIndex.exe" LogicalName="SwiftIndex.exe" /></ItemGroup>
+  </Target>
 </Project>

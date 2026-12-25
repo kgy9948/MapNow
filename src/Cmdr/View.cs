@@ -132,6 +132,8 @@ namespace MapNow
     {
         readonly TextPane _t = new TextPane { Dock = DockStyle.Fill, Visible = false, Numbers = false }; readonly PicPane _p = new PicPane { Dock = DockStyle.Fill, Visible = false }; readonly TList _l = new TList { Dock = DockStyle.Fill, Visible = false, Sortable = false }; readonly Label _m; readonly TList _d = new TList { Dock = DockStyle.Right, Width = T.Dpi(320), Sortable = false }; string _cur; int _gen;
         public PreviewBox() { var t = T.Cur; BackColor = t.Surface; _m = new Label { Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleCenter, ForeColor = t.SubText, BackColor = t.Surface, UseMnemonic = false }; _l.Col("이름", 420).Col("크기", 100, 1).Col("수정한 날짜", 140); _d.Col("항목", 110).Col("값", 200); Controls.Add(_t); Controls.Add(_p); Controls.Add(_l); Controls.Add(_m); Controls.Add(_d); }
+        /// <summary>좁고 긴 자리: 정보를 아래로</summary>
+        public void Tall() { _d.Dock = DockStyle.Bottom; _d.Height = T.Dpi(190); }
         void Only(Control c) { _t.Visible = c == _t; _p.Visible = c == _p; _l.Visible = c == _l; _m.Visible = c == _m; }
         public void Show_(VItem v)
         {

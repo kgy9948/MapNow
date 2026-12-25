@@ -159,10 +159,12 @@ namespace NowKit
         public System.Collections.Generic.List<string> NavKeys() => Nav.Items.Where(i => !i.Separator).Select(i => i.Key).ToList();
 
         /// <summary>카드 페이지 틀 (스크롤 · 카드 폭 맞춤)</summary>
+        [System.Runtime.InteropServices.DllImport("uxtheme.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode)] static extern int SetWindowTheme(IntPtr h, string app, string id);
         public static Control CardHost(Action<FlowLayoutPanel> build)
         {
             var t = T.Cur;
             var host = new Panel { Dock = DockStyle.Fill, AutoScroll = true, BackColor = t.Window, Padding = new Padding(T.Dpi(28), T.Dpi(20), T.Dpi(20), T.Dpi(12)) };
+            if (t.Dark) host.HandleCreated += (s, e) => SetWindowTheme(host.Handle, "DarkMode_Explorer", null);   // 어두운 테마에서 흰 스크롤 막대가 나오지 않게
             var flow = new FlowLayoutPanel { FlowDirection = FlowDirection.TopDown, WrapContents = false, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, BackColor = t.Window, Location = new Point(T.Dpi(28), T.Dpi(20)), Margin = Padding.Empty };
             host.Controls.Add(flow);
             build(flow);

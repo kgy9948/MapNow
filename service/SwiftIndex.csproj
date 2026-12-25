@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- 색인 서비스: 파일 이름표(MFT · USN 저널)를 읽어 이 PC 에 로그인한 관리자에게만 알려 줌. 앱 안에 리소스로 들어가고, 사용자가 켤 때만 설치됨 -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType><TargetFramework>net48</TargetFramework><LangVersion>latest</LangVersion><Nullable>disable</Nullable><AllowUnsafeBlocks>true</AllowUnsafeBlocks><AssemblyName>SwiftIndex</AssemblyName><RootNamespace>MapNow.Service</RootNamespace>
+    <PlatformTarget>AnyCPU</PlatformTarget><Prefer32Bit>false</Prefer32Bit><Version>1.0.0</Version><Product>SwiftHaul</Product><Company>NAMU.LABS</Company><AssemblyTitle>SwiftHaul index service</AssemblyTitle><DebugType>none</DebugType><Deterministic>true</Deterministic>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath><ApplicationIcon>..\app.ico</ApplicationIcon><EnableDefaultCompileItems>false</EnableDefaultCompileItems><IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+  </PropertyGroup>
+  <ItemGroup><PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" /><Reference Include="System.ServiceProcess" /><Reference Include="System.Core" /></ItemGroup>
+  <ItemGroup><Compile Include="Main.cs;Server.cs;..\src\Find\Ntfs.cs;..\src\Find\Usn.cs;..\src\Find\Proto.cs" /></ItemGroup>
+</Project>

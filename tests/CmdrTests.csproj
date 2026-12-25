@@ -15,7 +15,7 @@
     
     <PlatformTarget>AnyCPU</PlatformTarget>
     <Prefer32Bit>false</Prefer32Bit>
-    <Version>1.6.0</Version>
+    <Version>1.7.0</Version>
     <Product>SwiftHaul</Product>
     <Company>NAMU.LABS</Company>
     <AssemblyTitle>SwiftHaul</AssemblyTitle>
@@ -44,7 +44,7 @@
     <Reference Include="System.IO.Compression.FileSystem" />
   </ItemGroup>
   <ItemGroup>
-    <Compile Remove="bin\**;obj\**" /><Compile Include="..\src\**\*.cs" />
+    <Compile Remove="bin\**;obj\**" /><Compile Include="..\src\**\*.cs" /><Compile Include="..\service\Server.cs" />
     <EmbeddedResource Include="..\src\i18n_en.tsv" LogicalName="i18n_en.tsv" />
     <EmbeddedResource Include="..\src\Kit\kit.i18n_en.tsv" LogicalName="kit.i18n_en.tsv" />
   </ItemGroup>

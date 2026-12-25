@@ -18,7 +18,7 @@ namespace MapNow
     {
         public static readonly List<Cmd> All = new List<Cmd>(); static readonly Dictionary<string, Cmd> _by = new Dictionary<string, Cmd>(); static Dictionary<Keys, string> _keys;
         public static Cmd Find(string id) => id != null && _by.TryGetValue(id, out var c) ? c : null;
-        static string _cat; static void A(string id, string title, string key, Action<Fm> run, Func<Fm, bool> when = null, Func<Fm, bool> on = null, string alias = null) { var c = new Cmd { Id = id, Cat = _cat, Title = title, Key = key ?? "", Run = run, When = when, On = on, Alias = alias }; All.Add(c); _by[id] = c; }
+        static string _cat; static void A(string id, string title, string key, Action<Fm> run, Func<Fm, bool> when = null, Func<Fm, bool> on = null, string alias = null) { title = title.Replace("{S}", Modes.Search.Name).Replace("{M}", Modes.MV.Name); var c = new Cmd { Id = id, Cat = _cat, Title = title, Key = key ?? "", Run = run, When = when, On = on, Alias = alias }; All.Add(c); _by[id] = c; }
 
         // ── 언제 쓸 수 있는지 ──
         static List<VItem> T_(Fm f) => f.Act.Grid.Targets(); static Place K(Fm f) => Vfs.KindOf(f.Act.Loc);
@@ -70,6 +70,7 @@ namespace MapNow
             A("clip.path", "전체 경로 복사", "Ctrl+Shift+C", f => Txt(T_(f).Count > 0 ? string.Join("\r\n", P(T_(f))) : f.Act.Loc)); A("clip.name", "이름만 복사", "", f => Txt(string.Join("\r\n", T_(f).Select(v => v.Name))), Any); A("clip.unc", "네트워크 경로(UNC)로 복사", "", f => Txt(string.Join("\r\n", P(T_(f)).Select(ShellX.Unc))), Loc); A("clip.list", "목록을 표로 복사", "", f => Txt(FileDlg.ListText(f, "\t")), f => K(f) != Place.Home); A("clip.listsave", "목록을 CSV 로 저장…", "", f => FileDlg.SaveText(f, "list.csv", FileDlg.ListText(f, ",")), f => K(f) != Place.Home);
 
             _cat = "찾기 · 비교";
+            A("find.index", "{S} 로 이 폴더 안에서 바로 찾기", "Ctrl+Shift+F", f => { var l = f.Act.Loc; f.Host.SetMode(Modes.Search, "search"); f.Host.Search?.SetText(l.Length > 3 && Vfs.KindOf(l) == Place.Local ? "under:\"" + l + "\" " : "", true); }, null, null, "swiftsearch");
             A("find.open", "파일 찾기…", "Alt+F7", f => FindForm.Open(f, 0), null, null, "find"); A("find.dups", "같은 파일(중복) 찾기…", "", f => FindForm.Open(f, 1), null, null, "dup"); A("cmp.marks", "두 창 비교해서 표시", "Shift+F2", f => FileDlg.Compare(f), f => FmState.Dual); A("cmp.clear", "비교 색 지우기", "", f => { f.Marks[0] = f.Marks[1] = null; foreach (var p in f.Panes) p.Paint_(); }, f => f.Marks[0] != null); A("cmp.sync", "두 폴더 맞추기(동기화)…", "Ctrl+Shift+S", f => SyncForm.Open(f), f => FmState.Dual && Vfs.Writable(f.Panes[0].Loc) && Vfs.Writable(f.Panes[1].Loc), null, "sync");
             A("cmp.files", "두 파일 비교…", "Ctrl+Shift+D", f => { var t = Files(f); VItem a = t[0], b = t.Count > 1 ? t[1] : f.Oth.Grid.Items.FirstOrDefault(v => !v.Dir && v.Name == a.Name) ?? f.Oth.Grid.Targets().FirstOrDefault(v => !v.Dir); if (b == null) throw new IOException(I18n.T("비교할 다른 파일을 고르세요 (두 개 표시하거나 반대쪽 창에서 하나).")); f.Fetched(a, x => f.Fetched(b, y => CompareForm.Open(f.Host, x, y))); }, f => K(f) != Place.Home && Files(f).Count > 0, null, "diff");
 

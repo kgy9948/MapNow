@@ -439,7 +439,7 @@ namespace MapNow
         [DllImport("shell32.dll", CharSet = CharSet.Unicode)] static extern int SHCreateItemFromParsingName(string p, IntPtr bc, ref Guid riid, [MarshalAs(UnmanagedType.Interface)] out IImageFactory o);
         [DllImport("gdi32.dll")] static extern bool DeleteObject(IntPtr h);
         [ComImport, Guid("bcc18b79-ba16-442f-80c4-8a59c30c463b"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)] interface IImageFactory { [PreserveSig] int GetImage(Size s, int flags, out IntPtr hbm); }
-        public static event Action Ready;
+        public static event Action Ready; public static void Poke() => Ready?.Invoke();
         static readonly Dictionary<string, Image> _ic = new Dictionary<string, Image>(StringComparer.OrdinalIgnoreCase), _th = new Dictionary<string, Image>(StringComparer.OrdinalIgnoreCase);
         static readonly Dictionary<string, string> _type = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         static readonly LinkedList<(string key, Action work)> _q = new LinkedList<(string, Action)>(); static readonly HashSet<string> _pend = new HashSet<string>(StringComparer.OrdinalIgnoreCase); static Thread[] _w;

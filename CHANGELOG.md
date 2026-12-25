@@ -1,5 +1,23 @@
 # Changelog
 
+## 1.7.0 (2026-12-25) — 세 가지 모드와 SwiftSearch · Three modes and SwiftSearch
+- **세 가지 모드**: SwiftSearch(찾기) · SwiftMV(복사 · 이동) · SwiftCommand(두 창). 창 위쪽 단추나 Alt+1 · 2 · 3 으로 창을 닫지 않고 바꿉니다. 업데이트한 뒤 한 번 묻고, 그대로 두면 예전처럼 두 창으로 켜집니다. 켤 때마다 묻기 · 마지막 모드로 · 모드마다 시작 메뉴 / 바탕 화면 바로 가기는 설정에서
+- **SwiftSearch**: 이름만 치면 모든 드라이브에서 바로 찾습니다. Everything 과 같은 찾기 말, 초성(ㅅㅈ → 사진), 한/영을 잘못 놓고 친 말(dkssud → 안녕), 거르개 · 즐겨 찾는 말 · 찾은 말 기록, 미리보기, 그림으로 보기, 목록 저장(csv · txt · efu · json)과 efu 열기
+- **찾기 단축키** (고르기 전에는 꺼져 있음): 큰 창으로 또는 화면 위쪽의 막대로. 막대는 프로그램을 열고 간단한 셈도 합니다. Esc 를 누르면 쓰던 창으로 돌아가고, 전체 화면 게임 중에는 쉽니다. 로그인할 때 함께 켜기는 원할 때만
+- **색인**: 권한 없이 폴더를 훑고 그 뒤로는 바뀐 것만 따라갑니다. 색인 서비스를 켜면(관리자 확인 한 번) 이름표를 바로 읽어 몇 초 만에, 열 수 없는 폴더까지. 서비스는 읽기만 하고 이 PC 의 관리자에게만 답하며 앱과 함께 지워집니다
+- **Everything 에서 옮겨 오기**: 제외 폴더 · 거르개 · 즐겨찾기 · 단축키를 읽기만 해서 가져옵니다
+- 명령 줄 `swifthaul find` (es.exe 와 비슷한 옵션) · `swifthaul start search | mv | command | bar`
+- 고친 것: 최대화 · 최소화에서 돌아올 때마다 창이 조금씩 길어지던 문제, 모든 사용자용으로 설치한 앱이 업데이트 때 따로 한 벌 더 깔리던 문제, 이미 켜져 있을 때 다시 켜면 창이 앞으로 오지 않던 문제, 어두운 테마 설정 화면의 흰 스크롤 막대, 화면 배율이 100% 가 아닐 때 첫 창의 제목 표시줄이 내용을 가리던 문제
+
+---
+- **Three modes**: SwiftSearch, SwiftMV (copy and move) and SwiftCommand (two panes). Switch with the buttons at the top or Alt+1 · 2 · 3 without closing the window. You are asked once after the update; leave it and the app starts in the two panes as before. Ask every time, last mode used, and Start menu / desktop shortcuts per mode are in Settings
+- **SwiftSearch**: type a name and find it on every drive at once. Everything's search language, Korean initial consonants, words typed in the wrong keyboard language, filters, saved searches, history, preview, thumbnails, lists saved as csv, txt, efu or json, and efu files opened
+- **Search hotkey** (off until you choose one): as a full window or as a bar near the top of the screen that also starts programs and does sums. Esc returns to the window you were using; it pauses in full-screen games. Starting with Windows only if you want it
+- **Index**: goes through the folders without any rights and then only follows changes. With the index service (one administrator prompt) the name table is read directly: seconds, including folders you can't open. The service only reads, answers only administrators of this PC and is removed with the app
+- **Bring over from Everything**: excluded folders, filters, bookmarks and the hotkey, by reading only
+- Command line `swifthaul find` (options like es.exe) and `swifthaul start search | mv | command | bar`
+- Fixed: the window grew a little each time it came back from maximised or minimised; an app installed for all users got a second copy when updating; starting the app again did not bring its window forward; white scroll bars in dark settings; at display scales other than 100 % the first window's title bar covered some content
+
 ## 1.6.0 (2026-12-25) — 새 이름 SwiftHaul · New name: SwiftHaul
 - **MapNow 의 이름이 SwiftHaul 로 바뀌었습니다.** 설정과 기록은 그대로 이어집니다. 옛 명령 `mapnow` 도 계속 쓸 수 있습니다
 - 아이콘 · 시작 애니메이션 · 강조 색을 새로 만들었습니다

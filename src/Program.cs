@@ -7,6 +7,7 @@ using System.Threading;
 using System.Windows.Forms;
 using NowKit;
 using NowKit.UI;
+using MapNow.Find;
 
 namespace MapNow
 {
@@ -21,16 +22,19 @@ namespace MapNow
                 DescKo = "탐색기보다 빠른 파일 복사 · 이동", DescEn = "Fast file copy and move",
                 UpdateKo = "복사 · 이동이 모두 끝난 뒤에 설치합니다. 작업이 남아 있으면 시작하지 않습니다.",
                 UpdateEn = "This installs only after every copy and move has finished. It will not start while jobs remain.",
-                NeedsAdmin = false, ExtraThemes = false, Cli = true,
+                NeedsAdmin = false, ExtraThemes = false, Cli = true, TrayArg = "--tray",
+                Auto = new AutoStartSpec { Modes = new[] { "normal" }, Notes = new Dictionary<string, string> { ["normal"] = "로그인하면 창 없이 알림 영역에서 기다립니다. 찾기 단축키를 바로 쓸 수 있습니다." }, NoAdmin = "SwiftHaul 은 관리자 권한으로 저절로 켜지지 않습니다. 모든 폴더의 빠른 색인은 설정 › 찾기 색인 의 색인 서비스가 맡습니다." },
             };
+            if (AutoStart.Handle(args, out int ac)) return ac;
             if (Updater.HandleApplyUpdate(args)) return 0;
             if (args.Length >= 2 && args[0] == "--shot-setup") { SetupWizard.Shot(args); return 0; }
             if (args.Length >= 2 && args[0] == "--shot") { DevShot.Run(args, () => { MainForm.Demo(); return new MainForm(null); }); return 0; }
+            if (args.Length > 0 && args[0].StartsWith("--index-")) return ServiceSetup.Admin(args);
             if (args.Length > 0 && args[0] == "--win11-trust") return Win11Menu.TrustCli(true);
             if (args.Length > 0 && args[0] == "--win11-untrust") return Win11Menu.TrustCli(false);
             if (args.Length > 0 && args[0] == "--unregister")
             {
-                Shell.RemoveAll();
+                Shell.RemoveAll(); Modes.RemoveLinks(); AutoStart.RemoveRun(); ServiceSetup.RemoveWithApp();
                 try { Win11Menu.Apply(false, false); if (Kit.IsAdmin) Win11Menu.TrustCli(false); } catch { }
                 return 0;
             }
@@ -39,13 +43,17 @@ namespace MapNow
             if (args.Length > 0 && args[0] == "open") return Verb("open", args.Skip(1).ToList());
             if (args.Length > 0 && !args[0].StartsWith("--")) return CliMain(args);
             if (args.Length > 0 && (args[0] == "--help" || args[0] == "-h" || args[0] == "/?")) return CliMain(new[] { "help" });
+            var auto = AutoStart.Begin(args); bool back = auto != null && !auto.Window || args.Contains("--tray"); var want = Modes.All.FirstOrDefault(m => args.Contains(m.Arg)); Dictionary<string, object> first = null;
+            if (want != null) { int i = Array.IndexOf(args, want.Arg); first = MiniJson.O("op", "mode", "mode", want.Id, "text", string.Join(" ", args.Skip(i + 1).Where(x => !x.StartsWith("--")))); }
+            if (args.Contains("--bar")) first = MiniJson.O("op", "bar");
+            if (first == null && back && Shell.SendToRunning(MiniJson.O("op", "nop"))) return 0; if (first != null) { first["id"] = Guid.NewGuid().ToString("N"); if (Shell.SendToRunning(first)) return 0; }
             if (!Kit.SingleInstance()) return 0;
             SetupWizard.MarkExistingUser();
             Shell.Refresh();
             Shell.Sync();
-            System.Threading.Tasks.Task.Run(() => Win11Menu.Sync());   // Windows 11 기본 메뉴: 업데이트로 판이 바뀌었으면 다시 등록 (UAC 없이)
-            Kit.RunGui(() => new MainForm(null));
-            return 0;
+            System.Threading.Tasks.Task.Run(() => { if (App.Test.Length == 0) Win11Menu.Sync(); });   // Windows 11 기본 메뉴: 업데이트로 판이 바뀌었으면 다시 등록 (UAC 없이)
+            Kit.RunGui(() => new Host(first, back));
+            return Kit.ExitCode;
         }
 
         static void Gui()
@@ -99,7 +107,7 @@ namespace MapNow
                 {
                     SetupWizard.MarkExistingUser();
                     Shell.Refresh();
-                    Kit.RunGui(() => new MainForm(req));
+                    Kit.RunGui(() => new Host(req, false));
                     return 0;
                 }
                 Thread.Sleep(200);   // 다른 MapNow 가 막 켜지는 중
@@ -143,6 +151,9 @@ namespace MapNow
                     case "disk": case "disks": return DiskCmd(a);
                     case "devices": case "device": return DevicesCmd();
                     case "shell": return ShellCmd(a);
+                    case "find": case "search": case "f": return FindCli.Run(a);
+                    case "start": return StartCmd(a);
+                    case "autostart": return AutoStart.Cli(a);
                     case "update": return Updater.Command(a);
                     case "version": Cli.Out("SwiftHaul " + Kit.Version); return 0;
                     case "help": case "-h": case "--help": case "/?": Help(); return 0;
@@ -172,6 +183,8 @@ namespace MapNow
                 ("  --streams <줄 수>  --mtp", "휴대폰 ADB 동시 줄 수 (기본 8) · ADB 대신 MTP 로"),
                 ("devices", "USB · SD 카드와 휴대폰 · 기기(MTP) 목록 — 휴대폰은 mtp:기기\\저장소\\폴더 로 씀"),
                 ("disk <경로>...", "디스크 종류 · 물리 디스크 번호 · 자동으로 고를 설정 보기"),
+                (FindCli.Help[0], FindCli.Help[1]), (FindCli.Help[2], FindCli.Help[3]), (FindCli.Help[4], FindCli.Help[5]), (FindCli.Help[6], FindCli.Help[7]), (FindCli.Help[8], FindCli.Help[9]), (FindCli.Help[10], FindCli.Help[11]), (FindCli.Help[12], FindCli.Help[13]),
+                ("start search [찾기 말] | mv | command | bar", "그 모드로 열기 (bar = 찾기 막대)"),
                 ("open <폴더> [반대쪽 폴더]", "파일 화면(두 창)을 그 폴더로 열기"),
                 ("shell on|off|status", "탐색기 오른쪽 클릭 · 보내기 · 오른쪽 끌기 메뉴"),
                 ("version", "버전") })
@@ -179,6 +192,13 @@ namespace MapNow
             Cli.Out("");
             Cli.Out(I18n.T("예: swifthaul copy D:\\사진 E:\\백업 --verify   ·   swifthaul move *.iso E:\\이미지 --skip"));
             Cli.Out(I18n.T("    swifthaul copy D:\\음악 \"mtp:Galaxy S24\\내부 저장공간\\Music\"   ·   swifthaul copy \"mtp:Galaxy S24\\내부 저장공간\\DCIM\" D:\\사진"));
+        }
+
+        /// <summary>창을 그 모드로 (켜져 있으면 그 창을)</summary>
+        static int StartCmd(List<string> a)
+        {
+            string id = a.FirstOrDefault()?.ToLowerInvariant() ?? ""; var m = Modes.Of(id) ?? Modes.All.FirstOrDefault(x => string.Equals(x.Name, id, StringComparison.OrdinalIgnoreCase)); if (m == null && id != "bar") { Cli.Err(I18n.T("모드를 주세요: search · mv · command · bar")); return 2; }
+            using (System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(Kit.ExePath, id == "bar" ? "--bar" : m.Arg + (a.Count > 1 ? " " + Kit.JoinArgs(a.Skip(1)) : "")) { UseShellExecute = false })) { } return 0;
         }
 
         static int DiskCmd(List<string> a)

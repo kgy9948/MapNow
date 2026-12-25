@@ -8,7 +8,7 @@ using System.Threading;
 using NowKit;
 namespace MapNow
 {
-    static class Tests
+    static partial class Tests
     {
         static int _ok, _bad; static string R;
         static void Eq(string n, object a, object b) { if (Equals(a?.ToString(), b?.ToString())) _ok++; else { _bad++; Console.WriteLine("FAIL " + n + "\n   got  " + a + "\n   want " + b); } }
@@ -19,9 +19,9 @@ namespace MapNow
 
         [STAThread] static int Main(string[] a)
         {
-            Console.OutputEncoding = Encoding.UTF8; R = Path.GetFullPath(a[0]); if (Directory.Exists(R) && Directory.EnumerateFileSystemEntries(R).Any()) { Console.WriteLine("빈 폴더를 주세요"); return 2; } Directory.CreateDirectory(R);
+            Console.OutputEncoding = Encoding.UTF8; if (a.Length > 0 && a[0].StartsWith("--")) return FindTool(a); R = Path.GetFullPath(a[0]); if (Directory.Exists(R) && Directory.EnumerateFileSystemEntries(R).Any()) { Console.WriteLine("빈 폴더를 주세요"); return 2; } Directory.CreateDirectory(R);
             Kit.Meta = new AppMeta { Name = "MapNowTests", Repo = "x/x", DescKo = "", DescEn = "" }; File.WriteAllText(Path.Combine(Kit.ExeDir, "portable.txt"), ""); I18n.Init("ko"); Kit.Set("conflict", "overwrite");
-            foreach (var m in typeof(Tests).GetMethods(System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic).Where(m => m.Name.StartsWith("T_"))) Try(m.Name, () => { try { m.Invoke(null, null); } catch (System.Reflection.TargetInvocationException ex) { throw ex.InnerException; } });
+            foreach (var m in typeof(Tests).GetMethods(System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic).Where(m => m.Name.StartsWith("T_") && (a.Length < 2 || m.Name.StartsWith("T_" + a[1])))) Try(m.Name, () => { try { m.Invoke(null, null); } catch (System.Reflection.TargetInvocationException ex) { throw ex.InnerException; } });
             Console.WriteLine($"ok {_ok} · fail {_bad}"); return _bad == 0 ? 0 : 1;
         }
 

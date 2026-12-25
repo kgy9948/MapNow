@@ -7,13 +7,14 @@ using System.Linq;
 using System.Windows.Forms;
 using NowKit;
 using NowKit.UI;
+using MapNow.Find;
 
 namespace MapNow
 {
     public sealed class MainForm : KitForm
     {
         static Dictionary<string, object> _pending;
-        static bool _listening, _fromShell;
+        static bool _fromShell;
         static NotifyIcon _tray;
         static readonly List<string> _newSrc = new List<string>();
         static string _newDest;
@@ -28,21 +29,22 @@ namespace MapNow
         {
             Cur = this;
             if (req != null) _pending = req;
+            AddFillPage("search", "찾기", "\uE721", BuildSearch);
             AddFillPage("files", "파일", "\uE8B7", BuildFiles);
             AddFillPage("jobs", "작업", "\uE8AB", BuildJobs);
             AddPage("new", "새 작업", "\uE710", BuildNew);
             ExtraSettings = BuildMore;
-            AddSettingsPage();
+            AddSettingsPage(); _menu = Nav.Items.ToList(); Menu_();
+            _modes = new ModeBar { Height = TitleH }; _modes.Pick += m => SetMode(m); Controls.Add(_modes); _modes.BringToFront(); Text = Title(Modes.Now); PlaceModes();
             AllowDrop = true;
             DragEnter += (s, e) => { if (e.Data.GetDataPresent(DataFormats.FileDrop)) e.Effect = DragDropEffects.Copy; };
             DragDrop += (s, e) => { if (e.Data.GetData(DataFormats.FileDrop) is string[] f) BeginInvoke(new Action(() => AddSources(f))); };
             Jobs.Changed += OnJobsChanged;
             Shown += (s, e) =>
             {
-                if (!_listening && !DevShot.On) { _listening = true; Shell.Listen(r => Post(() => Cur?.Handle(r))); }
-                bool first = _pending == null && !SetupWizard.Done && !DevShot.On;
+                Modes.Identify(this, Modes.Now); bool first = _pending == null && !SetupWizard.Done && !DevShot.On;
                 if (_pending != null) { if (MiniJson.Str(_pending, "op") != "open") ShowPage("jobs"); var p = _pending; _pending = null; BeginInvoke(new Action(() => Handle(p))); }
-                if (first) BeginInvoke(new Action(() => SetupWizard.Open(this, null)));
+                if (first) BeginInvoke(new Action(() => { SetupWizard.Open(this, null); AfterAsk(); })); else if (!Modes.Asked && !DevShot.On && !Rebuilding) BeginInvoke(new Action(() => { var m = ModePicker.Ask(this, true); if (m != null) SetMode(m); AfterAsk(); }));
             };
             FormClosing += (s, e) =>
             {
@@ -62,6 +64,29 @@ namespace MapNow
             };
         }
 
+        // ═══════════ 모드: 같은 창에서 내용만 바꿈 ═══════════
+        readonly ModeBar _modes; readonly List<TNav.Item> _menu; public SearchView Search => SearchView.Live != null && Page == "search" ? SearchView.Live : null;
+        static readonly Dictionary<string, string> _at = new Dictionary<string, string>();   // 모드마다 보던 화면
+        static string Home(Mode m) => m == Modes.Search ? "search" : m == Modes.MV ? "jobs" : "files";
+        /// <summary>왼쪽 메뉴를 모드에 맞게</summary>
+        void Menu_() { var on = Modes.Now == Modes.Search ? new[] { "search", "settings" } : Modes.Now == Modes.MV ? new[] { "jobs", "new", "settings" } : new[] { "files", "jobs", "new", "settings" }; Nav.Items.Clear(); foreach (var i in _menu) if (i.Separator || on.Contains(i.Key)) Nav.Items.Add(i); Nav.Invalidate(); if (Page == null && Fresh) { StartPage = Home(Modes.Now); Fresh = false; } }
+        /// <summary>새로 여는 창 (테마를 바꿔 다시 만든 창이면 보던 화면 그대로)</summary>
+        public static bool Fresh = true; static string Title(Mode m) => m.Name + " — " + Kit.Meta.Name;
+        public void SetMode(Mode m, string page = null)
+        {
+            if (m == null) return; bool same = m == Modes.Now; if (same && page == null && Page != null) { if (Page == "settings") ShowPage(Home(m)); return; } if (Page != null && Page != "settings") _at[Modes.Now.Id] = Page; Modes.Now = m; Modes.Last = m; Menu_(); Text = Title(m); ShowPage(page ?? (_at.TryGetValue(m.Id, out var p) ? p : Home(m))); _modes.Invalidate(); Invalidate(new Rectangle(0, 0, Width, TitleH)); Modes.Identify(this, m);
+        }
+        void PlaceModes() { if (_modes == null) return; int x = T.Dpi(36), room = Math.Max(T.Dpi(120), ClientSize.Width - T.Dpi(142) - x); _modes.Small = _modes.Wanted(false) > room; _modes.SetBounds(x, 0, room, TitleH - 1); _modes.Invalidate(); }
+        protected override void OnResize(EventArgs e) { base.OnResize(e); PlaceModes(); }
+        /// <summary>처음 물음이 끝난 뒤: 고른 대로</summary>
+        void AfterAsk() { Modes.Asked = true; Host.Cur?.ApplyHotkey(true); var m = Modes.AtStart(); if (m != null && m != Modes.Now) SetMode(m); }
+        public void Do(Dictionary<string, object> r) => Handle(r);
+        protected override void OnFormClosing(FormClosingEventArgs e)
+        {
+            // 뒤에서 기다릴 것이면 창만 닫음: 업데이트 설치는 완전히 끝낼 때
+            bool k = Kit.Relaunching; if (Host.Cur?.Stay == true && e.CloseReason == CloseReason.UserClosing) Kit.Relaunching = true; try { base.OnFormClosing(e); } finally { Kit.Relaunching = k; }
+        }
+
         static void Post(Action a)
         {
             var f = Cur;
@@ -77,7 +102,6 @@ namespace MapNow
             try
             {
                 if (WindowState == FormWindowState.Minimized) WindowState = FormWindowState.Normal;
-                Activate(); BringToFront();
                 string op = MiniJson.Str(req, "op") ?? "ask", dest = MiniJson.Str(req, "dest");
                 if (op == "open") { if (Page != "files") ShowPage("files"); var d2 = MiniJson.Str(req, "dest2"); if (!string.IsNullOrEmpty(d2)) Fm.Cur.Oth.GoText(d2); if (!string.IsNullOrEmpty(dest)) Fm.Cur.Act.GoText(dest); return; }
                 var src = (MiniJson.Arr(MiniJson.Get(req, "src")) ?? new List<object>()).OfType<string>().Where(x => x.Trim().Length > 0).ToList();
@@ -97,7 +121,7 @@ namespace MapNow
         {
             var j = Jobs.Add(spec, x => { x.Ask = AskUi; x.Confirm = ConfirmUi; x.Finished += OnFinished; });
             _sel = j;
-            Post(() => { Cur?.ShowPage("jobs"); });
+            Post(() => { if (Modes.Now == Modes.Search) Cur?.SetMode(Modes.MV, "jobs"); else Cur?.ShowPage("jobs"); });
             return j;
         }
 
@@ -106,21 +130,21 @@ namespace MapNow
 
         // ═══════════ 파일 (두 창 파일 관리자) ═══════════
         Control BuildFiles() { Nav.Visible = false; return new Fm(this); }
-        protected override void OnLeavePage(string key) { if (key == "files") Nav.Visible = true; }
-        protected override bool ProcessCmdKey(ref Message msg, Keys keyData) { if (Page == "files" && Fm.Cur != null && Fm.Cur.Key(keyData)) return true; return base.ProcessCmdKey(ref msg, keyData); }
+        Control BuildSearch() { Nav.Visible = false; return new SearchView(this, null); }
+        protected override void OnLeavePage(string key) { if (key == "files" || key == "search") Nav.Visible = true; }
+        protected override bool ProcessCmdKey(ref Message msg, Keys keyData) { if ((keyData & Keys.Modifiers) == Keys.Alt && (keyData & Keys.KeyCode) >= Keys.D1 && (keyData & Keys.KeyCode) <= Keys.D3) { SetMode(Modes.All[(keyData & Keys.KeyCode) - Keys.D1]); return true; } if (Page == "search" && Search != null && Search.Key(keyData)) return true; if (Page == "files" && Fm.Cur != null && Fm.Cur.Key(keyData)) return true; return base.ProcessCmdKey(ref msg, keyData); }
 
         static (ConflictChoice, bool) AskUi(Job j, ConflictInfo ci)
         {
             var res = (ConflictChoice.Skip, false);
-            var f = Cur;
-            if (f == null || f.IsDisposed) return res;
-            try { f.Invoke(new Action(() => { _sel = j; if (f.Page != "files") { f.ShowPage("jobs"); f.Activate(); } res = Dlg.Conflict(f, ci); })); } catch { }
+            var f = Cur; if (f == null || f.IsDisposed) { try { Host.Cur?.Invoke(new Action(() => res = Dlg.Conflict(Form.ActiveForm, ci))); } catch { } return res; }
+            try { f.Invoke(new Action(() => { _sel = j; if (f.Page != "files" && f.Page != "search") { f.ShowPage("jobs"); f.Activate(); } res = Dlg.Conflict(f, ci); })); } catch { }
             return res;
         }
         static bool ConfirmUi(Job j, string msg)
         {
             bool ok = false; var f = Cur;
-            if (f == null || f.IsDisposed) return false;
+            if (f == null || f.IsDisposed) { try { Host.Cur?.Invoke(new Action(() => ok = Dialogs.Confirm(Form.ActiveForm, msg, "계속", "멈추기", true))); } catch { } return ok; }
             try { f.Invoke(new Action(() => ok = Dialogs.Confirm(f, msg, "계속", "멈추기", true))); } catch { }
             return ok;
         }
@@ -214,7 +238,7 @@ namespace MapNow
             listHost.Controls.Add(list);
 
             // ── 고른 작업 자세히 ──
-            var det = new Panel { Dock = DockStyle.Fill, BackColor = t.Window, Padding = new Padding(T.Dpi(18), T.Dpi(12), T.Dpi(18), T.Dpi(12)), AutoScroll = true };
+            var det = new Panel { Dock = DockStyle.Fill, BackColor = t.Window, Padding = new Padding(T.Dpi(18), T.Dpi(12), T.Dpi(18), T.Dpi(12)), AutoScroll = true }; DarkBars.On(det);
             var title = new Label { AutoSize = false, AutoEllipsis = true, Font = t.Header, ForeColor = t.Text, BackColor = t.Window, Height = T.Fh(32) };
             var path = new Label { AutoSize = false, AutoEllipsis = true, ForeColor = t.SubText, BackColor = t.Window, Height = T.Fh(22) };
             var prog = new TProgress(600);
@@ -459,8 +483,17 @@ namespace MapNow
         }
 
         // ═══════════ 설정 ═══════════
+        public static string StartText() => Modes.Start == "ask" ? I18n.T("켤 때마다 묻기") : Modes.Start == "last" ? I18n.T("마지막에 쓰던 모드로") : (Modes.Of(Modes.Start) ?? Modes.Command).Name;
+        /// <summary>켤 때 들어갈 모드 고르기 (설정 · 처음 설정)</summary>
+        public static TCard ModeCard_(bool shot)
+        {
+            var c = new TCard("모드", "켤 때 들어갈 곳"); var row = PicCard.Flow(c, Modes.All.Select(m => (PicCard)new ModeCard(m)).ToArray()); var last = new TCheck("마지막에 쓰던 모드로 시작", true, "start"); var ask = new TCheck("켤 때마다 묻기", true, "start"); bool own = false; void Show_() { own = true; foreach (ModeCard m in row.Controls) m.On = Modes.Start == m.M.Id; last.Checked = Modes.Start == "last"; ask.Checked = Modes.Start == "ask"; own = false; }
+            foreach (ModeCard k in row.Controls) { k.Click += (s, e) => { if (shot) return; Modes.Start = k.M.Id; Show_(); }; } last.CheckedChanged += (s, e) => { if (!own && !shot && last.Checked) { Modes.Start = "last"; Show_(); } }; ask.CheckedChanged += (s, e) => { if (!own && !shot && ask.Checked) { Modes.Start = "ask"; Show_(); } }; Show_();
+            var lk = new TCheck("시작 메뉴에 모드마다 따로 넣기 (작업 표시줄에서도 아이콘이 따로)") { Checked = Modes.Shortcuts }; lk.CheckedChanged += (s, e) => { if (shot) return; Modes.Shortcuts = lk.Checked; if (Cur != null) Modes.Identify(Cur, Modes.Now); }; Full(c, row); Full(c, L.Row(last, ask)); Full(c, lk); var ds = Modes.All.Select(m => { var d = new TCheck(m.Name) { Checked = !shot && Modes.DeskLink(m) }; d.CheckedChanged += (s, e) => { if (!shot) Modes.SetDesk(m, d.Checked); }; return (Control)d; }).ToArray(); Row(c, "바탕 화면 바로 가기", L.Row(ds)); return c;
+        }
         void BuildMore(FlowLayoutPanel f)
         {
+            f.Controls.Add(ModeCard_(DevShot.On)); f.Controls.Add(FindCards.Hot(this, RefreshPage)); f.Controls.Add(AutoStart.Card(this)); var ix = new TCard("찾기 색인", "드라이브 · 제외할 것 · 색인 서비스 · Everything 에서 옮겨 오기"); var ib = new TButton("색인 설정…", BtnKind.Normal, "\uE713"); ib.Click += (s, e) => IndexForm.Open(this); Full(ix, L.Row(ib, L.Text(Hub.I == null ? I18n.T("찾기를 처음 쓸 때 색인을 만듭니다.") : I18n.F("색인 {0}개", Hub.I.X.Alive.ToString("N0")), true, 520))); f.Controls.Add(ix);
             var su = new TCard("처음 설정", "처음 실행할 때 본 설정 마법사를 다시 엽니다");
             var sb = new TButton("처음 설정 다시…", BtnKind.Normal, "");
             sb.Click += (s, e) => BeginInvoke(new Action(() => SetupWizard.Open(this, RefreshPage)));
