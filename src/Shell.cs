@@ -234,7 +234,7 @@ namespace MapNow
         {
             try
             {
-                using (var c = new NamedPipeClientStream(".", JobPipe, PipeDirection.InOut))
+                using (var c = new NamedPipeClientStream(".", JobPipe, PipeDirection.InOut, PipeOptions.None, System.Security.Principal.TokenImpersonationLevel.Identification))
                 {
                     c.Connect(400);
                     if (!req.ContainsKey("id")) req["id"] = Guid.NewGuid().ToString("N");   // 다시 보내도 한 번만 처리
@@ -264,6 +264,8 @@ namespace MapNow
                             s.WaitForConnection();
                             var sb = new StringBuilder(); var buf = new byte[65536];
                             while (true) { int n = s.Read(buf, 0, buf.Length); if (n <= 0) break; sb.Append(Encoding.UTF8.GetString(buf, 0, n)); if (sb.ToString().EndsWith("\n")) break; }
+                            // 관리자 권한으로 켜져 있으면 관리자 권한인 프로그램의 부탁만 (보통 권한 프로그램이 복사 · 이동을 시켜 관리자 파일을 바꾸지 못하게)
+                            if (Kit.IsAdmin) { bool up = false; try { s.RunAsClient(() => { using (var id = System.Security.Principal.WindowsIdentity.GetCurrent(System.Security.Principal.TokenAccessLevels.Query)) up = Find.Admins.Elevated(id.Token); }); } catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is InvalidOperationException || ex is System.Security.SecurityException) { } if (!up) { s.Write(new[] { (byte)'x' }, 0, 1); continue; } }
                             var req = MiniJson.Obj(MiniJson.Parse(sb.ToString().Trim()));
                             string id = MiniJson.Str(req, "id");
                             if (req != null && (id == null || _seen.Add(id))) got(req);

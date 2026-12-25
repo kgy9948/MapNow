@@ -18,7 +18,13 @@ namespace MapNow.Find
         public static Hub I { get { lock (_il) return _i; } } static Hub _i; static readonly object _il = new object();
         /// <summary>처음 쓸 때 켬 (찾기를 안 쓰면 색인도 메모리도 없음)</summary>
         public static Hub Start() { lock (_il) { if (_i == null) { _i = new Hub(Folder()); _i.Begin(); } return _i; } }
-        public static bool On => _i != null; public static string Folder() => Kit.Portable ? Path.Combine(Kit.DataDir, "index") : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "NAMU.LABS", Kit.Meta.Name, "index");
+        public static bool On => _i != null; static string _dir;
+        /// <summary>색인을 둘 곳: 나만 읽을 수 있는 폴더 (포터블이면 앱 옆이 먼저, 권한을 정할 수 없으면 내 폴더로)</summary>
+        public static string Folder() { lock (_il) return _dir ?? (_dir = Choose(Kit.Portable ? Path.Combine(Kit.DataDir, "index") : null, Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "NAMU.LABS", Kit.Meta.Name, "index"))); }
+        internal static string Choose(string near, string mine)
+        {
+            if (near != null) { if (Private.Make(near)) return near; foreach (var f in new[] { "index.db", "index.db.tmp" }) try { File.Delete(Path.Combine(near, f)); } catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException) { } } if (!Private.Make(mine)) Kit.Log("색인 폴더의 권한을 정하지 못했습니다."); return mine;
+        }
 
         public Index X = new Index(); public string Dir_; string F => Path.Combine(Dir_, "index.db"); public event Action Changed, StateChanged; public bool Loaded { get; private set; }
         readonly Dictionary<string, DriveInfoRow> _rows = new Dictionary<string, DriveInfoRow>(StringComparer.OrdinalIgnoreCase); readonly CancellationTokenSource _stop = new CancellationTokenSource(); readonly AutoResetEvent _wake = new AutoResetEvent(false); Thread _t; volatile bool _seen; volatile bool _poke; int _saved; DateTime _savedAt = DateTime.UtcNow, _driveAt; readonly HashSet<string> _redo = new HashSet<string>(StringComparer.OrdinalIgnoreCase); readonly Dictionary<byte, Watch> _watch = new Dictionary<byte, Watch>(); bool _svc; public string LastError;
@@ -42,7 +48,9 @@ namespace MapNow.Find
         /// <summary>화면에 보이는 동안은 자주(0.5초), 숨어 있으면 뜸하게</summary>
         public void Seen(bool on) { _seen = on; if (on) Wake(); }
         public void Wake() { _poke = true; _wake.Set(); }
-        public void Rescan(string path = null) { lock (_redo) foreach (var r in Rows()) if (path == null || string.Equals(r.Path, path, StringComparison.OrdinalIgnoreCase)) _redo.Add(r.Path); Wake(); }
+        public void Rescan(string path = null) { lock (_redo) foreach (var r in Rows()) if (path == null || string.Equals(r.Path, path, StringComparison.OrdinalIgnoreCase)) { _redo.Add(r.Path); _bad.Remove(KeyOf(r)); } Wake(); }
+        /// <summary>이름표를 통째로 읽지 못한 드라이브: 실패한 수. 한도를 넘었거나 읽을 수 없으면 다시 묻지 않고(사용자가 '다시 읽기' 를 누를 때까지) 폴더를 훑음</summary>
+        readonly Dictionary<string, int> _bad = new Dictionary<string, int>(); const int Never = 100; bool Bad(DriveInfoRow r) { lock (_redo) return _bad.TryGetValue(KeyOf(r), out int n) && n >= 3; }
 
         void Loop()
         {
@@ -96,23 +104,29 @@ namespace MapNow.Find
 
         // ── 드라이브 하나 열기: 따라잡기 → 안 되면 다시 읽기 ──
         static bool Admin = Kit.IsAdmin && App.Test.Length == 0; DateTime _svcAt;
-        bool Service() { if (DateTime.UtcNow - _svcAt < TimeSpan.FromSeconds(60)) return _svc; _svcAt = DateTime.UtcNow; try { _svc = SvcClient.Status().state == 4 && SvcClient.Hello() != null; } catch (Exception) { _svc = false; } return _svc; }
+        bool Service() { if (DateTime.UtcNow - _svcAt < TimeSpan.FromSeconds(60)) return _svc; _svcAt = DateTime.UtcNow; try { _svcRows = SvcClient.Status().state == 4 ? SvcClient.Hello() : null; _svc = _svcRows != null; } catch (Exception) { _svc = false; _svcRows = null; } return _svc; }
+        List<DriveRow> _svcRows; /// <summary>서비스가 아는 그 드라이브가 내가 보는 것과 같은지 (글자만 같고 다른 디스크일 수 있음: subst · 사용자마다 다른 글자)</summary>
+        bool Service(DriveInfoRow r) { if (Bad(r) || !Service()) return false; if (!Same(r) && DateTime.UtcNow - _svcAt > TimeSpan.FromSeconds(10)) { _svcAt = default(DateTime); if (!Service()) return false; } return Same(r); } bool Same(DriveInfoRow r) => _svcRows != null && _svcRows.Any(d => d.Letter == r.Path && d.Guid == r.Guid && d.Serial == r.Serial);
         public void ServiceChanged() { _svcAt = default(DateTime); Rescan(); }
         public bool ByService => _svc;
         void Set(DriveInfoRow r, VolState s, string note = "") { r.State = s; r.Note = note; StateChanged?.Invoke(); }
         void Open(DriveInfoRow r, Vol v, bool redo)
         {
-            bool ntfs = r.Fs == "NTFS"; string how = ntfs && Admin ? "raw" : ntfs && Service() ? "service" : "scan"; if (v != null && v.How.Length > 0 && v.How != how && how != "scan") redo = true;   // 권한이 생겼으면 처음부터 (안 보이던 폴더까지)
+            bool ntfs = r.Fs == "NTFS"; string how = ntfs && Admin && !Bad(r) ? "raw" : ntfs && Service(r) ? "service" : "scan"; if (v != null && v.How.Length > 0 && v.How != how && how != "scan") redo = true;   // 권한이 생겼으면 처음부터 (안 보이던 폴더까지)
             if (v != null && !redo)
             {
-                v.Online = true; try { if (v.ById && v.Journal != 0) { Changes(r, v, how); Done(r, v, how); return; } } catch (JournalGone) { }
-                if (!v.ById && r.Removable) { Done(r, v, how); }
+                v.Online = true; try { if (v.ById && v.Journal != 0) { Changes(r, v, how); _note = ""; Done(r, v, how); return; } } catch (JournalGone) { }
+                if (!v.ById && r.Removable) { _note = ""; Done(r, v, how); }
             }
-            _part = false; Set(r, VolState.Reading); bool fresh = v == null; if (fresh) Write(() => { v = X.AddVol(r.Path); v.Guid = r.Guid; v.Serial = r.Serial; v.Fs = r.Fs; v.Label = r.Label; }); v.Online = true;
-            var seen = fresh ? null : Bits.New(X.Count); int upTo = X.Count; var sw = Stopwatch.StartNew(); if (how != "scan") Full(r, v, how, seen); else Walk(r, v, seen);
+            _part = false; _note = ""; Set(r, VolState.Reading); bool fresh = v == null; if (fresh) Write(() => { v = X.AddVol(r.Path); v.Guid = r.Guid; v.Serial = r.Serial; v.Fs = r.Fs; v.Label = r.Label; }); v.Online = true;
+            var seen = fresh ? null : Bits.New(X.Count); int upTo = X.Count; var sw = Stopwatch.StartNew(); if (how != "scan") try { Full(r, v, how, seen); } catch (Exception ex) when (ex is IOException || ex is System.ComponentModel.Win32Exception || ex is InvalidDataException || ex is TooMuch || ex is OutOfMemoryException || ex is OperationCanceledException && !_stop.IsCancellationRequested)
+                {
+                    // 반쯤 들어온 것은 버리고, 내 권한으로 폴더를 훑음
+                    lock (_redo) { _bad.TryGetValue(KeyOf(r), out int k); _bad[KeyOf(r)] = ex is InvalidDataException || ex is TooMuch || ex is OutOfMemoryException ? Never : k + 1; } Kit.Log("이름표 읽기 실패 (" + how + "): " + ex.GetType().Name); _svcAt = default(DateTime); how = "scan"; Write(() => X.RemoveVol(v)); fresh = true; seen = null; Write(() => { v = X.AddVol(r.Path); v.Guid = r.Guid; v.Serial = r.Serial; v.Fs = r.Fs; v.Label = r.Label; }); v.Online = true; r.Progress = -1; Walk(r, v, null); _note = NoTable;
+                } else { Walk(r, v, seen); if (Bad(r)) _note = NoTable; }
             Write(() => { X.KillOrphans(v); X.Fresh.Clear(); if (seen != null && !_part) X.Sweep(v, seen, upTo); if (fresh) X.BuildOrder(); else X.MergePending(); X.DropTable(); }); v.Scanned = DateTime.UtcNow; v.How = how; r.Note = ""; ScanMs = sw.ElapsedMilliseconds; Done(r, v, how); Tell(true); Save();
         }
-        public long ScanMs; bool _part; void Done(DriveInfoRow r, Vol v, string how) { r.How = how; r.Items = Items(v); Set(r, VolState.Ready); if (!v.ById && !_watch.ContainsKey(v.Id)) lock (_watch) _watch[v.Id] = new Watch(r, Wake); }
+        public long ScanMs; bool _part; string _note = ""; const string NoTable = "파일 이름표를 읽을 수 없어 폴더를 훑음", Holes = "읽지 못한 곳이 있음 — 디스크 검사를 해 보세요"; void Done(DriveInfoRow r, Vol v, string how) { r.How = how; r.Items = Items(v); Set(r, VolState.Ready, _note); if (!v.ById && !_watch.ContainsKey(v.Id)) lock (_watch) _watch[v.Id] = new Watch(r, Wake); }
         void Unwatch(Vol v) { lock (_watch) if (_watch.TryGetValue(v.Id, out var w)) { w.Dispose(); _watch.Remove(v.Id); } }
         unsafe long Items(Vol v) { long n = 0; byte* p = X._vol.P; for (int e = 0; e < X.Count; e++) if (p[e] == v.Id) n++; return n - 1; }
         void Apply(Vol v, List<FileRec> l, ulong[] seen) { if (l.Count == 0) return; Write(() => { foreach (var f in l) X.Upsert(v, f, seen); }); }
@@ -121,9 +135,9 @@ namespace MapNow.Find
         void Full(DriveInfoRow r, Vol v, string how, ulong[] seen)
         {
             v.ById = true; long all = 0, got = 0; var tell = Stopwatch.StartNew(); void Got(List<FileRec> l) { Apply(v, l, seen); got += l.Count; r.Items = got; r.Progress = all > 0 ? Math.Min(1, (double)got / all) : -1; if (tell.ElapsedMilliseconds > 400) { tell.Restart(); Tell(true); } }
-            if (how == "service") SvcClient.All(r.Path[0], (j, u, n) => { v.Journal = j; v.Usn = u; all = n; }, Got, _stop.Token);
-            else using (var d = OpenRaw(r.Path[0])) { var buf = new List<FileRec>(); Answerer.All(d, f => { buf.Add(f); if (buf.Count >= 4000) { Got(buf); buf = new List<FileRec>(); } }, (j, u, n) => { v.Journal = j; v.Usn = u; all = n; }, _stop.Token); Got(buf); }
-            r.Progress = -1;
+            long skipped = 0; if (how == "service") skipped = SvcClient.All(r.Path[0], (j, u, n) => { v.Journal = j; v.Usn = u; all = n; }, Got, _stop.Token);
+            else using (var d = OpenRaw(r.Path[0])) { var buf = new List<FileRec>(); skipped = Answerer.All(d, f => { buf.Add(f); if (buf.Count >= 4000) { Got(buf); buf = new List<FileRec>(); } }, (j, u, n) => { v.Journal = j; v.Usn = u; all = n; }, _stop.Token); Got(buf); }
+            r.Progress = -1; if (skipped > 0) { _part = true; _note = Holes; }   // 읽지 못한 곳이 있으면 '안 보였으니 지워졌다' 고 하지 않음
         }
         /// <summary>(시험용) 이미지로</summary>
         public static Func<char, IRawVol> OpenRaw = c => new RawVol(c);
@@ -144,8 +158,8 @@ namespace MapNow.Find
 
         void Follow(DriveInfoRow r, Vol v)
         {
-            if (r.Fs == "NTFS" && r.How == "scan" && Service()) { if (v.How == "service") { r.How = "service"; StateChanged?.Invoke(); } else { Open(r, v, true); return; } }   // 부팅 뒤 서비스가 늦게 켜짐 · 방금 설치함
-            if (v.ById) { try { Changes(r, v, r.How); } catch (JournalGone) { Open(r, v, true); } catch (IOException) when (r.How == "service") { _svcAt = default(DateTime); if (!Service()) { r.How = "scan"; StateChanged?.Invoke(); } } return; }
+            if (r.Fs == "NTFS" && r.How == "scan" && Service(r)) { if (v.How == "service") { r.How = "service"; StateChanged?.Invoke(); } else { Open(r, v, true); return; } }   // 부팅 뒤 서비스가 늦게 켜짐 · 방금 설치함
+            if (v.ById) { try { Changes(r, v, r.How); } catch (JournalGone) { Open(r, v, true); } catch (IOException) when (r.How == "service") { _svcAt = default(DateTime); if (!Service(r)) { r.How = "scan"; StateChanged?.Invoke(); } } catch (Exception ex) when (r.How != "scan" && (ex is InvalidDataException || ex is TooMuch)) { lock (_redo) _bad[KeyOf(r)] = Never; Open(r, v, true); } return; }
             Watch w; lock (_watch) _watch.TryGetValue(v.Id, out w); if (w == null) return; var (dirs, all) = w.Take(); if (all) { Open(r, v, true); return; } if (dirs.Count == 0) return; if (dirs.Count > 3000) { Open(r, v, true); return; } Sync(r, v, dirs);
         }
         /// <summary>정말 없어졌는지 (권한이 없어 못 여는 것과 가림)</summary>

@@ -22,10 +22,11 @@ namespace MapNow.Find
         /// <summary>저널이 있으면 번호와 자리를 읽음</summary>
         public bool Query() { var o = new byte[80]; if (!DeviceIoControl(H, 0x900F4, null, 0, o, 80, out int n, IntPtr.Zero) || n < 56) return false; Id = BitConverter.ToUInt64(o, 0); First = BitConverter.ToInt64(o, 8); Next = BitConverter.ToInt64(o, 16); return true; }
         /// <summary>usn 다음의 바뀐 것들. 저널이 지워졌거나 너무 오래됐으면 JournalGone</summary>
-        public List<UsnEv> Read(ref long usn, ulong id, int max = 200000)
+        public List<UsnEv> Read(ref long usn, ulong id, int max = 200000, System.Threading.CancellationToken ct = default(System.Threading.CancellationToken))
         {
             var r = new List<UsnEv>(); while (r.Count < max)
             {
+                ct.ThrowIfCancellationRequested();
                 var i = new byte[48]; BitConverter.GetBytes(usn).CopyTo(i, 0); BitConverter.GetBytes(0xFFFFFFFFu).CopyTo(i, 8); BitConverter.GetBytes(id).CopyTo(i, 32); i[40] = 2; i[42] = 3;
                 if (!DeviceIoControl(H, _raw ? 0x900BBu : 0x903ABu, i, 48, _b, _b.Length, out int n, IntPtr.Zero)) { int e = Marshal.GetLastWin32Error(); if (e == 38) return r; if (e == 1179 || e == 1178 || e == 1181 || e == 87) throw new JournalGone(); throw new Win32Exception(e); }
                 if (n < 8) return r; long next = BitConverter.ToInt64(_b, 0); Parse(_b, 8, n, r); if (next == usn || n == 8) { usn = next; return r; } usn = next;
@@ -42,8 +43,8 @@ namespace MapNow.Find
                 at += l;
             }
         }
-        /// <summary>파일 기록 하나 그대로 (관리자)</summary>
-        public byte[] Record(uint rec, int size) { var o = new byte[size + 12]; if (!DeviceIoControl(H, 0x90068, BitConverter.GetBytes((long)rec), 8, o, o.Length, out int n, IntPtr.Zero) || n < 12) return null; if (BitConverter.ToUInt32(o, 0) != rec) return null; var r = new byte[size]; Buffer.BlockCopy(o, 12, r, 0, Math.Min(size, n - 12)); return r; }
+        /// <summary>파일 기록 하나 그대로 (관리자). 없는 번호면 null, 읽지 못했으면 빈 배열</summary>
+        public byte[] Record(uint rec, int size) { var o = new byte[size + 12]; if (!DeviceIoControl(H, 0x90068, BitConverter.GetBytes((long)rec), 8, o, o.Length, out int n, IntPtr.Zero)) { int e = Marshal.GetLastWin32Error(); return e == 87 || e == 38 || e == 2 ? null : new byte[0]; } if (n < 12) return new byte[0]; if (BitConverter.ToUInt32(o, 0) != rec) return null; var r = new byte[size]; Buffer.BlockCopy(o, 12, r, 0, Math.Min(size, n - 12)); return r; }
         public void Dispose() => H.Dispose();
         /// <summary>볼륨을 바로 읽기 (관리자)</summary>
         public unsafe sealed class RawDisk : IDisk { readonly Usn _u; public RawDisk(Usn u) { _u = u; } public int Read(long at, byte[] b, int off, int n) { lock (_u) { if (!SetFilePointerEx(_u.H, at, out _, 0)) return 0; int k = 0; fixed (byte* p = b) while (k < n) { if (!ReadFile(_u.H, p + off + k, n - k, out int g, IntPtr.Zero) || g == 0) break; k += g; } return k; } } }

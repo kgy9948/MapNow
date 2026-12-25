@@ -1397,3 +1397,13 @@ SwiftHaul 은 세 가지 모드로 쓸 수 있습니다. 켤 때 들어갈 모�
 켤 때	On start
 지금	Now
 {0} 로 이 폴더 안에서 바로 찾기	Find in this folder with {0}
+이 Windows 계정은 관리자 묶음에 들어 있지 않습니다. 서비스는 관리자에게만 답하므로 켜도 쓸 수 없습니다. 서비스 없이도 폴더를 훑어 찾을 수 있습니다.	This Windows account is not in the Administrators group. The service only answers administrators, so it would be of no use here. Search also works without it by going through the folders.
+다른 프로그램이 서비스의 통로 이름을 쓰고 있어 되돌렸습니다. PC 를 다시 시작한 뒤 한 번 더 해 주세요. 또 그러면 모르는 프로그램이 돌고 있는지 확인해 주세요.	Another program is using the service's pipe name, so everything was put back. Restart the PC and try again. If it happens again, check for programs you don't know.
+서비스나 그 파일이 아직 남아 있습니다. PC 를 다시 시작한 뒤 한 번 더 지워 주세요.	The service or its files are still there. Restart the PC and remove it once more.
+켜져 있지만 다른 프로그램이 통로 이름을 쓰고 있어 묻지 않습니다. PC 를 다시 시작해 보세요	On, but another program is using its pipe name, so it is not asked. Try restarting the PC
+옛 판이라 쓰지 않고 있습니다 — '새 판으로 바꾸기' 를 눌러 주세요	Old version, not in use — press 'Use the newer version'
+켜짐 — 관리자에게만 답하므로 이 계정에서는 폴더를 훑습니다	On — it only answers administrators, so this account goes through the folders
+이 앱이 있는 폴더는 이 PC 의 다른 Windows 사용자도 바꿀 수 있습니다.\n\n{0}\n\n이 PC 를 혼자 쓰면 괜찮습니다. 여럿이 쓰면 취소하고, 설치 프로그램으로 C: 드라이브에 설치한 뒤 켜 주세요. 누가 앱을 바꿔 두었다면 관리자 권한으로 돌게 됩니다.	Other Windows users of this PC can change the folder this app is in.\n\n{0}\n\nThat is fine if you are the only one using this PC. If others use it too, cancel, install the app on drive C: with the installer and turn the service on there. If someone has replaced the app, it would run with administrator rights.
+그래도 켜기	Turn on anyway
+파일 이름표를 읽을 수 없어 폴더를 훑음	file table unreadable, went through the folders
+읽지 못한 곳이 있음 — 디스크 검사를 해 보세요	some parts could not be read — check the disk

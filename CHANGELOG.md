@@ -1,5 +1,23 @@
 # Changelog
 
+## 1.7.1 (2026-12-25) — 색인 서비스를 더 튼튼하게 · A sturdier index service
+1.7.0 에서 색인 서비스를 켰다면 설정 › 찾기 색인 › 색인 서비스에서 '새 판으로 바꾸기' 를 눌러 주세요. 옛 판의 서비스에는 묻지 않고 폴더를 훑습니다. 켜지 않았다면 할 일은 없습니다.
+- **한도**: 망가졌거나 지어낸 디스크가 메모리나 시간을 끝없이 쓰지 못합니다. 한도를 넘은 드라이브는 폴더를 훑고 설정에 까닭을 보여 줍니다
+- 읽지 못한 곳이 있는 디스크에서 그 안의 파일이 '지워진 것' 으로 빠지던 문제를 고쳤습니다
+- 서비스는 관리자 묶음에 정말 들어 있는 사용자에게만 답합니다. 한 프로그램이 연결을 붙잡아 다른 물음을 막지 못하고, 다른 프로그램이 서비스의 이름을 가로챌 수 없습니다
+- 색인 파일은 나와 관리자만 읽을 수 있습니다 (포터블 판도, 1.7.0 이 만든 파일도)
+- 켜기 · 지우기: 실패하면 반쯤 된 서비스를 남기지 않고, 필요한 것보다 많은 권한으로 다시 시도하지 않습니다. 앱 폴더를 다른 사용자도 바꿀 수 있으면 켜기 전에 알려 줍니다
+- 명령 `find … -export` 는 이제 명령을 부른 프로그램이 직접 파일을 씁니다. 관리자 권한으로 켠 SwiftHaul 은 보통 권한 프로그램의 찾기 명령을 받지 않습니다
+
+---
+If you turned the index service on in 1.7.0, press 'Use the newer version' in Settings › Search index › Index service. The app no longer asks the old service and goes through the folders instead. If you never turned it on, there is nothing to do.
+- **Limits**: a broken or made-up disk can no longer use endless memory or time. A drive beyond the limits is read folder by folder, and the settings say why
+- Fixed: files in unreadable parts of a disk were dropped from the index as if deleted
+- The service only answers users who really are in the Administrators group. One program can't block the others by holding connections, and no other program can take over the service's name
+- Only you and administrators can read the index file (portable version and files written by 1.7.0 too)
+- Turning on and removing: a failure leaves no half-installed service, and it never tries again with more rights than needed. If other users can change the app's folder you are told first
+- The command `find … -export` now writes the file itself. A SwiftHaul started as administrator takes no search commands from normal programs
+
 ## 1.7.0 (2026-12-25) — 세 가지 모드와 SwiftSearch · Three modes and SwiftSearch
 - **세 가지 모드**: SwiftSearch(찾기) · SwiftMV(복사 · 이동) · SwiftCommand(두 창). 창 위쪽 단추나 Alt+1 · 2 · 3 으로 창을 닫지 않고 바꿉니다. 업데이트한 뒤 한 번 묻고, 그대로 두면 예전처럼 두 창으로 켜집니다. 켤 때마다 묻기 · 마지막 모드로 · 모드마다 시작 메뉴 / 바탕 화면 바로 가기는 설정에서
 - **SwiftSearch**: 이름만 치면 모든 드라이브에서 바로 찾습니다. Everything 과 같은 찾기 말, 초성(ㅅㅈ → 사진), 한/영을 잘못 놓고 친 말(dkssud → 안녕), 거르개 · 즐겨 찾는 말 · 찾은 말 기록, 미리보기, 그림으로 보기, 목록 저장(csv · txt · efu · json)과 efu 열기

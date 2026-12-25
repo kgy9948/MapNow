@@ -3,6 +3,7 @@
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
+using System.Diagnostics;
 using System.IO;
 using System.IO.Pipes;
 using System.Runtime.InteropServices;
@@ -44,14 +45,26 @@ namespace MapNow.Service
     {
         /// <summary>허락된 사람이 물었을 때</summary>
         public event Action Asked;
+        /// <summary>파이프를 끝내 만들지 못해 그만둠 (다른 프로그램이 이름을 차지함)</summary>
+        public event Action<Exception> Died;
         public enum Who { Admins, Me }   // Me = 시험용: 지금 사용자만
         [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)] static extern SafePipeHandle CreateNamedPipeW(string n, uint open, uint mode, int max, int ob, int ib, int to, ref SA sa);
+        [DllImport("kernel32.dll", SetLastError = true)] static extern bool GetNamedPipeClientSessionId(SafePipeHandle p, out int id);
         [StructLayout(LayoutKind.Sequential)] struct SA { public int n; public IntPtr sd; public bool inh; }
-        [DllImport("advapi32.dll", SetLastError = true)] static extern bool GetTokenInformation(IntPtr t, int cls, out int v, int len, out int got);
-        readonly string _name; readonly Answerer _a; readonly Who _who; readonly CancellationTokenSource _stop = new CancellationTokenSource(); readonly SemaphoreSlim _slots = new SemaphoreSlim(4); Thread _t; bool _first = true; public Exception Broken;
+
+        // ── 한도 ──
+        /// <summary>첫 글자까지 · 물음 전체까지 · 대답 한 덩어리를 받아 갈 때까지 · 일 전체 (ms)</summary>
+        public int FirstMs = 2000, AskMs = 5000, WriteMs = 30000, WorkMs = 600000, RetryMs = 5000, Tries = 12;
+        /// <summary>아직 누구인지 모르는 연결: 모두 · Windows 세션마다. 일하는 중: 모두 · 사용자마다</summary>
+        public const int Wait = 8, WaitEach = 4, Work = 4, WorkEach = 2;
+        readonly object _l = new object(); readonly Dictionary<string, int> _n = new Dictionary<string, int>(); int _wait, _work; public int Working { get { lock (_l) return _work; } }
+        bool Enter(ref int all, int max, string who, int each) { lock (_l) { _n.TryGetValue(who, out int k); if (all >= max || k >= each) return false; all++; _n[who] = k + 1; return true; } }
+        void Leave(ref int all, string who) { lock (_l) { all--; int k = _n[who] - 1; if (k > 0) _n[who] = k; else _n.Remove(who); } }
+
+        readonly string _name; readonly Answerer _a; readonly Who _who; readonly CancellationTokenSource _stop = new CancellationTokenSource(); Thread _t; public volatile Exception Broken;
         public PipeServer(string name, Answerer a, Who who) { _name = name; _a = a; _who = who; }
         public void Start() { _t = new Thread(Loop) { IsBackground = true, Name = "pipe" }; _t.Start(); }
-        public void Stop() { _stop.Cancel(); try { using (var c = new NamedPipeClientStream(".", _name, PipeDirection.InOut)) c.Connect(200); } catch { } _t?.Join(2000); }
+        public void Stop() { _stop.Cancel(); if (_t != Thread.CurrentThread) _t?.Join(3000); }
 
         public static PipeSecurity Rights(Who who)
         {
@@ -59,31 +72,56 @@ namespace MapNow.Service
             using (var id = WindowsIdentity.GetCurrent()) s.AddAccessRule(new PipeAccessRule(id.User, PipeAccessRights.FullControl, AccessControlType.Allow));
             if (who == Who.Admins) s.AddAccessRule(new PipeAccessRule(new SecurityIdentifier(WellKnownSidType.InteractiveSid, null), PipeAccessRights.ReadWrite, AccessControlType.Allow)); return s;
         }
-        NamedPipeServerStream Make()
+        /// <summary>first = 이 이름의 파이프가 하나도 없어야 함 (다른 프로그램이 먼저 만들어 두었으면 실패)</summary>
+        NamedPipeServerStream Make(bool first)
         {
-            // 첫 파이프는 '내가 처음' 이어야 함: 다른 프로그램이 같은 이름을 먼저 만들어 두었으면 실패
-            var sd = Rights(_who).GetSecurityDescriptorBinaryForm(); var h = GCHandle.Alloc(sd, GCHandleType.Pinned); try { var sa = new SA { n = Marshal.SizeOf(typeof(SA)), sd = h.AddrOfPinnedObject() }; var p = CreateNamedPipeW(@"\\.\pipe\" + _name, 3u | 0x40000000u | (_first ? 0x80000u : 0), 8 /*REJECT_REMOTE*/, 8, 1 << 16, 256, 0, ref sa); if (p.IsInvalid) throw new Win32Exception(Marshal.GetLastWin32Error()); _first = false; return new NamedPipeServerStream(PipeDirection.InOut, true, false, p); } finally { h.Free(); }
+            var sd = Rights(_who).GetSecurityDescriptorBinaryForm(); var h = GCHandle.Alloc(sd, GCHandleType.Pinned); try { var sa = new SA { n = Marshal.SizeOf(typeof(SA)), sd = h.AddrOfPinnedObject() }; var p = CreateNamedPipeW(@"\\.\pipe\" + _name, 3u | 0x40000000u | (first ? 0x80000u : 0), 8 /*REJECT_REMOTE*/, 255, 1 << 16, 256, 0, ref sa); if (p.IsInvalid) throw new Win32Exception(Marshal.GetLastWin32Error()); return new NamedPipeServerStream(PipeDirection.InOut, true, false, p); } finally { h.Free(); }
         }
+        /// <summary>이름을 놓지 않음: 이어진 파이프를 넘겨주기 전에 늘 다음 것을 먼저 만들어 둠. 하나도 없게 됐을 때만 다시 '내가 처음' 으로</summary>
         void Loop()
         {
-            while (!_stop.IsCancellationRequested)
+            NamedPipeServerStream cur = null; int tries = 0; try
             {
-                NamedPipeServerStream p = null; try { _slots.Wait(_stop.Token); p = Make(); p.WaitForConnection(); var q = p; p = null; Task.Run(() => { try { One(q); } catch { } finally { try { q.Dispose(); } catch { } _slots.Release(); } }); }
-                catch (OperationCanceledException) { return; } catch (Exception ex) { p?.Dispose(); _slots.Release(); if (_first) { Broken = ex; return; } if (_stop.Token.WaitHandle.WaitOne(1000)) return; }
+                while (!_stop.IsCancellationRequested)
+                {
+                    if (cur == null) try { cur = Make(true); Broken = null; tries = 0; } catch (Win32Exception ex) { Broken = ex; if (++tries >= Tries) { Died?.Invoke(ex); return; } if (_stop.Token.WaitHandle.WaitOne(RetryMs)) return; continue; }
+                    bool ok = false; try { var ar = cur.BeginWaitForConnection(null, null); if (WaitHandle.WaitAny(new[] { ar.AsyncWaitHandle, _stop.Token.WaitHandle }) == 1) return; cur.EndWaitForConnection(ar); ok = true; } catch (IOException) { } catch (InvalidOperationException) { }
+                    NamedPipeServerStream next = null; try { next = Make(false); } catch (Win32Exception) { }
+                    if (next != null) { var q = cur; cur = next; if (ok) Hand(q); else q.Dispose(); continue; }
+                    // 새로 만들 수 없음: 하나뿐인 것을 놓지 않고 이 손님만 돌려보냄
+                    try { cur.Disconnect(); } catch (Exception ex) when (ex is IOException || ex is InvalidOperationException) { cur.Dispose(); cur = null; } if (_stop.Token.WaitHandle.WaitOne(100)) return;
+                }
             }
+            finally { cur?.Dispose(); }
         }
-        void One(NamedPipeServerStream p)
+        void Hand(NamedPipeServerStream p)
         {
-            if (_stop.IsCancellationRequested) return; var b = new byte[32]; int at = 0; while (at < 32) { var t = p.ReadAsync(b, at, 32 - at); if (!t.Wait(5000) || t.Result <= 0) return; at += t.Result; }
-            if (!Allowed(p)) { new Proto.Out(p).Fail("admins only"); return; } Asked?.Invoke();
-            using (var ct = CancellationTokenSource.CreateLinkedTokenSource(_stop.Token)) { ct.CancelAfter(TimeSpan.FromMinutes(10)); _a.Answer(b, p, ct.Token); try { p.WaitForPipeDrain(); } catch (IOException) { } }
+            string who = "s" + (GetNamedPipeClientSessionId(p.SafePipeHandle, out int s) ? s : -1); if (!Enter(ref _wait, Wait, who, WaitEach)) { p.Dispose(); return; } bool waiting = true; void Done() { if (waiting) { waiting = false; Leave(ref _wait, who); } }
+            var th = new Thread(() => { try { One(p, Done); } catch (Exception) { } finally { try { p.Dispose(); } catch { } Done(); } }) { IsBackground = true, Name = "ask" }; try { th.Start(); } catch (OutOfMemoryException) { p.Dispose(); Done(); }
         }
-        bool Allowed(NamedPipeServerStream p)
+        void One(NamedPipeServerStream p, Action known)
         {
-            bool ok = false; p.RunAsClient(() =>
-            {
-                using (var id = WindowsIdentity.GetCurrent(TokenAccessLevels.Query)) { if (_who == Who.Me) { ok = true; return; } if (id.IsAnonymous || id.IsGuest) return; if (GetTokenInformation(id.Token, 18, out int kind, 4, out _) && (kind == 2 || kind == 3)) { ok = true; return; } ok = new WindowsPrincipal(id).IsInRole(new SecurityIdentifier(WellKnownSidType.BuiltinAdministratorsSid, null)); }
-            }); return ok;
+            // 물음 32바이트에 한 번의 시간 한도. 몇 글자라도 받아야 누구인지 물을 수 있어서, 받자마자 사람부터 확인
+            var sw = Stopwatch.StartNew(); var b = new byte[32]; int at = Get(p, b, 0, FirstMs); if (at <= 0) return; string sid = Allowed(p); if (sid == null) { Out(p, "admins only"); return; }
+            while (at < 32) { int left = AskMs - (int)sw.ElapsedMilliseconds, k = left <= 0 ? 0 : Get(p, b, at, left); if (k <= 0) return; at += k; } if (sw.ElapsedMilliseconds > AskMs) return;
+            if (!Enter(ref _work, Work, sid, WorkEach)) { Out(p, "busy"); return; } known(); try { Asked?.Invoke(); using (var ct = CancellationTokenSource.CreateLinkedTokenSource(_stop.Token)) { ct.CancelAfter(WorkMs); _a.Answer(b, new Slow(p, WriteMs, _stop.Token), ct.Token); } Last(p, WriteMs); } finally { Leave(ref _work, sid); }
+        }
+        int Get(NamedPipeServerStream p, byte[] b, int at, int ms) { var t = p.ReadAsync(b, at, b.Length - at); try { return t.Wait(ms, _stop.Token) ? t.Result : 0; } catch (AggregateException) { return 0; } }
+        void Out(NamedPipeServerStream p, string why) { new Proto.Out(new Slow(p, 2000, _stop.Token)).Fail(why); Last(p, 2000); }
+        /// <summary>손님이 다 읽고 끊을 때까지, 그러나 정한 시간까지만</summary>
+        void Last(NamedPipeServerStream p, int ms) => Get(p, new byte[1], 0, ms);
+
+        /// <summary>정한 시간 안에 받아 가지 않으면 끊는 쓰기</summary>
+        sealed class Slow : Stream
+        {
+            readonly Stream _p; readonly int _ms; readonly CancellationToken _ct; public Slow(Stream p, int ms, CancellationToken ct) { _p = p; _ms = ms; _ct = ct; }
+            public override void Write(byte[] b, int o, int n) { bool ok; try { ok = _p.WriteAsync(b, o, n).Wait(_ms, _ct); } catch (AggregateException ex) { throw new IOException("closed", ex); } if (!ok) throw new IOException("slow"); }
+            public override void Flush() { } public override bool CanRead => false; public override bool CanSeek => false; public override bool CanWrite => true; public override long Length => throw new NotSupportedException(); public override long Position { get => throw new NotSupportedException(); set => throw new NotSupportedException(); } public override int Read(byte[] b, int o, int n) => throw new NotSupportedException(); public override long Seek(long o, SeekOrigin w) => throw new NotSupportedException(); public override void SetLength(long v) => throw new NotSupportedException();
+        }
+        /// <summary>물은 사람 (허락되지 않으면 null)</summary>
+        string Allowed(NamedPipeServerStream p)
+        {
+            string sid = null; try { p.RunAsClient(() => { using (var id = WindowsIdentity.GetCurrent(TokenAccessLevels.Query)) if (!id.IsAnonymous && !id.IsGuest && id.User != null && (_who == Who.Me || Admins.Token(id.Token))) sid = id.User.Value; }); } catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is System.Security.SecurityException || ex is InvalidOperationException) { } return sid;
         }
     }
 }
