@@ -87,6 +87,9 @@ namespace MapNow
         public static List<(string path, string old)> Run(IList<(string path, string name)> l, List<string> errors)
         {
             var todo = l.Where(x => Path.GetFileName(x.path) != x.name).OrderByDescending(x => x.path.Length).ToList(); var mid = new List<(string tmp, string src, string dst)>(); var undo = new List<(string, string)>();
+            // 새 이름이 비어 있는 것은 바로 바꿈 (a→b, b→c 처럼 앞이 비워지면 이어서). 서로 맞물린 것만 잠깐 다른 이름을 거침: 도중에 꺼져도 이름 없는 파일이 남지 않게
+            for (bool more = true; more;) { more = false; foreach (var x in todo.ToList()) { string to = Path.Combine(Path.GetDirectoryName(x.path), x.name); if (!string.Equals(to, x.path, StringComparison.OrdinalIgnoreCase) && Native.Exists(to)) continue; todo.Remove(x); if (Native.MoveFileExW(Native.L(x.path), Native.L(to), 0)) { undo.Add((to, Path.GetFileName(x.path))); more = true; } else errors.Add(Native.Err(null, x.path).Message); } }
+            var from = new HashSet<string>(todo.Select(x => x.path), StringComparer.OrdinalIgnoreCase); foreach (var x in todo.ToList()) { string to = Path.Combine(Path.GetDirectoryName(x.path), x.name); if (from.Contains(to)) continue; errors.Add(I18n.F("이미 있음: {0}", to)); todo.Remove(x); }
             foreach (var (p, n) in todo)
             {
                 string dir = Path.GetDirectoryName(p), tmp = Path.Combine(dir, "~mn" + Guid.NewGuid().ToString("N").Substring(0, 12));
@@ -311,6 +314,8 @@ namespace MapNow
                 {
                     x.TryGetValue(n, out var i); y.TryGetValue(n, out var j); string rp = rel.Length > 0 ? rel + "\\" + n : n;
                     if (i != null && j != null && i.Dir && j.Dir) { if (sub && !i.Link && !j.Link) Walk(i.Path, j.Path, rp); continue; }
+                    // 한쪽에만 있는 폴더: 하위 폴더를 안 보거나 이름으로 거르는 중이면 통째로 다루지 않음 (비교하지 않은 것까지 지우거나 복사하게 되므로)
+                    if ((i ?? j).Dir && (i == null || j == null)) { if (!sub) continue; if (filter?.Trim().Length > 0) { if (!(i ?? j).Link) Walk(i?.Path, j?.Path, rp); continue; } }
                     var d = new DiffItem { Rel = rp, L = i, R = j };
                     if (i == null) d.Kind = DiffKind.RightOnly; else if (j == null) d.Kind = DiffKind.LeftOnly;
                     else if (i.Dir != j.Dir) d.Kind = DiffKind.Different;

@@ -159,10 +159,24 @@ namespace MapNow
             }
             try
             {
-                do { if (d.Name != "." && d.Name != "..") yield return d; } while (FindNextFileW(h, out d));
+                while (true)
+                {
+                    if (d.Name != "." && d.Name != "..") yield return d; if (FindNextFileW(h, out d)) continue;
+                    int e = Marshal.GetLastWin32Error(); if (e != 18 /*NO_MORE_FILES*/) throw Err("폴더를 끝까지 읽지 못함", dir, e); break;   // 디스크가 뽑힘 등: 반만 읽은 목록을 다 읽은 것으로 여기지 않음
+                }
             }
             finally { FindClose(h); }
         }
+
+        /// <summary>다른 곳을 가리키는 것(정션 · 심볼릭 링크). OneDrive 처럼 표시만 붙은 진짜 폴더는 아님</summary>
+        public static bool IsLink(in WIN32_FIND_DATA d) => (d.Attr & A_REPARSE) != 0 && (d.Reserved0 & 0x20000000) != 0;
+        public static bool IsLink(string path) { uint a = GetFileAttributesW(L(path)); if (a == INVALID_ATTR || (a & A_REPARSE) == 0) return false; var h = FindFirstFileExW(L(path.TrimEnd('\\')), 1, out var d, 0, IntPtr.Zero, 0); if (h == INVALID) return true; FindClose(h); return IsLink(d); }
+        [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)] static extern int GetFinalPathNameByHandleW(SafeFileHandle h, System.Text.StringBuilder b, int n, int f); [DllImport("kernel32.dll", SetLastError = true)] static extern bool GetFileInformationByHandle(SafeFileHandle h, out BHFI i); [StructLayout(LayoutKind.Sequential, Pack = 4)] struct BHFI { public uint Attr; public long C, A, W; public uint Serial, SH, SL, Links, IH, IL; }
+        static SafeFileHandle Peek(string p) => CreateFileW(L(p), 0, SHARE_READ | SHARE_WRITE | SHARE_DELETE, IntPtr.Zero, OPEN_EXISTING, FLAG_BACKUP, IntPtr.Zero);
+        /// <summary>정션 · 링크 · subst 를 풀어낸 진짜 경로 (알 수 없으면 그대로)</summary>
+        public static string Real(string p) { using (var h = Peek(p)) { if (h.IsInvalid) return p; var b = new System.Text.StringBuilder(32768); int n = GetFinalPathNameByHandleW(h, b, b.Capacity, 0); if (n <= 0 || n >= b.Capacity) return p; var s = b.ToString(); return s.StartsWith(@"\\?\UNC\") ? @"\\" + s.Substring(8) : s.StartsWith(@"\\?\") ? s.Substring(4) : s; } }
+        /// <summary>두 경로가 디스크의 같은 파일인지 (정션을 지나거나 하드 링크)</summary>
+        public static bool SameId(string a, string b) { using (var x = Peek(a)) using (var y = Peek(b)) return !x.IsInvalid && !y.IsInvalid && GetFileInformationByHandle(x, out var i) && GetFileInformationByHandle(y, out var j) && i.Serial == j.Serial && i.IH == j.IH && i.IL == j.IL && (i.IH | i.IL) != 0; }
 
         // ── 메모리 (무버퍼 입출력은 섹터 단위로 맞춘 주소가 필요 → VirtualAlloc 은 64KB 단위) ──
         [DllImport("kernel32.dll", SetLastError = true)] public static extern IntPtr VirtualAlloc(IntPtr a, UIntPtr size, uint type, uint prot);

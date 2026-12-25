@@ -85,8 +85,12 @@ namespace MapNow
         void Go()
         {
             var del = _d.Where(d => Math.Abs(d.Act) == 2).ToList(); if (del.Count > 0 && !Dialogs.Confirm(this, I18n.F("{0}개를 지웁니다 (이 PC 의 파일은 휴지통으로). 계속할까요?", del.Count) + "\n\n" + string.Join("\n", del.Take(8).Select(d => "· " + d.Rel)), "계속", "취소", true)) return;
+            // 비교한 뒤에 바뀐 것은 건드리지 않음 · 휴지통이 없는 곳은 따로 물음
+            bool Same(VItem v) => v == null || Vfs.KindOf(v.Path) != Place.Local || Native.Stat(v.Path, out var s) && (v.Dir || s.Written == (v.Time == default(DateTime) ? s.Written : v.Time.ToFileTime()) && (((long)s.SizeHigh << 32) | s.SizeLow) == v.Size); bool New(DiffItem d) => d.L == null && Native.Exists(Path.Combine(_a, d.Rel)) && Vfs.KindOf(_a) == Place.Local || d.R == null && Native.Exists(Path.Combine(_b, d.Rel)) && Vfs.KindOf(_b) == Place.Local;
+            var old = _d.Where(d => d.Act != 0 && (!Same(d.L) || !Same(d.R) || New(d))).ToList(); if (old.Count > 0) { foreach (var d in old) d.Act = 0; del.RemoveAll(old.Contains); if (!Dialogs.Confirm(this, I18n.F("비교한 뒤에 바뀐 {0}개는 건너뜁니다. 나머지를 계속할까요?", old.Count) + "\n\n" + string.Join("\n", old.Take(8).Select(d => "· " + d.Rel)), "계속", "취소")) return; }
+            var hard = del.Select(d => d.Act == 2 ? d.R : d.L).Where(v => Vfs.KindOf(v.Path) == Place.Local && !Bin.Has(v.Path)).ToList(); if (hard.Count > 0 && !Dialogs.Confirm(this, I18n.F("{0}개는 휴지통이 없는 곳(네트워크 · USB)에 있어 바로 지워집니다. 되돌릴 수 없습니다. 지울까요?", hard.Count), "지우기", "취소", true)) return;
             foreach (var dir in new[] { 1, -1 }) foreach (var g in _d.Where(d => d.Act == dir).GroupBy(d => { int i = d.Rel.LastIndexOf('\\'); return i < 0 ? "" : d.Rel.Substring(0, i); })) { string fr = dir == 1 ? _a : _b, to = dir == 1 ? _b : _a; foreach (var p in g.Key.Split('\\').Where(x => x.Length > 0)) { fr = Vfs.Join(fr, p); to = Vfs.Join(to, p); } var sp = Prefs.Spec(OpKind.Copy, new List<string>(), to); sp.Conflict = Conflict.Overwrite; Ops.Transfer(g.Select(d => dir == 1 ? d.L : d.R).ToList(), fr, to, false, sp); }
-            foreach (var (s, root) in new[] { (2, _b), (-2, _a) }) { var l = del.Where(d => d.Act == s).Select(d => s == 2 ? d.R : d.L).ToList(); if (l.Count > 0) Ops.Delete(l, root, false); } Close();
+            foreach (var (s, root) in new[] { (2, _b), (-2, _a) }) { var l = del.Where(d => d.Act == s).Select(d => s == 2 ? d.R : d.L).ToList(); foreach (var q in l.GroupBy(v => hard.Contains(v))) Ops.Delete(q.ToList(), root, q.Key); } Close();
         }
     }
 

@@ -135,10 +135,10 @@ namespace ZipNow
                     {
                         if (conflict == Conflict.Skip) { res.Skipped++; continue; }
                         if (conflict == Conflict.Rename) target = Zip.Unique(target);
-                        else { File.SetAttributes(target, FileAttributes.Normal); File.Delete(target); }
+                        else File.SetAttributes(target, FileAttributes.Normal);
                     }
                     long len = new FileInfo(f).Length;
-                    File.Move(f, target);
+                    if (!MapNow.Native.MoveFileExW(MapNow.Native.L(f), MapNow.Native.L(target), conflict == Conflict.Overwrite ? MapNow.Native.MOVEFILE_REPLACE_EXISTING : 0)) throw MapNow.Native.Err(null, target);
                     res.Files++; res.Bytes += len;
                 }
                 catch (Exception ex) { res.Errors.Add(rel + ": " + ex.Message); }
@@ -163,13 +163,16 @@ namespace ZipNow
                 if (File.Exists(target)) { if (conflict == Conflict.Skip) { res.Skipped++; return res; } if (conflict == Conflict.Rename) target = Zip.Unique(target); }
             }
             long total = Math.Max(1, a.Entries[0].USize), done = 0;
+            string part = test ? null : target + ".zipnow~"; bool whole = false; try {
             using (var f = new FileStream(a.Path, FileMode.Open, FileAccess.Read, FileShare.Read, 1 << 16))
             using (var z = new GZipStream(f, CompressionMode.Decompress))
-            using (var o = test ? Stream.Null : new FileStream(target, FileMode.Create, FileAccess.Write, FileShare.None, 1 << 16))
+            using (var o = test ? Stream.Null : new FileStream(part, FileMode.Create, FileAccess.Write, FileShare.None, 1 << 16))
             {
                 var buf = new byte[1 << 20]; int n;
                 while ((n = z.Read(buf, 0, buf.Length)) > 0) { ct.ThrowIfCancellationRequested(); o.Write(buf, 0, n); done += n; prog?.Invoke(done, total, a.Entries[0].Name); }
             }
+            if (!test) { if (File.Exists(target)) File.SetAttributes(target, FileAttributes.Normal); if (!MapNow.Native.MoveFileExW(MapNow.Native.L(part), MapNow.Native.L(target), conflict == Conflict.Overwrite ? MapNow.Native.MOVEFILE_REPLACE_EXISTING : 0)) throw MapNow.Native.Err(null, target); } whole = true;
+            } finally { if (!test && !whole) try { File.Delete(part); } catch { } }   // 깨진 파일이면 있던 것을 그대로 둠
             res.Files = 1; res.Bytes = done; res.Time = sw.Elapsed;
             return res;
         }

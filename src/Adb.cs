@@ -157,7 +157,7 @@ namespace MapNow
             job.Plan = I18n.F("ADB · {0}줄 동시 · tar (USB 디버깅)", n);
             Sh(serial, "mkdir -p " + Q(dest), out _);
             // 훑기
-            var ents = new List<Entry>();
+            var snap = s.Op == OpKind.Move ? Ops.Snap.Of(s.Sources.Select(x => Path.GetFullPath(x).TrimEnd('\\'))) : null; var ents = new List<Entry>();
             foreach (var src in s.Sources)
             {
                 string full = Path.GetFullPath(src).TrimEnd('\\');
@@ -173,7 +173,7 @@ namespace MapNow
                     ents.Add(new Entry { Local = f.FullName, Rel = top + "/" + f.FullName.Substring(full.Length + 1).Replace('\\', '/'), Size = f.Length, MTime = Unix(f.LastWriteTimeUtc) });
                 }
             }
-            var files = ents.Where(e => !e.Dir).ToList();
+            var files = ents.Where(e => !e.Dir).ToList(); snap?.Only(files.Select(e => e.Local));
             job.TotalFiles = files.Count; job.TotalBytes = files.Sum(e => e.Size);
             job.ScanDone = true;
             // 같은 이름: 기기에 이미 있는 파일 (덮어쓰기면 볼 필요 없음)
@@ -247,7 +247,7 @@ namespace MapNow
                 foreach (var d in dirs.OrderByDescending(x => x.Rel.Length)) sb.Append("touch -m -d @" + d.MTime + " " + Q(dest + "/" + d.Rel) + " 2>/dev/null;");
                 Sh(serial, sb.ToString(), out _, 120000);
             }
-            if (s.Op == OpKind.Move && job.Failed.Count == 0) foreach (var src in s.Sources) try { if (Directory.Exists(src)) Directory.Delete(src, true); else File.Delete(src); } catch (Exception ex) { job.Failed.Add(new FileItem { Src = src, Error = I18n.T("복사는 했지만 원본을 지우지 못함") + ": " + ex.Message }); }
+            if (s.Op == OpKind.Move && job.Failed.Count == 0) if (job.SkippedFiles > 0) lock (job.Notes) job.Notes.Add(I18n.T("건너뛴 항목이 있어 원본을 지우지 않았습니다.")); else snap?.Remove(job);
         }
 
         /// <summary>한 번 보내기: 줄로 나눠 동시에. 끊긴 줄의 항목(다시 확인할 것)을 돌려줌</summary>
@@ -426,10 +426,11 @@ namespace MapNow
             string par = parents.First();
             job.TotalFiles = list.Count; job.TotalBytes = list.Sum(x => x.size); job.ScanDone = true;
             // 이미 있는 파일 처리 (PC 쪽)
-            var take = new List<(string rel, long size)>();
+            var take = new List<(string rel, long size)>(); var once = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             Conflict? all = null;
             foreach (var (_, rel, size) in list)
             {
+                if (!once.Add(rel)) { job.Failed.Add(new FileItem { Src = par + "/" + rel, Size = size, Error = I18n.T("대소문자만 다른 같은 이름이 있어 가져오지 않음 — 기기에서 이름을 바꿔 주세요") }); job.DoneBytes += size; job.Work += size; continue; }   // PC 에서는 한 파일이 되어 하나를 잃음
                 string local = Path.Combine(dest, rel.Replace('/', '\\'));
                 if (File.Exists(local) && s.Conflict != Conflict.Overwrite)
                 {
@@ -599,7 +600,9 @@ namespace MapNow
                 if (!safe) { Skip(s, size + (512 - size % 512) % 512); continue; }
                 Directory.CreateDirectory(Path.GetDirectoryName(local));
                 if (File.Exists(local)) File.SetAttributes(local, FileAttributes.Normal);
-                using (var f = new FileStream(local, FileMode.Create, FileAccess.Write, FileShare.None, 1 << 16))
+                string part = File.Exists(local) ? local + ".mapnow~" : local; bool whole = false; try
+                {
+                using (var f = new FileStream(part, FileMode.Create, FileAccess.Write, FileShare.None, 1 << 16))
                 {
                     if (size > 0) f.SetLength(size);
                     long left = size;
@@ -612,6 +615,9 @@ namespace MapNow
                         if (job.Canceled) throw new OperationCanceledException();
                     }
                 }
+                whole = true; if (part != local && !Native.MoveFileExW(Native.L(part), Native.L(local), Native.MOVEFILE_REPLACE_EXISTING)) { whole = false; throw Native.Err(null, local); }
+                }
+                finally { if (!whole) try { File.Delete(part); } catch { } }   // 반만 받은 것은 남기지 않고, 있던 파일은 그대로
                 try { if (mtime > 0) File.SetLastWriteTimeUtc(local, new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc).AddSeconds(mtime)); } catch { }
                 Skip(s, (512 - size % 512) % 512);
                 Interlocked.Increment(ref job.DoneFiles);

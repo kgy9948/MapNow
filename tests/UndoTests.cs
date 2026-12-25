@@ -27,7 +27,7 @@ namespace MapNow
             // 다른 디스크
             string other = Path.Combine(Path.GetTempPath(), "swifthaul-undo-" + Guid.NewGuid().ToString("N").Substring(0, 6)); if (!Native.SameVolume(R, Path.GetTempPath())) try { Directory.CreateDirectory(other); Fresh(); Round("다른 디스크로 이동", d, () => Go_(new JobSpec { Op = OpKind.Move, Sources = { S("원본") }, Dest = other, Conflict = Conflict.Skip }), other); } finally { Directory.Delete(other, true); }
             // 그 사이 자리가 찼으면 덮어쓰지 않음
-            Fresh(); Go_(new JobSpec { Op = OpKind.Move, Sources = { S(@"원본\a.txt") }, Dest = S("대상"), Conflict = Conflict.Skip }); W("되돌리기/원본/a.txt", "새로 생김"); var bad = UndoLog.Undo(null); Eq("찬 자리", bad.Count + File.ReadAllText(S(@"원본\a.txt")) + File.Exists(S(@"대상\a.txt")), "1새로 생김True"); var mj = Go_(new JobSpec { Sources = { S("원본") }, Dest = S("대상"), Mirror = true, Conflict = Conflict.Changed }); Eq("미러는 되돌리기에 없음", UndoLog.Next == null, true); Bin.TestRoot = null;
+            Fresh(); Go_(new JobSpec { Op = OpKind.Move, Sources = { S(@"원본\a.txt") }, Dest = S("대상"), Conflict = Conflict.Skip }); W("되돌리기/원본/a.txt", "새로 생김"); var bad = UndoLog.Undo(null); Eq("찬 자리", bad.Count + File.ReadAllText(S(@"원본\a.txt")) + File.Exists(S(@"대상\a.txt")), "1새로 생김True"); var mj = Go_(new JobSpec { Sources = { S("원본") }, Dest = S("대상"), Mirror = true, Conflict = Conflict.Changed }); Eq("미러는 되돌릴 수 없음", UndoLog.Next?.Dead, true); Bin.TestRoot = null;
         }
         static void T_UndoSmall()
         {

@@ -542,7 +542,7 @@ namespace ZipNow
                     while (q.TryDequeue(out var e))
                     {
                         ct.ThrowIfCancellationRequested();
-                        string target = null;
+                        string target = null, keep = null;   // keep = 덮어쓸 파일: 다 풀고 확인한 뒤에 바꿔치기
                         try
                         {
                             if (!test)
@@ -553,7 +553,7 @@ namespace ZipNow
                                 {
                                     if (conflict == Conflict.Skip) { lock (res) res.Skipped++; Interlocked.Add(ref done, e.USize); continue; }
                                     if (conflict == Conflict.Rename) lock (res) target = Unique(target);
-                                    else try { File.SetAttributes(target, FileAttributes.Normal); } catch { }
+                                    else { keep = target; target = System.IO.Path.Combine(System.IO.Path.GetDirectoryName(target), "~" + Guid.NewGuid().ToString("N").Substring(0, 10) + ".zipnow~"); }
                                 }
                                 string pd = System.IO.Path.GetDirectoryName(target);
                                 if (made.TryAdd(pd, 0)) Directory.CreateDirectory(pd);
@@ -584,13 +584,15 @@ namespace ZipNow
                             if (written != e.USize || crc != e.Crc)
                             {
                                 lock (res) res.Errors.Add(e.Name + ": " + (written != e.USize ? "크기가 맞지 않음 (손상)" : "CRC 오류 (손상)"));
+                                if (keep != null) { try { File.Delete(target); } catch { } lock (res) res.Errors.Add(e.Name + ": " + NowKit.I18n.T("있던 파일은 그대로 두었습니다")); }
                                 continue;
                             }
+                            if (keep != null) { try { File.SetAttributes(keep, FileAttributes.Normal); } catch { } if (!MapNow.Native.MoveFileExW(MapNow.Native.L(target), MapNow.Native.L(keep), MapNow.Native.MOVEFILE_REPLACE_EXISTING)) { var er = MapNow.Native.Err(null, keep); try { File.Delete(target); } catch { } throw er; } target = keep; keep = null; }
                             if (!test && (e.Attr & 1) != 0) try { File.SetAttributes(target, FileAttributes.ReadOnly); } catch { }
                             lock (res) { res.Files++; res.Bytes += e.USize; }
                         }
                         catch (OperationCanceledException) { if (target != null) try { File.Delete(target); } catch { } throw; }
-                        catch (Exception ex) when (!(ex is OperationCanceledException)) { lock (res) res.Errors.Add(e.Name + ": " + ex.Message); }
+                        catch (Exception ex) when (!(ex is OperationCanceledException)) { if (keep != null && target != null) try { File.Delete(target); } catch { } lock (res) res.Errors.Add(e.Name + ": " + ex.Message); }
                     }
                 }
             }, ct, TaskCreationOptions.LongRunning, TaskScheduler.Default)).ToArray();

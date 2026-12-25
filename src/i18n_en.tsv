@@ -194,7 +194,7 @@ move <원본>... <대상 폴더> [옵션]	move <source>... <destination folder> 
 이동 — 같은 디스크면 이름만 바꿔 바로 끝남	Move — on the same disk it's just a rename, done instantly
 다 쓴 뒤 디스크에서 다시 읽어 원본 해시와 비교	After writing, read back from disk and compare with the source hash
 같은 이름이 있을 때 (기본: 물어보기, -y = 덮어쓰기, 입력이 없으면 건너뛰기)	When the name exists (default: ask; -y = overwrite; no input = skip)
-대상을 원본과 똑같이 (바뀐 것만 복사 + 원본에 없는 것은 휴지통으로, --purge 는 바로 지움)	Make the destination match the source (copy changes only + items not in the source go to the Recycle Bin; --purge deletes them)
+대상을 원본과 똑같이 (바뀐 것만 복사 + 원본에 없는 것은 휴지통으로, 휴지통이 없는 곳이면 그대로 둠. --purge 는 바로 지움)	Make the destination match the source (copy changes only + items not in the source go to the Recycle Bin, or stay where there is no bin; --purge erases them)
   -t <작업자 수>  --buf <MB>  --buffered | --unbuffered	  -t <workers>  --buf <MB>  --buffered | --unbuffered
 성능 (기본: 디스크 종류(SSD · HDD · 네트워크)를 보고 자동)	Performance (default: automatic from the disk type — SSD, HDD, network)
   -x <패턴>  --retries <횟수>  --acl  --no-times  --no-attrs  --no-streams	  -x <pattern>  --retries <n>  --acl  --no-times  --no-attrs  --no-streams
@@ -1510,3 +1510,38 @@ PC 안의 드라이브 이름은 관리자 권한이 필요합니다. Windows �
 그래도 켜기	Turn on anyway
 파일 이름표를 읽을 수 없어 폴더를 훑음	file table unreadable, went through the folders
 읽지 못한 곳이 있음 — 디스크 검사를 해 보세요	some parts could not be read — check the disk
+대소문자만 다른 같은 이름이 있어 가져오지 않음 — 기기에서 이름을 바꿔 주세요	Not copied: another name differs only in upper and lower case. Rename it on the device
+있던 파일은 그대로 두었습니다	the file that was there is unchanged
+작업이 이 드라이브를 쓰고 있습니다: {0}	A job is using this drive: {0}
+이곳에는 휴지통이 없습니다 (네트워크 · USB, 또는 휴지통을 꺼 둔 드라이브).	There is no Recycle Bin here (network, USB, or a drive with the bin switched off).
+비교한 뒤에 바뀐 {0}개는 건너뜁니다. 나머지를 계속할까요?	{0} items changed after the comparison and will be skipped. Continue with the rest?
+{0}개는 휴지통이 없는 곳(네트워크 · USB)에 있어 바로 지워집니다. 되돌릴 수 없습니다. 지울까요?	{0} items are in a place without a Recycle Bin (network, USB) and will be erased at once. This can't be undone. Erase them?
+이름이 같은 것이 둘 이상이라 서로 덮어쓰게 됩니다: {0}\n따로따로 보내 주세요.	Two or more items have the same name and would overwrite each other: {0}\nPlease send them one by one.
+압축 파일 안에 같은 이름의 파일이 {0}개 있습니다. 새 것으로 바꿀까요?	The archive already has {0} files with the same name. Replace them?
+휴지통을 쓸 수 없는 곳이라 지우지 않았습니다 (네트워크 · USB, 또는 휴지통을 꺼 둔 드라이브). 바로 지우려면 '완전히 지우기' 를 쓰세요.	Not deleted: there is no Recycle Bin here (network, USB, or a drive with the bin switched off). Use 'Delete permanently' to erase it.
+이 드라이브의 휴지통보다 커서 지우지 않았습니다. 바로 지우려면 '완전히 지우기' 를 쓰세요.	Not deleted: larger than this drive's Recycle Bin. Use 'Delete permanently' to erase it.
+그 사이 새로 넣거나 고친 것 · 연결(정션)은 원본 폴더에 그대로 남겨 두었습니다.	Files added or changed in the meantime and links were left in the source folder.
+드라이브가 아닙니다.	Not a drive.
+Windows 가 있는 드라이브입니다.	Windows is on this drive.
+SwiftHaul 이나 그 자료가 있는 드라이브입니다.	SwiftHaul or its data is on this drive.
+내 문서 · 사진 같은 폴더가 있는 드라이브입니다.	Your Documents, Pictures or similar folders are on this drive.
+Windows 가 가상 메모리로 쓰는 드라이브입니다.	Windows uses this drive for virtual memory.
+이 드라이브는 포맷할 수 없습니다.	This drive can't be formatted.
+쓰는 중 {0}	{0} in use
+{0}\n\n포맷하면 이 드라이브의 모든 파일이 사라지고 되돌릴 수 없습니다.\n계속하려면 드라이브 글자 {1} 를 그대로 치세요.	{0}\n\nFormatting erases every file on this drive and can't be undone.\nTo continue, type the drive letter {1} exactly.
+포맷	Format
+드라이브 글자가 달라 그만두었습니다.	Stopped: the drive letter did not match.
+원본을 다 읽지 못해, 대상에만 있는 것을 지우지 않았습니다.	The source could not be read completely, so nothing was removed from the target.
+다른 폴더를 가리키는 연결(정션 · 심볼릭 링크)이라 옮기지 않았습니다 — 안의 것을 옮기려면 가리키는 폴더에서 해 주세요.	Not moved: this is a link (junction or symbolic link) to another folder. To move what is inside, do it from the folder it points to.
+원본과 대상이 디스크의 같은 파일이라 그대로 둠: {0}	Left as it is, source and target are the same file on the disk: {0}
+복사하는 동안 원본이 바뀌어, 원본을 지우지 않고 남겨 두었습니다	The source changed while it was being copied, so it was kept
+원본을 끝까지 읽지 못함	The source could not be read to the end
+복사하는 동안 같은 이름이 생겨 다른 이름으로 저장: {0}	The name was taken during the copy, saved under another name: {0}
+대상에만 있는 {0}개는 그대로 두었습니다 — 휴지통이 없는 곳(네트워크 · USB)입니다. 바로 지우려면 --purge 를 쓰세요.	{0} items that exist only in the target were kept: there is no Recycle Bin here (network, USB). Use --purge to erase them at once.
+되돌리는 중입니다. 끝난 뒤에 닫아 주세요.	Undo is still running. Please close when it has finished.
+이 일은 되돌릴 수 없습니다: {0}	This can't be undone: {0}
+마지막에 한 일은 되돌릴 수 없습니다: {0}\n\n그 전에 한 일을 되돌릴까요?\n{1}	The last thing you did can't be undone: {0}\n\nUndo the one before it?\n{1}
+폴더를 끝까지 읽지 못함	The folder could not be read to the end
+그 뒤에 바뀌어 그대로 두었습니다: {0}	Changed since then, so it was left: {0}
+되돌릴 수 없는 일입니다.	This can't be undone.
+되돌리지 못함	Could not undo

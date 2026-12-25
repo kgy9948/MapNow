@@ -57,6 +57,7 @@ namespace MapNow
             var dk = Vfs.KindOf(to);
             bool localOnly = kinds.All(k => k == Place.Local), hasDev = kinds.Contains(Place.Device);
             if (dk == Place.Bin) return Delete(items, from, false); if (kinds.Contains(Place.Bin)) return Unbin(items, to);
+            if (dk != Place.Local && dk != Place.Home && dk != Place.Set || kinds.Any(k => k != Place.Local)) { var two = items.GroupBy(i => i.Name, StringComparer.OrdinalIgnoreCase).FirstOrDefault(g => g.Count() > 1); if (two != null) throw new IOException(I18n.F("이름이 같은 것이 둘 이상이라 서로 덮어쓰게 됩니다: {0}\n따로따로 보내 주세요.", two.Key)); }
             if (dk == Place.Home) throw new IOException(I18n.T("여기에는 복사할 수 없습니다. 드라이브나 폴더를 여세요."));
             if (dk == Place.Set) { Sets.Add(to.Substring(4), items.Select(i => i.Path)); Touch(to); return null; }
             if (dk == Place.Registry || kinds.Contains(Place.Registry))
@@ -76,7 +77,7 @@ namespace MapNow
             if (move) c.Op = OpKind.Move;
             c.Runner = job =>
             {
-                var ct = job.Cts.Token;
+                var ct = job.Cts.Token; var mine = move ? items.Where(i => Vfs.KindOf(i.Path) == Place.Local).ToList() : new List<VItem>(); var snap = mine.Count > 0 ? Snap.Of(mine.Select(i => i.Path)) : null;
                 if (dk == Place.Local) ToLocal(items, to, job, ct);
                 else
                 {
@@ -99,7 +100,7 @@ namespace MapNow
                     finally { if (temp != null) try { Directory.Delete(temp, true); } catch { } }
                 }
                 ct.ThrowIfCancellationRequested();
-                if (move && job.Failed.Count == 0 && job.SkippedFiles == 0) DeleteNow(items, job, false);
+                if (move && job.Failed.Count == 0 && job.SkippedFiles == 0) { snap?.Remove(job); var far = items.Except(mine).ToList(); if (far.Count > 0) DeleteNow(far, job, false); }
                 else if (move && job.SkippedFiles > 0) job.Notes.Add(I18n.T("건너뛴 항목이 있어 원본을 지우지 않았습니다."));
             };
             return Start(c, to, move ? from : null);
@@ -123,7 +124,7 @@ namespace MapNow
                 while (!run.Wait(200)) Copy();
                 Copy();
                 void Copy() { if (outer == null) return; outer.TotalBytes = j.TotalBytes; outer.TotalFiles = j.TotalFiles; outer.DoneFiles = j.DoneFiles; outer.DoneBytes = j.DoneBytes; outer.Work = j.Work; Interlocked.Add(ref outer.CopiedBytes, j.CopiedBytes - last); last = j.CopiedBytes; outer.Current = j.Current; outer.SkippedFiles = j.SkippedFiles; }
-                if (outer != null) lock (outer.Failed) outer.Failed.AddRange(j.Failed);
+                if (outer != null) lock (outer.Notes) outer.Notes.AddRange(j.Notes); if (outer != null) lock (outer.Failed) outer.Failed.AddRange(j.Failed);
                 else if (j.Failed.Count > 0) throw new IOException(j.Failed[0].Error);
             }
         }
@@ -210,15 +211,15 @@ namespace MapNow
                 foreach (var d in Native.List(src).ToList()) Merge(src + "\\" + d.Name, dst + "\\" + d.Name, job, label + "/" + d.Name);
                 return;
             }
-            if (Native.Stat(dst, out var dd))
+            bool over = false; if (Native.Stat(dst, out var dd))
             {
                 Native.Stat(src, out var sd);
                 long ss = ((long)sd.SizeHigh << 32) | sd.SizeLow, ds = ((long)dd.SizeHigh << 32) | dd.SizeLow;
                 var a = Decide(job, label, dst, ss, Vfs.Ft(sd.Written), ds, Vfs.Ft(dd.Written));
                 if (a == Act.Skip) { if (job != null) { Interlocked.Increment(ref job.SkippedFiles); Interlocked.Increment(ref job.DoneFiles); } return; }
-                if (a == Act.Rename) dst = Engine.Unique(dst); else Native.SetFileAttributesW(Native.L(dst), Native.A_NORMAL);
+                if (a == Act.Rename) dst = Engine.Unique(dst); else { over = true; Native.SetFileAttributesW(Native.L(dst), Native.A_NORMAL); }
             }
-            if (!Native.MoveFileExW(Native.L(src), Native.L(dst), Native.MOVEFILE_REPLACE_EXISTING)) Fail(job, label, Native.Err(null, dst));
+            if (!Native.MoveFileExW(Native.L(src), Native.L(dst), over ? Native.MOVEFILE_REPLACE_EXISTING : 0)) Fail(job, label, Native.Err(null, dst));
             else if (job != null) Interlocked.Increment(ref job.DoneFiles);
             void Count(string d) { if (job != null) try { Interlocked.Add(ref job.DoneFiles, Directory.EnumerateFiles(d, "*", SearchOption.AllDirectories).Count()); } catch { } }
         }
@@ -227,7 +228,13 @@ namespace MapNow
         {
             string zip = Vfs.ArcFile(to), inner = Vfs.ArcInner(to);
             if (!zip.EndsWith(".zip", StringComparison.OrdinalIgnoreCase)) throw new IOException(I18n.T("ZIP 만 안에 바로 넣을 수 있습니다. 다른 형식은 '압축하기' 로 새로 만드세요."));
-            job.Plan = "ZIP";
+            job.Plan = "ZIP"; var names = new HashSet<string>(src.Select(x => x.Name), StringComparer.OrdinalIgnoreCase); string pre = inner.Length > 0 ? inner.TrimEnd('/') + "/" : "";
+            // 압축 파일 안에 같은 이름이 있으면 묻고 (작업의 규칙이 '덮어쓰기' 면 그대로) 바꿈
+            if (job.Spec.Conflict != Conflict.Overwrite && File.Exists(zip))
+            {
+                var had = new HashSet<string>(ZipNow.Zip.List(zip).Where(e => !e.IsDir).Select(e => e.Name.Replace('\\', '/')), StringComparer.OrdinalIgnoreCase); int same = 0; void Look(string p, string n) { if (!Native.IsDir(p)) { if (had.Contains(n)) same++; return; } if (!Native.IsLink(p)) foreach (var d in Native.List(p).ToList()) Look(p.TrimEnd('\\') + "\\" + d.Name, n + "/" + d.Name); } if (had.Count > 0) foreach (var x in src) Look(x.Path, pre + x.Name);
+                if (same > 0 && (job.Confirm == null || !job.Confirm(job, I18n.F("압축 파일 안에 같은 이름의 파일이 {0}개 있습니다. 새 것으로 바꿀까요?", same)))) { job.Cancel(); throw new OperationCanceledException(); }
+            }
             var r = ZipNow.Zip.Update(zip, src.Select(x => x.Path).ToList(), inner, null, ZipNow.Level.Normal, ZProg(job), ct);
             job.TotalFiles = job.DoneFiles = r.Files;
             foreach (var e in r.Errors) Fail(job, zip, new IOException(e));
@@ -302,7 +309,7 @@ namespace MapNow
         {
             string site = Vfs.NetSite(to), root = Vfs.NetPath(to);
             var files = new List<NFile>(); var have = new Dictionary<string, ClientNow.RItem>();
-            void Known(string dir) { foreach (var c in Net.With(site, r => { try { return r.List(dir); } catch { return new List<ClientNow.RItem>(); } })) have[ClientNow.RPath.Join(dir, c.Name)] = c; }
+            void Known(string dir) { foreach (var c in Net.With(site, r => r.List(dir))) have[ClientNow.RPath.Join(dir, c.Name)] = c; }
             Known(root);
             void Walk(string lp, string rp)
             {
@@ -310,7 +317,7 @@ namespace MapNow
                 if (Native.IsDir(lp))
                 {
                     if (have.TryGetValue(rp, out var h) && h.IsDir) Known(rp); else Net.Do(site, r => r.Mkdir(rp));
-                    foreach (var d in Native.List(lp).ToList()) if ((d.Attr & Native.A_REPARSE) == 0) Walk(lp.TrimEnd('\\') + "\\" + d.Name, ClientNow.RPath.Join(rp, d.Name));
+                    foreach (var d in Native.List(lp).ToList()) if (Native.IsLink(d) && (d.Attr & Native.A_DIR) != 0) lock (job.Notes) job.Notes.Add(I18n.F("연결 폴더(정션 · 심볼릭 링크)는 따라가지 않고 건너뜀: {0}", lp + "\\" + d.Name)); else Walk(lp.TrimEnd('\\') + "\\" + d.Name, ClientNow.RPath.Join(rp, d.Name));
                     return;
                 }
                 var fi = new FileInfo(lp);
@@ -346,14 +353,39 @@ namespace MapNow
         [DllImport("shell32.dll", CharSet = CharSet.Unicode)] static extern int SHFileOperationW(ref SHFILEOPSTRUCT op);
 
         /// <summary>한꺼번에 휴지통으로 (SwiftHaul 과 탐색기의 '되돌리기' 로 되살릴 수 있음). 긴 경로 · 네트워크처럼 휴지통에 못 들어가는 것은 지우지 않고 알림</summary>
-        internal static void Recycle(IList<VItem> l, Job job)
+        internal static void Recycle(IList<VItem> l, Job job, bool undo = true)
         {
-            var when = DateTime.UtcNow; var gone = new List<string>(); for (int k = 0; k < l.Count; k += 200)
+            var when = DateTime.UtcNow; var gone = new List<string>(); var go = new List<VItem>(); foreach (var i in l)
             {
-                job?.Wait(); var part = l.Skip(k).Take(200).ToList(); int rc = 0; if (Bin.TestRoot != null) foreach (var i in part) Bin.FakePut(i.Path); else rc = Vfs.Sta(() => { var op = new SHFILEOPSTRUCT { func = 3, from = string.Join("\0", part.Select(x => x.Path)) + "\0\0", flags = 0x40 | 0x10 | 0x4 | 0x400 | 0x4000 /*WANTNUKEWARNING*/ }; return SHFileOperationW(ref op); });
-                foreach (var i in part) if (Native.Exists(i.Path)) Fail(job, i.Path, new IOException(I18n.T("휴지통으로 보내지 못했습니다 (사용 중이거나 휴지통을 쓸 수 없는 곳)") + (rc != 0 ? " 0x" + rc.ToString("X") : ""))); else { gone.Add(i.Path); if (job != null) job.DoneFiles++; }
+                job?.Wait(); var (on, max) = Bin.Rule(i.Path); if (!on) Fail(job, i.Path, new IOException(I18n.T("휴지통을 쓸 수 없는 곳이라 지우지 않았습니다 (네트워크 · USB, 또는 휴지통을 꺼 둔 드라이브). 바로 지우려면 '완전히 지우기' 를 쓰세요.")));
+                else if (Bin.TooBig(i.Path, max)) Fail(job, i.Path, new IOException(I18n.T("이 드라이브의 휴지통보다 커서 지우지 않았습니다. 바로 지우려면 '완전히 지우기' 를 쓰세요."))); else go.Add(i);
             }
-            if (!UndoLog.Busy && gone.Count > 0 && gone.All(Bin.Has)) UndoLog.Deleted(gone, when);
+            int Send(List<VItem> part) { if (Bin.TestRoot != null) { foreach (var i in part) try { Bin.FakePut(i.Path); } catch (IOException) { return 32; } return 0; } if (App.Test.Length > 0) return 5;   /* 시험에서는 진짜 휴지통을 절대 쓰지 않음 */ return Vfs.Sta(() => { var op = new SHFILEOPSTRUCT { func = 3, from = string.Join("\0", part.Select(x => x.Path)) + "\0\0", flags = 0x40 | 0x10 | 0x4 | 0x400 | 0x4000 /*WANTNUKEWARNING*/ }; return SHFileOperationW(ref op); }); }
+            for (int k = 0; k < go.Count; k += 200)
+            {
+                job?.Wait(); var part = go.Skip(k).Take(200).Where(i => Native.Exists(i.Path)).ToList(); if (part.Count == 0) continue; int rc = Send(part); var left = part.Where(i => Native.Exists(i.Path)).ToList(); var why = new Dictionary<string, int>();
+                if (left.Count > 0 && part.Count > 1) foreach (var i in left.ToList()) { job?.Wait(); why[i.Path] = Send(new List<VItem> { i }); }   // 하나가 쓰는 중이어도 나머지는 지움
+                foreach (var i in part) if (Native.Exists(i.Path)) { int c = why.TryGetValue(i.Path, out int w) ? w : rc; Fail(job, i.Path, new IOException(I18n.T("휴지통으로 보내지 못했습니다 (사용 중이거나 휴지통을 쓸 수 없는 곳)") + (c != 0 ? " 0x" + c.ToString("X") : ""))); } else { gone.Add(i.Path); if (job != null) job.DoneFiles++; }
+            }
+            if (undo && !UndoLog.Busy && gone.Count > 0) UndoLog.Deleted(gone, when);
+        }
+        /// <summary>옮긴 뒤 PC 의 원본 지우기: 보내기 전에 본 파일 가운데 그대로인 것만. 그 사이 넣거나 고친 것 · 연결 · 보내지 않은 것은 남기고 알림</summary>
+        internal sealed class Snap
+        {
+            readonly List<(string p, long size, long time)> _f = new List<(string, long, long)>(); readonly List<string> _d = new List<string>(); public int Left;
+            public static Snap Of(IEnumerable<string> roots)
+            {
+                var s = new Snap(); void Add(string p, uint attr, long n, long t, bool link) { if (link) { s.Left++; return; } if ((attr & Native.A_DIR) == 0) { s._f.Add((p, n, t)); return; } s._d.Add(p); foreach (var d in Native.List(p).ToList()) Add(p.TrimEnd('\\') + "\\" + d.Name, d.Attr, ((long)d.SizeHigh << 32) | d.SizeLow, d.Written, Native.IsLink(d)); }
+                foreach (var r in roots) if (Native.Stat(r, out var a)) Add(r, a.Attr, ((long)a.SizeHigh << 32) | a.SizeLow, a.Written, Native.IsLink(r)); return s;
+            }
+            /// <summary>정말 보낸 것만 남김 (뺀 이름은 지우지 않게)</summary>
+            public Snap Only(IEnumerable<string> sent) { var h = new HashSet<string>(sent, StringComparer.OrdinalIgnoreCase); Left += _f.RemoveAll(x => !h.Contains(x.p)); return this; }
+            public void Remove(Job job)
+            {
+                int kept = Left; foreach (var (p, n, t) in _f) { job?.Wait(); if (!Native.Stat(p, out var a)) continue; if ((((long)a.SizeHigh << 32) | a.SizeLow) != n || a.Written != t) { kept++; continue; } if ((a.Attr & Native.A_READONLY) != 0) Native.SetFileAttributesW(Native.L(p), Native.A_NORMAL); if (!Native.DeleteFileW(Native.L(p))) Fail(job, p, Native.Err(I18n.T("복사는 했지만 원본을 지우지 못함"), p)); }
+                for (int i = _d.Count - 1; i >= 0; i--) if (!Native.RemoveDirectoryW(Native.L(_d[i])) && Native.Exists(_d[i])) { Native.SetFileAttributesW(Native.L(_d[i]), Native.A_NORMAL); if (!Native.RemoveDirectoryW(Native.L(_d[i])) && Native.Exists(_d[i])) kept++; }
+                if (kept > 0 && job != null) lock (job.Notes) job.Notes.Add(I18n.T("그 사이 새로 넣거나 고친 것 · 연결(정션)은 원본 폴더에 그대로 남겨 두었습니다."));
+            }
         }
         static void DeleteNow(IList<VItem> items, Job job, bool recycle)
         {
@@ -367,7 +399,7 @@ namespace MapNow
                         {
                             Recycle(l, job);
                         }
-                        else Parallel.ForEach(l, new ParallelOptions { MaxDegreeOfParallelism = 4 }, i =>
+                        else { Parallel.ForEach(l, new ParallelOptions { MaxDegreeOfParallelism = 4 }, i =>
                         {
                             try
                             {
@@ -378,7 +410,7 @@ namespace MapNow
                             }
                             catch (OperationCanceledException) { }
                             catch (Exception ex) { Fail(job, i.Path, ex); }
-                        });
+                        }); if (l.Any(i => !Native.Exists(i.Path))) UndoLog.Block(I18n.T("완전히 지우기") + " · " + Names(l)); }
                         break;
                     case Place.Archive:
                         foreach (var a in l.GroupBy(x => Vfs.ArcFile(x.Path), StringComparer.OrdinalIgnoreCase))

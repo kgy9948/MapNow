@@ -17,7 +17,22 @@ namespace MapNow
         public static string TestRoot = App.Test.Length > 0 ? Path.Combine(Kit.DataDir, "test-bin") : null; static string Sid { get { using (var id = WindowsIdentity.GetCurrent()) return id.User.Value; } }
         static IEnumerable<string> Roots() { if (TestRoot != null || App.Test.Length > 0) { if (TestRoot != null) yield return TestRoot; yield break; } foreach (var d in DriveInfo.GetDrives()) { if (d.DriveType != DriveType.Fixed && d.DriveType != DriveType.Removable) continue; var p = d.Name + "$Recycle.Bin\\" + Sid; if (Native.IsDir(p)) yield return p; } }
         /// <summary>이 자리의 파일이 휴지통으로 가는지 (네트워크 · 일부 이동식은 바로 지워짐)</summary>
-        public static bool Has(string path) { if (TestRoot != null) return true; if (path.StartsWith(@"\\") || path.Length < 3 || path[1] != ':') return false; try { return new DriveInfo(path.Substring(0, 1)).DriveType == DriveType.Fixed; } catch { return false; } }
+        public static bool Has(string path) { var r = Rule(path); return r.on; }
+        /// <summary>그 자리의 휴지통: 쓸 수 있는지 · 한 항목의 최대 크기(모르면 -1). 시험에서 바꿔 끼움</summary>
+        public static Func<string, (bool on, long max)> Rule = Rule_; internal static (bool on, long max) Rule_(string path)
+        {
+            if (TestRoot != null) return Environment.GetEnvironmentVariable("SWIFT_TEST_NOBIN") != null ? (false, 0L) : (true, -1L); if (path.StartsWith(@"\\") || path.Length < 3 || path[1] != ':') return (false, 0); try
+            {
+                string root = path.Substring(0, 1) + ":\\"; if (new DriveInfo(root).DriveType != DriveType.Fixed || Native.Volume(root).Kind == Native.Kind.Network) return (false, 0);
+                foreach (var h in new[] { Microsoft.Win32.Registry.CurrentUser, Microsoft.Win32.Registry.LocalMachine }) using (var k = h.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Policies\Explorer")) if (k?.GetValue("NoRecycleFiles") is int n && n != 0) return (false, 0);
+                var g = new StringBuilder(261); if (GetVolumeNameForVolumeMountPointW(root, g, 261)) { var s = g.ToString(); int a = s.IndexOf('{'), b = s.IndexOf('}'); if (a > 0 && b > a) using (var k = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Explorer\BitBucket\Volume\" + s.Substring(a, b - a + 1))) { if (k?.GetValue("NukeOnDelete") is int off && off != 0) return (false, 0); if (k?.GetValue("MaxCapacity") is int mb && mb >= 0) return (true, (long)mb << 20); } }
+                return (true, -1);
+            }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is ArgumentException || ex is System.Security.SecurityException) { return (false, 0); }
+        }
+        [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] static extern bool GetVolumeNameForVolumeMountPointW(string mp, StringBuilder n, int l);
+        /// <summary>휴지통보다 큰지 (폴더는 넘을 때까지만 셈)</summary>
+        public static bool TooBig(string path, long max) { if (max < 0) return false; if (!Native.Stat(path, out var s)) return false; if ((s.Attr & Native.A_DIR) == 0) return (((long)s.SizeHigh << 32) | s.SizeLow) > max; if (Native.IsLink(path)) return false; long n = 0; var st = new Stack<string>(); st.Push(path); try { while (st.Count > 0) { var q = st.Pop(); foreach (var d in Native.List(q)) if ((d.Attr & Native.A_DIR) != 0) { if (!Native.IsLink(d)) st.Push(q + "\\" + d.Name); } else if ((n += ((long)d.SizeHigh << 32) | d.SizeLow) > max) return true; } } catch (IOException) { } return false; }
 
         public static List<Entry> List()
         {
@@ -45,6 +60,6 @@ namespace MapNow
         }
         public static void Erase(Entry e) { if (Native.IsDir(e.Data)) Engine.DeleteTree(e.Data); else { Native.SetFileAttributesW(Native.L(e.Data), Native.A_NORMAL); if (!Native.DeleteFileW(Native.L(e.Data))) throw Native.Err(null, e.Name); } Native.DeleteFileW(Native.L(e.Info)); if (TestRoot == null) SHUpdateRecycleBinIcon(); }
         /// <summary>(시험용) 휴지통에 넣기를 흉내: $I · $R 을 만듦</summary>
-        internal static void FakePut(string path) { Directory.CreateDirectory(TestRoot); string id = Guid.NewGuid().ToString("N").Substring(0, 6).ToUpperInvariant() + Path.GetExtension(path); long n = Native.IsDir(path) ? 0 : new FileInfo(path).Length; var m = new MemoryStream(); var w = new BinaryWriter(m); w.Write(2L); w.Write(n); w.Write(DateTime.UtcNow.ToFileTimeUtc()); w.Write(path.Length + 1); w.Write(Encoding.Unicode.GetBytes(path + "\0")); File.WriteAllBytes(TestRoot + "\\$I" + id, m.ToArray()); if (!Native.MoveFileExW(Native.L(path), Native.L(TestRoot + "\\$R" + id), 0)) throw Native.Err(null, path); }
+        internal static void FakePut(string path) { Directory.CreateDirectory(TestRoot); string id = Guid.NewGuid().ToString("N").Substring(0, 6).ToUpperInvariant() + Path.GetExtension(path); long n = Native.IsDir(path) ? 0 : new FileInfo(path).Length; var m = new MemoryStream(); var w = new BinaryWriter(m); w.Write(2L); w.Write(n); w.Write(DateTime.UtcNow.ToFileTimeUtc()); w.Write(path.Length + 1); w.Write(Encoding.Unicode.GetBytes(path + "\0")); File.WriteAllBytes(TestRoot + "\\$I" + id, m.ToArray()); if (!Native.MoveFileExW(Native.L(path), Native.L(TestRoot + "\\$R" + id), Native.MOVEFILE_COPY_ALLOWED)) throw Native.Err(null, path); }
     }
 }

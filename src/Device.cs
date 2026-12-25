@@ -369,7 +369,7 @@ namespace MapNow
         public static bool Eject(string path)
         {
             string root = Path.GetPathRoot(Path.GetFullPath(path));
-            if (string.IsNullOrEmpty(root) || root.StartsWith(@"\\")) return false;
+            if (string.IsNullOrEmpty(root) || root.StartsWith(@"\\") || App.Test.Length > 0) return false;
             bool ok = false;
             var th = new Thread(() =>
             {

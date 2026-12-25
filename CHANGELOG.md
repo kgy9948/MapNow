@@ -1,5 +1,31 @@
 # Changelog
 
+## 1.8.1 (2026-12-25) — 파일을 잃을 수 있던 일들을 고침 · Fixes for ways to lose files
+**1.8.0 과 그 앞의 판을 쓰고 있다면 꼭 업데이트해 주세요.** 드물지만 파일을 잃을 수 있던 경우들입니다.
+- **미러**(`--mirror`): 원본 폴더 하나를 읽지 못하면(권한 없음 · 디스크가 뽑힘) 대상의 그 폴더가 비워지던 것. 이제 원본을 다 읽지 못하면 아무것도 지우지 않습니다. 대상 안의 연결(정션) 너머도 건드리지 않습니다
+- **같은 이름**: 서로 다른 폴더의 같은 이름을 한 폴더로 옮길 때(찾기 결과 · 모음) 덮어쓰기로 하면 하나만 남던 것. 이제 모두 남습니다
+- 정션을 지나 자기 자리로 옮기면 사라지던 것, 폴더 연결을 옮기면 가리키던 폴더가 비던 것
+- **덮어쓰기**가 중간에 실패하거나 취소되면 있던 파일까지 없어지던 것. 압축 풀기 · 휴대폰에서 가져오기도 같습니다. 복사하는 동안 그 자리에 생긴 파일도 덮어쓰지 않습니다
+- **서버 · ZIP · 휴대폰으로 이동**: 보내는 동안 폴더에 넣은 파일이 함께 지워지던 것. 이제 보낸 그대로인 파일만 지웁니다. ZIP 안의 같은 이름은 묻고 바꿉니다
+- **휴지통**: 네트워크 드라이브 · USB · 휴지통을 꺼 둔 드라이브에서 '휴지통으로' 라고 하고 바로 지우던 것. 이제 휴지통이 없다고 말하고 묻습니다. 하나가 사용 중이어도 나머지는 지웁니다
+- **되돌리기**: 복사하거나 만든 뒤 고친 파일 · 무엇을 더 넣은 폴더는 치우지 않습니다. 멈췄거나 일부 실패한 이동도 되돌립니다. 되돌릴 수 없는 일 뒤에는 말없이 더 앞의 일을 되돌리지 않고 묻습니다
+- **두 폴더 맞추기**: 이름으로 거르거나 하위 폴더를 안 볼 때 비교하지 않은 폴더째 지우던 것, 비교한 뒤 바뀐 파일을 덮어쓰거나 지우던 것
+- **포맷**: Windows · SwiftHaul · 내 문서가 있는 드라이브와 작업 중인 드라이브는 막고, 드라이브 글자를 직접 쳐야 합니다. 작업 중인 드라이브는 꺼내지 않습니다
+- 이름이 아주 긴 큰 파일을 복사하지 못하던 것, 같은 디스크에서 이동할 때 '빼고 복사할 이름' 이 무시되던 것
+
+---
+**If you use 1.8.0 or older, please update.** These were rare, but files could be lost.
+- **Mirror** (`--mirror`): when a source folder could not be read (no rights, disk pulled), the same folder in the target was emptied. Now nothing is removed unless the whole source was read. Links in the target are never followed
+- **Same names**: moving items with the same name from different folders into one folder (search results, collections) with overwrite kept only one of them. Now all are kept
+- Files moved onto themselves through a junction disappeared; moving a folder link emptied the folder it pointed to
+- **Overwriting** that failed or was cancelled half way destroyed the old file too, also when unpacking and when copying from a phone. A file that appears at the target during a copy is no longer overwritten
+- **Move to a server, ZIP or phone**: files put into the folder meanwhile were erased with it. Now only files that were sent and are unchanged are removed. Same names inside a ZIP are asked about
+- **Recycle Bin**: on network drives, USB and drives with the bin switched off, "to the Recycle Bin" erased at once. Now you are told there is no bin and asked. One file in use no longer stops the others
+- **Undo** leaves files you changed after copying or creating them, and folders you added something to. It also undoes moves that stopped or partly failed. After something that can't be undone it asks instead of quietly undoing an older step
+- **Make two folders equal** no longer removes whole folders it did not compare (name filter, no subfolders), and skips files that changed after the comparison
+- **Format** is blocked for drives with Windows, SwiftHaul or your documents and for drives in use by a job, and asks you to type the drive letter. Drives in use are not ejected
+- Large files with very long names could not be copied; moving within one disk ignored "names to leave out"
+
 ## 1.8.0 (2026-12-25) — 탐색기에서 하던 일을 SwiftCommand 에서 · What Explorer does, in SwiftCommand
 - **되돌리기(Ctrl+Z) · 다시 하기(Ctrl+Y)**: 복사 · 이동 · 이름 바꾸기 · 새로 만들기 · 지우기를 세 모드 어디서나. 복사를 되돌리면 복사본은 휴지통으로 가고, 자리가 이미 찼으면 덮어쓰지 않고 알려 줍니다. 덮어쓴 파일은 되돌릴 수 없어 미리 말해 줍니다
 - **한 창 + 폴더 나무**: 탐색기처럼 쓰고 싶을 때 (보기 메뉴 · 설정 › 파일 화면 › 배치). 도구 줄에 새로 만들기 · 잘라내기 · 복사 · 붙여넣기 · 이름 · 지우기 · 되돌리기 · 보기 · 정렬

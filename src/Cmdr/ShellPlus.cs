@@ -72,10 +72,28 @@ namespace MapNow
         [DllImport("shell32.dll")] static extern uint SHFormatDrive(IntPtr h, uint drive, uint fmt, uint opt); [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)] static extern bool SetVolumeLabelW(string root, string name);
         public static readonly string[] Images = { "iso", "img", "vhd", "vhdx" };
         /// <summary>Windows 의 '탑재' 로 붙임 (VHD 는 Windows 가 관리자 확인을 물을 수 있음)</summary>
-        public static void Mount(string file) { ShellX.Verb(file, "mount"); }
+        public static void Mount(string file) { if (App.Test.Length > 0) throw new IOException("test"); ShellX.Verb(file, "mount"); }
         public static bool IsDisc(string root) { try { return new DriveInfo(root.Substring(0, 1)).DriveType == DriveType.CDRom; } catch { return false; } }
-        public static void Eject(string root) => ShellX.Verb(root, "eject");
-        public static void Format(IntPtr h, string root) { uint r = SHFormatDrive(h, (uint)(char.ToUpperInvariant(root[0]) - 'A'), 0xFFFF, 0); if (r == 0xFFFFFFFF) throw new IOException(I18n.T("포맷 창을 열지 못했습니다.")); }
+        public static void Eject(string root) { if (App.Test.Length > 0) throw new IOException("test"); ShellX.Verb(root, "eject"); }
+        static string Rt(string p) { try { return Path.GetPathRoot(Path.GetFullPath(p)).TrimEnd('\\').ToUpperInvariant(); } catch { return ""; } }
+        /// <summary>지금 이 드라이브를 쓰는 작업이 있으면 그 이름</summary>
+        public static string Working(string root) { string d = Rt(root); foreach (var j in Jobs.Active) foreach (var p in j.Spec.Sources.Concat(new[] { j.Spec.Dest })) if (p != null && (Rt(Vfs.KindOf(p) == Place.Archive ? Vfs.ArcFile(p) : p) == d || Vfs.KindOf(p) == Place.Local && Rt(Native.Real(p)) == d)) return j.Name; return UndoLog.Busy ? I18n.T("되돌리기") : null; }
+        /// <summary>포맷하면 안 되는 까닭 (괜찮으면 null): Windows · 이 앱 · 앱의 자료 · 내 사용자 폴더 · 가상 메모리가 있는 드라이브, 작업 중인 드라이브</summary>
+        public static string NoFormat(string root)
+        {
+            string d = Rt(root); if (d.Length != 2) return I18n.T("드라이브가 아닙니다."); if (d == Rt(Environment.SystemDirectory)) return I18n.T("Windows 가 있는 드라이브입니다.");
+            foreach (var p in new[] { Kit.ExePath, Kit.DataDir, Find.Hub.Folder() }) if (Rt(p) == d || Rt(Native.Real(p)) == d) return I18n.T("SwiftHaul 이나 그 자료가 있는 드라이브입니다.");
+            foreach (var p in new[] { Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), Environment.GetFolderPath(Environment.SpecialFolder.MyPictures), Environment.GetFolderPath(Environment.SpecialFolder.MyMusic), Environment.GetFolderPath(Environment.SpecialFolder.MyVideos) }) if (p.Length > 0 && Rt(p) == d) return I18n.T("내 문서 · 사진 같은 폴더가 있는 드라이브입니다.");
+            if (Native.Exists(d + "\\pagefile.sys") || Native.Exists(d + "\\swapfile.sys")) return I18n.T("Windows 가 가상 메모리로 쓰는 드라이브입니다."); var w = Working(d); return w != null ? I18n.F("작업이 이 드라이브를 쓰고 있습니다: {0}", w) : null;
+        }
+        /// <summary>글자를 직접 쳐야 넘어감 (글자 + 이름을 보여 줌). 그다음 Windows 의 포맷 창이 한 번 더 물음</summary>
+        public static void AskFormat(IWin32Window o, IntPtr h, string root)
+        {
+            var no = NoFormat(root); if (no != null) { Dialogs.Info(o, I18n.T("이 드라이브는 포맷할 수 없습니다.") + "\n\n" + no); return; } string d = Rt(root), what = d; try { var i = new DriveInfo(d); what = d + "  " + i.VolumeLabel + " · " + Kit.Size(i.TotalSize) + (i.IsReady ? " · " + I18n.F("쓰는 중 {0}", Kit.Size(i.TotalSize - i.TotalFreeSpace)) : ""); } catch (IOException) { } catch (UnauthorizedAccessException) { }
+            var t = Dialogs.Input(o, I18n.F("{0}\n\n포맷하면 이 드라이브의 모든 파일이 사라지고 되돌릴 수 없습니다.\n계속하려면 드라이브 글자 {1} 를 그대로 치세요.", what, d), "", "포맷"); if (t == null) return; if (!string.Equals(t.Trim(), d, StringComparison.OrdinalIgnoreCase)) { Dialogs.Info(o, I18n.T("드라이브 글자가 달라 그만두었습니다.")); return; }
+            no = NoFormat(root); if (no != null) throw new IOException(no); Format(h, root);
+        }
+        static void Format(IntPtr h, string root) { if (App.Test.Length > 0) throw new IOException("test"); uint r = SHFormatDrive(h, (uint)(char.ToUpperInvariant(root[0]) - 'A'), 0xFFFF, 0); if (r == 0xFFFFFFFF) throw new IOException(I18n.T("포맷 창을 열지 못했습니다.")); }
         /// <summary>드라이브 이름 바꾸기. PC 안의 드라이브는 관리자 권한이 필요해 Windows 속성 창으로 안내</summary>
         public static bool Label(string root, string name) { if (SetVolumeLabelW(root, name)) return true; int e = Marshal.GetLastWin32Error(); if (e == 5) return false; throw Native.Err(null, root, e); }
     }

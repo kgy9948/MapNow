@@ -24,7 +24,7 @@ namespace MapNow
         Timer _tick;
         Action _refresh;
 
-        public override string UpdateBlock => Jobs.Active.Any() ? "아직 복사 · 이동하는 중입니다. 끝나면 업데이트할 수 있습니다." : null;
+        public override string UpdateBlock => Jobs.Active.Any() || UndoLog.Busy ? "아직 복사 · 이동하는 중입니다. 끝나면 업데이트할 수 있습니다." : null;
         public MainForm(Dictionary<string, object> req) : base(1240, 780)
         {
             Cur = this;
@@ -49,6 +49,7 @@ namespace MapNow
             FormClosing += (s, e) =>
             {
                 if (Rebuilding || DevShot.On) return;
+                if (UndoLog.Busy && e.CloseReason == CloseReason.UserClosing && Host.Cur?.Stay != true) { Dialogs.Info(this, I18n.T("되돌리는 중입니다. 끝난 뒤에 닫아 주세요.")); e.Cancel = true; return; }
                 var act = Jobs.Active.ToList();
                 if (act.Count > 0 && e.CloseReason == CloseReason.UserClosing &&
                     !Dialogs.Confirm(this, I18n.F("진행 중이거나 기다리는 작업이 {0}개 있습니다. 닫으면 모두 취소합니다 (다 쓴 파일은 남고, 쓰던 파일은 지웁니다). 닫을까요?", act.Count), "취소하고 닫기", "계속 작업", true))
@@ -86,7 +87,8 @@ namespace MapNow
         /// <summary>마지막 일을 되돌림 · 다시 함. which = 목록에서 고른 것</summary>
         public static void UndoNow(bool again, UndoItem which = null)
         {
-            var i = which ?? (again ? UndoLog.Redo : UndoLog.Next); if (i == null) return; var f = Front; if (!again && i.Warn != null && !Dialogs.Confirm(f, i.Title + "\n\n" + i.Warn + " " + I18n.T("나머지만 되돌릴까요?"), "되돌리기")) return;
+            var i = which ?? (again ? UndoLog.Redo : UndoLog.Next); if (i == null) return; var f = Front; if (UndoLog.Busy) { Dialogs.Info(f, I18n.T("다른 되돌리기가 끝난 뒤에 해 주세요.")); return; }
+            if (i.Dead) { var r = UndoLog.Real; if (which != null || r == null) { Dialogs.Info(f, I18n.F("이 일은 되돌릴 수 없습니다: {0}", i.Title)); if (which == null) UndoLog.Unblock(); return; } if (!Dialogs.Confirm(f, I18n.F("마지막에 한 일은 되돌릴 수 없습니다: {0}\n\n그 전에 한 일을 되돌릴까요?\n{1}", i.Title, r.Title), "되돌리기")) return; UndoLog.Unblock(); i = r; } if (!again && i.Warn != null && !Dialogs.Confirm(f, i.Title + "\n\n" + i.Warn + " " + I18n.T("나머지만 되돌릴까요?"), "되돌리기")) return;
             System.Threading.Tasks.Task.Run(() => { List<string> bad; try { bad = again ? UndoLog.Again() : UndoLog.Undo(i); } catch (Exception ex) { bad = new List<string> { ex.Message }; } if (bad.Count > 0) (Cur as Control ?? Host.Cur)?.BeginInvoke(new Action(() => Dialogs.Info(Front, I18n.F(again ? "다시 하지 못한 것이 {0}개 있습니다." : "되돌리지 못한 것이 {0}개 있습니다.", bad.Count) + "\n\n" + string.Join("\n", bad.Take(8).Select(b => "· " + b)), i.Title))); });
         }
         public static void UndoList(IWin32Window o) { var l = UndoLog.All(); if (l.Count == 0) return; int k = Dialogs.Pick(o, I18n.T("되돌릴 일을 고르세요. 가운데 것만 골라 되돌릴 수도 있습니다."), l.Select(x => x.Time.ToString("HH:mm") + "   " + x.Title).ToList(), 0, I18n.T("되돌리기")); if (k >= 0) UndoNow(false, l[k]); }

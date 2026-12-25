@@ -240,6 +240,12 @@ namespace MapNow
             public Conflict? AllChoice;
             public Func<string, bool> Excluded = n => false;
             public bool Fat32;
+            /// <summary>같은 이름의 원본이 여럿이면: 이 작업이 이미 쓴 자리 (서로 덮어쓰지 않게)</summary>
+            public System.Collections.Concurrent.ConcurrentDictionary<string, byte> Taken;
+            /// <summary>원본을 다 읽지 못함 → 미러의 지우기를 하지 않음</summary>
+            public volatile bool Torn;
+            /// <summary>비어 있는 새 이름 (이 작업이 맡아 둔 이름도 피함)</summary>
+            public string Free(string path) { while (true) { var p = Unique(path, Taken); if (Taken == null || Taken.TryAdd(p, 0)) return p; } }
         }
 
         internal static void Execute(Job job)
@@ -268,7 +274,18 @@ namespace MapNow
                 srcs.Add(p);
             }
             if (srcs.Count == 0) return;
-            var ctx = new Ctx { Job = job, S = s }; if (s.Mirror) job.Trace.Full = true;   // 지운 것까지 있어 하나로 되돌릴 수 없음
+            // 정션 · subst · 다른 이름으로 같은 폴더를 가리키는지: 진짜 경로로 봄
+            {
+                string real = Native.Real(dest).TrimEnd('\\'); var up = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase); for (int i = srcs.Count - 1; i >= 0; i--)
+                {
+                    string p = srcs[i], par = Path.GetDirectoryName(p); if (par == null) continue; if (!up.TryGetValue(par, out var rp)) up[par] = rp = Native.Real(par).TrimEnd('\\');
+                    if (string.Equals(rp, real, StringComparison.OrdinalIgnoreCase)) srcs[i] = Path.Combine(dest, Path.GetFileName(p));
+                    else if (Native.IsDir(p) && (real + "\\").StartsWith(rp + "\\" + Path.GetFileName(p) + "\\", StringComparison.OrdinalIgnoreCase)) throw new IOException(I18n.F("폴더를 그 안으로 복사 · 이동할 수 없습니다: {0}", p));
+                }
+                // 폴더와 그 안의 것을 함께 골랐으면 폴더만 옮기면 됨
+                if (s.Op == OpKind.Move && srcs.Count > 1) { var all = new HashSet<string>(srcs, StringComparer.OrdinalIgnoreCase); srcs.RemoveAll(p => { for (var q = Path.GetDirectoryName(p); q != null; q = Path.GetDirectoryName(q)) if (all.Contains(q)) return true; return false; }); }
+            }
+            var ctx = new Ctx { Job = job, S = s }; if (srcs.Select(Path.GetFileName).Distinct(StringComparer.OrdinalIgnoreCase).Count() < srcs.Count) ctx.Taken = new ConcurrentDictionary<string, byte>(StringComparer.OrdinalIgnoreCase); if (s.Mirror) job.Trace.Full = true;   // 지운 것까지 있어 하나로 되돌릴 수 없음
             if (s.Exclude.Count > 0)
             {
                 var res = s.Exclude.Select(x => new System.Text.RegularExpressions.Regex("^" + System.Text.RegularExpressions.Regex.Escape(x).Replace(@"\*", ".*").Replace(@"\?", ".") + "$", System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant)).ToList();
@@ -283,11 +300,11 @@ namespace MapNow
                 {
                     string target = Path.Combine(dest, Path.GetFileName(p));
                     if (string.Equals(Path.GetDirectoryName(p)?.TrimEnd('\\'), dest.TrimEnd('\\'), StringComparison.OrdinalIgnoreCase)) { job.Notes.Add(I18n.F("이미 그 폴더에 있음: {0}", p)); continue; }
-                    if (!Native.Exists(target))
+                    if (!Native.Exists(target) && (s.Exclude.Count == 0 && ctx.Taken == null || !Native.IsDir(p)))
                     {
                         if (Native.MoveFileExW(Native.L(p), Native.L(target), 0))
                         {
-                            Interlocked.Increment(ref job.TotalFiles); Interlocked.Increment(ref job.DoneFiles); Interlocked.Increment(ref job.Renamed); job.Trace.Move(p, target);
+                            Interlocked.Increment(ref job.TotalFiles); Interlocked.Increment(ref job.DoneFiles); Interlocked.Increment(ref job.Renamed); job.Trace.Move(p, target); ctx.Taken?.TryAdd(target, 0);
                             continue;
                         }
                         Kit.Log("이름 바꾸기 실패, 하나씩 옮김: " + p + " — " + Native.Err(null).Message);
@@ -365,7 +382,7 @@ namespace MapNow
             }
             Kit.Log($"폴더 정리 끝 {swScan.Elapsed.TotalSeconds:0.00}초");
             // ── 미러: 원본에 없는 것 지우기 ──
-            if (s.Mirror && s.Op == OpKind.Copy && !job.Canceled) Purge(ctx);
+            if (s.Mirror && s.Op == OpKind.Copy && !job.Canceled) { if (ctx.Torn) lock (job.Notes) job.Notes.Add(I18n.T("원본을 다 읽지 못해, 대상에만 있는 것을 지우지 않았습니다.")); else Purge(ctx); }
             // ── 이동: 빈 원본 폴더 지우기 ──
             if (s.Op == OpKind.Move && !job.Canceled)
                 for (int i = ctx.SrcDirs.Count - 1; i >= 0; i--)
@@ -393,7 +410,7 @@ namespace MapNow
                 return;
             }
             // 폴더 자체
-            var root = FindOne(src);
+            var root = FindOne(src); if (c.S.Op == OpKind.Move && Native.IsLink(root)) { lock (job.Failed) job.Failed.Add(new FileItem { Src = src, Dst = dst, Error = I18n.T("다른 폴더를 가리키는 연결(정션 · 심볼릭 링크)이라 옮기지 않았습니다 — 안의 것을 옮기려면 가리키는 폴더에서 해 주세요.") }); return; }
             if (!EnsureDir(c, src, dst, root, out bool rootFresh)) return;
             var stack = new Stack<(string s, string d, bool fresh)>();
             stack.Push((src, dst, rootFresh));
@@ -406,7 +423,7 @@ namespace MapNow
                 if (c.S.Mirror) lock (c.Keep) if (!c.Keep.TryGetValue(dd, out keep)) c.Keep[dd] = keep = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
                 List<Native.WIN32_FIND_DATA> items;
                 try { items = Native.List(sd).ToList(); }
-                catch (Exception ex) { lock (job.Failed) job.Failed.Add(new FileItem { Src = sd, Dst = dd, Error = ex.Message }); continue; }
+                catch (Exception ex) { c.Torn = true; lock (job.Failed) job.Failed.Add(new FileItem { Src = sd, Dst = dd, Error = ex.Message }); continue; }
                 var subs = new List<(string, string, bool)>();
                 var pend = new List<FileItem>();
                 foreach (var d in items)
@@ -416,7 +433,7 @@ namespace MapNow
                     string s2 = sd.TrimEnd('\\') + "\\" + d.Name, d2 = dd.TrimEnd('\\') + "\\" + d.Name;
                     if ((d.Attr & Native.A_DIR) != 0)
                     {
-                        if ((d.Attr & Native.A_REPARSE) != 0) { lock (job.Notes) job.Notes.Add(I18n.F("연결 폴더(정션 · 심볼릭 링크)는 따라가지 않고 건너뜀: {0}", s2)); continue; }
+                        if (Native.IsLink(d)) { lock (job.Notes) job.Notes.Add(I18n.F("연결 폴더(정션 · 심볼릭 링크)는 따라가지 않고 건너뜀: {0}", s2)); continue; }
                         if (EnsureDir(c, s2, d2, d, out bool f2)) subs.Add((s2, d2, f2));
                     }
                     else Add(c, d, s2, d2, rename, fresh, pend);
@@ -497,15 +514,16 @@ namespace MapNow
             if (string.Equals(it.Src, dst, StringComparison.OrdinalIgnoreCase))
             {
                 if (c.S.Op == OpKind.Move) { Skip(job, it); return; }
-                dst = Unique(dst);
+                dst = c.Free(dst);
             }
+            else if (c.Taken != null && !c.Taken.TryAdd(dst, 0)) dst = c.Free(dst);   // 이 작업이 방금 쓴 자리: 어떤 규칙이든 둘 다 남김
             else if (!it.Fresh && Native.Stat(dst, out var da))
             {
                 var ch = Resolve(c, it, dst, da);
                 if (ch == ConflictChoice.Cancel) { job.Cancel(); job.Wait(); }
-                if (ch == ConflictChoice.Skip) { Skip(job, it); if (c.S.Op == OpKind.Move && c.S.Conflict == Conflict.Changed && SameFile(it, da)) DeleteSource(job, it); return; }
-                if (ch == ConflictChoice.Rename) dst = Unique(dst);
-                else { over = true; Native.SetFileAttributesW(Native.L(dst), Native.A_NORMAL); }   // 읽기 전용 · 숨김이어도 덮어쓰기
+                if (ch == ConflictChoice.Skip) { Skip(job, it); if (c.S.Op == OpKind.Move && c.S.Conflict == Conflict.Changed && SameFile(it, da) && !Native.SameId(it.Src, dst)) DeleteSource(job, it); return; }
+                if (ch == ConflictChoice.Rename) dst = c.Free(dst);
+                else { if (Native.SameId(it.Src, dst)) { Skip(job, it); lock (job.Notes) job.Notes.Add(I18n.F("원본과 대상이 디스크의 같은 파일이라 그대로 둠: {0}", dst)); return; } over = true; }
             }
             if (c.Fat32 && it.Size > 0xFFFFFFFFL)
             {
@@ -514,28 +532,34 @@ namespace MapNow
                 Interlocked.Add(ref job.DoneBytes, it.Size); Interlocked.Add(ref job.Work, it.Size * (c.S.Verify ? 2 : 1));
                 return;
             }
-            for (int attempt = 0; ; attempt++)
+            bool mv = c.S.Op == OpKind.Move && !it.Rename; Native.WIN32_FILE_ATTRIBUTE_DATA was = default(Native.WIN32_FILE_ATTRIBUTE_DATA); for (int attempt = 0; ; attempt++)
             {
                 try
                 {
                     if (it.Rename)
                     {
-                        if (!Native.MoveFileExW(Native.L(it.Src), Native.L(dst), Native.MOVEFILE_REPLACE_EXISTING)) throw Native.Err(I18n.T("이름 바꾸기 실패"), it.Src);
+                        Place(it.Src, dst, over);
                         Interlocked.Add(ref job.DoneBytes, it.Size); Interlocked.Add(ref job.Work, it.Size * (c.S.Verify ? 2 : 1));
                         Interlocked.Increment(ref job.DoneFiles); Interlocked.Increment(ref job.Renamed); job.Trace.Move(it.Src, dst, over);
                         return;
                     }
+                    if (mv && !Native.Stat(it.Src, out was)) throw Native.Err(I18n.T("원본을 열지 못함"), it.Src);
                     if (it.Size >= BigFile && (it.Attr & (Native.A_ENCRYPTED | Native.A_REPARSE)) == 0 && !UseCopyFile)
                     {
                         c.Big.Wait(job.Cts.Token);
-                        try { CopyBig(c, it, dst, ref counted, c.T.NoBuf); }
+                        try { CopyBig(c, it, ref dst, over, ref counted, c.T.NoBuf); }
                         catch (IOException ex) when (c.T.NoBuf && Native.Code(ex) == Native.ERROR_INVALID_PARAMETER)
                         {
                             // 섹터 크기가 특이한 장치 → 버퍼 쓰는 방식으로 다시
                             Undo(job, ref counted);
-                            CopyBig(c, it, dst, ref counted, false);
+                            CopyBig(c, it, ref dst, over, ref counted, false);
                         }
                         finally { c.Big.Release(); }
+                    }
+                    else if (over)
+                    {
+                        // 덮어쓰기: 옆에 다 쓴 뒤 바꿔치기 (중간에 실패해도 옛 파일이 남음)
+                        string tmp = Temp(dst); try { CopySmall(c, it, tmp, buf, ref counted); KeepAcl(c, dst, tmp); Place(tmp, dst, true); tmp = null; } finally { if (tmp != null) { Native.SetFileAttributesW(Native.L(tmp), Native.A_NORMAL); Native.DeleteFileW(Native.L(tmp)); } }
                     }
                     else CopySmall(c, it, dst, buf, ref counted);
                     break;
@@ -560,7 +584,27 @@ namespace MapNow
                 }
             }
             Interlocked.Increment(ref job.DoneFiles); job.Trace.File(it.Src, dst, over);
-            if (c.S.Op == OpKind.Move) DeleteSource(job, it);
+            if (mv)
+            {
+                if (Native.Stat(it.Src, out var now) && now.Written == was.Written && now.SizeLow == was.SizeLow && now.SizeHigh == was.SizeHigh) DeleteSource(job, it);
+                else lock (job.Failed) job.Failed.Add(new FileItem { Src = it.Src, Dst = dst, Error = I18n.T("복사하는 동안 원본이 바뀌어, 원본을 지우지 않고 남겨 두었습니다") });
+            }
+        }
+
+        /// <summary>마지막 자리에 놓기. over 가 아니면 그 자리에 있는 것을 절대 덮어쓰지 않음</summary>
+        static void Place(string from, string to, bool over)
+        {
+            if (Native.MoveFileExW(Native.L(from), Native.L(to), over ? Native.MOVEFILE_REPLACE_EXISTING : 0)) return; int e = Marshal.GetLastWin32Error();
+            if (!over && (e == Native.ERROR_FILE_EXISTS || e == Native.ERROR_ALREADY_EXISTS)) throw new ExistsException();
+            if (over && e == 5 && Native.Stat(to, out var a) && (a.Attr & (Native.A_READONLY | Native.A_HIDDEN | Native.A_SYSTEM)) != 0) { Native.SetFileAttributesW(Native.L(to), Native.A_NORMAL); if (Native.MoveFileExW(Native.L(from), Native.L(to), Native.MOVEFILE_REPLACE_EXISTING)) return; e = Marshal.GetLastWin32Error(); Native.SetFileAttributesW(Native.L(to), a.Attr); }   // 읽기 전용 · 숨김이어도 덮어쓰기
+            throw Native.Err(I18n.T("이름 바꾸기 실패"), to, e);
+        }
+        /// <summary>쓰는 동안의 이름: 옆에, 긴 이름이어도 만들 수 있게 줄여서</summary>
+        static string Temp(string dst) { int i = dst.LastIndexOf('\\'); string n = dst.Substring(i + 1); if (n.Length > 200) n = n.Substring(0, char.IsHighSurrogate(n[199]) ? 199 : 200); return dst.Substring(0, i + 1) + n + "." + Guid.NewGuid().ToString("N").Substring(0, 6) + ".mapnow~"; }
+        /// <summary>덮어쓸 때 그 파일에 따로 준 권한은 그대로</summary>
+        static void KeepAcl(Ctx c, string old, string tmp)
+        {
+            if (c.S.Acl || c.Fat32) return; try { const System.Security.AccessControl.AccessControlSections A = System.Security.AccessControl.AccessControlSections.Access; var s = File.GetAccessControl(old, A); if (!s.AreAccessRulesProtected && s.GetAccessRules(true, false, typeof(System.Security.Principal.SecurityIdentifier)).Count == 0) return; var n = new System.Security.AccessControl.FileSecurity(); n.SetSecurityDescriptorBinaryForm(s.GetSecurityDescriptorBinaryForm(), A); File.SetAccessControl(tmp, n); } catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is ArgumentException || ex is NotSupportedException || ex is InvalidOperationException) { }
         }
 
         static void Skip(Job job, FileItem it)
@@ -624,13 +668,14 @@ namespace MapNow
         }
 
         /// <summary>"이름 (2).확장자" 처럼 없는 이름</summary>
-        public static string Unique(string path)
+        public static string Unique(string path) => Unique(path, null);
+        static string Unique(string path, ConcurrentDictionary<string, byte> taken)
         {
             string dir = Path.GetDirectoryName(path), name = Path.GetFileNameWithoutExtension(path), ext = Path.GetExtension(path);
             for (int i = 2; ; i++)
             {
                 string p = Path.Combine(dir, name + " (" + i + ")" + ext);
-                if (!Native.Exists(p)) return p;
+                if (!Native.Exists(p) && (taken == null || !taken.ContainsKey(p))) return p;
             }
         }
 
@@ -713,7 +758,7 @@ namespace MapNow
         static void CopySmall(Ctx c, FileItem it, string dst, IntPtr buf, ref long counted)
         {
             var job = c.Job;
-            uint fl = ((it.Attr & Native.A_REPARSE) != 0 ? Native.COPY_FILE_COPY_SYMLINK : 0) | (it.Fresh ? 1u /*FAIL_IF_EXISTS*/ : 0);
+            uint fl = ((it.Attr & Native.A_REPARSE) != 0 ? Native.COPY_FILE_COPY_SYMLINK : 0) | 1u /*FAIL_IF_EXISTS: 덮어쓰기는 옆에 쓴 뒤 바꿔치기*/;
             _cbItem = it; _cbSpec = c.S; _cbJob = job; _cbDone = 0;
             try
             {
@@ -753,11 +798,11 @@ namespace MapNow
         }
 
         // ── 큰 파일: 읽기 ↔ 쓰기 파이프라인 ──
-        static void CopyBig(Ctx c, FileItem it, string dst, ref long counted, bool noBuf)
+        static void CopyBig(Ctx c, FileItem it, ref string dst_, bool over, ref long counted, bool noBuf)
         {
             var job = c.Job; var t = c.T;
             int chunk = t.Chunk, n = Math.Max(2, t.Chunks);
-            string tmp = dst + ".mapnow~";
+            string dst = dst_, tmp = Temp(dst);
             var bufs = new IntPtr[n];
             IHasher hasher = c.S.Verify ? Hashes.New(c.S.HashKind) : null;
             long total = 0, cnt = 0;
@@ -835,10 +880,11 @@ namespace MapNow
                     }
                 }
                 counted = cnt;
-                if (total != it.Size) { long diff = it.Size - total; Interlocked.Add(ref job.DoneBytes, diff); Interlocked.Add(ref job.Work, diff); counted = it.Size; }   // 복사하는 동안 크기가 바뀜
+                if (total != it.Size) { long diff = it.Size - total; Interlocked.Add(ref job.DoneBytes, diff); Interlocked.Add(ref job.Work, diff); counted = it.Size; if (total < it.Size && Native.Stat(it.Src, out var ns) && (((long)ns.SizeHigh << 32) | ns.SizeLow) > total) throw new IOException(I18n.T("원본을 끝까지 읽지 못함") + " (" + it.Src + ")"); }   // 복사하는 동안 크기가 바뀜
                 if (hasher != null) VerifyFile(c, it, tmp, hasher.Final(), bufs[0], chunk, true);
-                Native.SetFileAttributesW(Native.L(dst), Native.A_NORMAL);
-                if (!Native.MoveFileExW(Native.L(tmp), Native.L(dst), Native.MOVEFILE_REPLACE_EXISTING)) throw Native.Err(I18n.T("이름 바꾸기 실패"), dst);
+                if (over) KeepAcl(c, dst, tmp);
+                try { Place(tmp, dst, over); }
+                catch (ExistsException) { string was = dst; dst_ = dst = c.Free(dst); Place(tmp, dst, false); lock (job.Notes) job.Notes.Add(I18n.F("복사하는 동안 같은 이름이 생겨 다른 이름으로 저장: {0}", dst)); }   // 다시 복사하지 않고, 그새 생긴 것도 덮어쓰지 않음
                 tmp = null;
                 CopyAcl(c, it.Src, dst);
             }
@@ -897,41 +943,38 @@ namespace MapNow
         {
             var job = c.Job;
             job.Current = I18n.T("원본에 없는 항목 정리 중");
-            foreach (var kv in c.Keep)
+            var bin = new List<string>(); int kept = 0; foreach (var kv in c.Keep)
             {
                 List<Native.WIN32_FIND_DATA> items;
                 try { items = Native.List(kv.Key).ToList(); } catch { continue; }
                 foreach (var d in items)
                 {
-                    if (kv.Value.Contains(d.Name) || d.Name.EndsWith(".mapnow~")) continue;
-                    string p = kv.Key.TrimEnd('\\') + "\\" + d.Name;
+                    if (kv.Value.Contains(d.Name) || d.Name.EndsWith(".mapnow~")) continue; job.Wait();
+                    string p = kv.Key.TrimEnd('\\') + "\\" + d.Name; if (!c.S.MirrorPurge) { if (Bin.Has(p)) bin.Add(p); else kept++; continue; }
                     try
                     {
-                        bool dir = (d.Attr & Native.A_DIR) != 0;
-                        if (!c.S.MirrorPurge)
-                        {
-                            if (dir) Microsoft.VisualBasic.FileIO.FileSystem.DeleteDirectory(p, Microsoft.VisualBasic.FileIO.UIOption.OnlyErrorDialogs, Microsoft.VisualBasic.FileIO.RecycleOption.SendToRecycleBin);
-                            else Microsoft.VisualBasic.FileIO.FileSystem.DeleteFile(p, Microsoft.VisualBasic.FileIO.UIOption.OnlyErrorDialogs, Microsoft.VisualBasic.FileIO.RecycleOption.SendToRecycleBin);
-                        }
-                        else if (dir) DeleteTree(p);
+                        if ((d.Attr & Native.A_DIR) != 0) DeleteTree(p);
                         else { Native.SetFileAttributesW(Native.L(p), Native.A_NORMAL); if (!Native.DeleteFileW(Native.L(p))) throw Native.Err(null, p); }
                         lock (job.Notes) job.Notes.Add(I18n.F("원본에 없어 지움: {0}", p));
                     }
                     catch (Exception ex) { lock (job.Failed) job.Failed.Add(new FileItem { Src = p, Dst = p, Error = I18n.T("미러 정리 실패") + ": " + ex.Message }); }
                 }
             }
+            if (bin.Count > 0) { Ops.Recycle(ClipX.Items(bin), job, false); lock (job.Notes) foreach (var p in bin) if (!Native.Exists(p)) job.Notes.Add(I18n.F("원본에 없어 지움: {0}", p)); }
+            if (kept > 0) lock (job.Notes) job.Notes.Add(I18n.F("대상에만 있는 {0}개는 그대로 두었습니다 — 휴지통이 없는 곳(네트워크 · USB)입니다. 바로 지우려면 --purge 를 쓰세요.", kept));
         }
 
         public static void DeleteTree(string dir)
         {
+            if (Native.IsLink(dir)) { if (!Native.RemoveDirectoryW(Native.L(dir))) throw Native.Err(null, dir); return; }   // 연결은 연결만: 가리키는 폴더 안은 건드리지 않음
             foreach (var d in Native.List(dir).ToList())
             {
                 string p = dir.TrimEnd('\\') + "\\" + d.Name;
-                if ((d.Attr & Native.A_DIR) != 0 && (d.Attr & Native.A_REPARSE) == 0) DeleteTree(p);
+                if ((d.Attr & Native.A_DIR) != 0 && !Native.IsLink(d)) DeleteTree(p);
                 else
                 {
                     Native.SetFileAttributesW(Native.L(p), Native.A_NORMAL);
-                    if ((d.Attr & Native.A_DIR) != 0) Native.RemoveDirectoryW(Native.L(p)); else if (!Native.DeleteFileW(Native.L(p))) throw Native.Err(null, p);
+                    if ((d.Attr & Native.A_DIR) != 0) { if (!Native.RemoveDirectoryW(Native.L(p))) throw Native.Err(null, p); } else if (!Native.DeleteFileW(Native.L(p))) throw Native.Err(null, p);
                 }
             }
             Native.SetFileAttributesW(Native.L(dir), Native.A_NORMAL);
