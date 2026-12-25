@@ -58,12 +58,12 @@ namespace MapNow
         public static void Mkdir(Fm f)
         {
             TInput b1 = null; if (Dialogs.Custom(f.Host, "새 폴더", "여러 단계는 \\ 로, 여러 개는 ; 로 나눠 한 번에 만들 수 있습니다.", new[] { "만들기", "취소" }, b => { b1 = new TInput(460); b1.Text = f.Act.Grid.Current is VItem c && !c.Up ? c.Base : ""; b.Body.Controls.Add(b1); b1.Box.KeyDown += (s, e) => { if (e.KeyCode == Keys.Enter) { e.SuppressKeyPress = true; b.Result = 0; b.Close(); } }; b.Shown += (s, e) => { b1.Box.Focus(); b1.Box.SelectAll(); }; }, 540) != 0) return;
-            string first = null; foreach (var n in b1.Text.Split(';').Select(x => x.Trim().Trim('\\', '/')).Where(x => x.Length > 0)) { if (Vfs.KindOf(f.Act.Loc) == Place.Local) { foreach (var part in n.Split('\\', '/')) { var bad = NameTool.Bad(part); if (bad != null) throw new IOException(I18n.T(bad) + ": " + part); } if (Directory.Exists(Path.Combine(f.Act.Loc, n))) throw new IOException(I18n.F("이미 있음: {0}", n)); Directory.CreateDirectory(Path.Combine(f.Act.Loc, n)); OpLog.Add(I18n.F("새 폴더: {0}", Path.Combine(f.Act.Loc, n))); } else Ops.Mkdir(f.Act.Loc, n); first = first ?? n.Split('\\', '/')[0]; }
+            string first = null; foreach (var n in b1.Text.Split(';').Select(x => x.Trim().Trim('\\', '/')).Where(x => x.Length > 0)) { if (Vfs.KindOf(f.Act.Loc) == Place.Local) { foreach (var part in n.Split('\\', '/')) { var bad = NameTool.Bad(part); if (bad != null) throw new IOException(I18n.T(bad) + ": " + part); } if (Directory.Exists(Path.Combine(f.Act.Loc, n))) throw new IOException(I18n.F("이미 있음: {0}", n)); } Ops.Mkdir(f.Act.Loc, n.Replace('/', '\\')); first = first ?? n.Split('\\', '/')[0]; }
             if (first != null) { f.Act.Go(f.Act.Loc, first, false); Ops.Touch(f.Oth.Loc == f.Act.Loc ? f.Act.Loc : null); }
         }
         public static void NewFile(Fm f)
         {
-            var n = Dialogs.Input(f.Host, "새 파일 이름", "새 파일.txt", "새 파일"); if (string.IsNullOrWhiteSpace(n)) return; n = n.Trim(); var bad = NameTool.Bad(n); if (bad != null) throw new IOException(I18n.T(bad) + ": " + n); var p = Path.Combine(f.Act.Loc, n); if (Native.Exists(p)) throw new IOException(I18n.F("이미 있음: {0}", n)); File.WriteAllBytes(p, new byte[0]); OpLog.Add(I18n.F("새 파일: {0}", p)); f.Act.Go(f.Act.Loc, n, false); if (Fm.TextExt.Contains(VItem.ExtOf(n))) f.Post(() => Editor.Open(f.Host, p, null));
+            var n = Dialogs.Input(f.Host, "새 파일 이름", "새 파일.txt", "새 파일"); if (string.IsNullOrWhiteSpace(n)) return; n = n.Trim(); var bad = NameTool.Bad(n); if (bad != null) throw new IOException(I18n.T(bad) + ": " + n); var p = Path.Combine(f.Act.Loc, n); if (Native.Exists(p)) throw new IOException(I18n.F("이미 있음: {0}", n)); File.WriteAllBytes(p, new byte[0]); UndoLog.Made(p); OpLog.Add(I18n.F("새 파일: {0}", p)); f.Act.Go(f.Act.Loc, n, false); if (Fm.TextExt.Contains(VItem.ExtOf(n))) f.Post(() => Editor.Open(f.Host, p, null));
         }
         public static void Delete(Fm f, bool perm)
         {
@@ -74,8 +74,8 @@ namespace MapNow
         /// <summary>파일이 아닌 클립보드: 그림은 PNG, 글은 TXT 로</summary>
         public static void PasteData(Fm f)
         {
-            if (Vfs.KindOf(f.Act.Loc) != Place.Local) return; if (Clipboard.ContainsImage()) { var n = Dialogs.Input(f.Host, "클립보드의 그림을 파일로 저장합니다.", DateTime.Now.ToString("yyyy-MM-dd HHmmss") + ".png", "붙여넣기"); if (string.IsNullOrWhiteSpace(n)) return; if (!n.EndsWith(".png", StringComparison.OrdinalIgnoreCase)) n += ".png"; using (var im = Clipboard.GetImage()) using (var fs = new FileStream(Path.Combine(f.Act.Loc, n), FileMode.CreateNew)) im.Save(fs, System.Drawing.Imaging.ImageFormat.Png); f.Act.Go(f.Act.Loc, n, false); }
-            else if (Clipboard.ContainsText()) { var n = Dialogs.Input(f.Host, "클립보드의 글을 파일로 저장합니다.", DateTime.Now.ToString("yyyy-MM-dd HHmmss") + ".txt", "붙여넣기"); if (string.IsNullOrWhiteSpace(n)) return; using (var fs = new FileStream(Path.Combine(f.Act.Loc, n), FileMode.CreateNew)) using (var w = new StreamWriter(fs, new UTF8Encoding(false))) w.Write(Clipboard.GetText()); f.Act.Go(f.Act.Loc, n, false); }
+            if (Vfs.KindOf(f.Act.Loc) != Place.Local) return; if (Clipboard.ContainsImage()) { var n = Dialogs.Input(f.Host, "클립보드의 그림을 파일로 저장합니다.", DateTime.Now.ToString("yyyy-MM-dd HHmmss") + ".png", "붙여넣기"); if (string.IsNullOrWhiteSpace(n)) return; if (!n.EndsWith(".png", StringComparison.OrdinalIgnoreCase)) n += ".png"; using (var im = Clipboard.GetImage()) using (var fs = new FileStream(Path.Combine(f.Act.Loc, n), FileMode.CreateNew)) im.Save(fs, System.Drawing.Imaging.ImageFormat.Png); UndoLog.Made(Path.Combine(f.Act.Loc, n)); f.Act.Go(f.Act.Loc, n, false); }
+            else if (Clipboard.ContainsText()) { var n = Dialogs.Input(f.Host, "클립보드의 글을 파일로 저장합니다.", DateTime.Now.ToString("yyyy-MM-dd HHmmss") + ".txt", "붙여넣기"); if (string.IsNullOrWhiteSpace(n)) return; using (var fs = new FileStream(Path.Combine(f.Act.Loc, n), FileMode.CreateNew)) using (var w = new StreamWriter(fs, new UTF8Encoding(false))) w.Write(Clipboard.GetText()); UndoLog.Made(Path.Combine(f.Act.Loc, n)); f.Act.Go(f.Act.Loc, n, false); }
         }
         public static string ListText(Fm f, string sep)
         {
@@ -110,7 +110,7 @@ namespace MapNow
             {
                 k = new TSegment("바로 가기", "하드 링크", "심볼릭 링크", "정션"); if (t[0].Dir) k.SelectedIndex = 3; b.Body.Controls.Add(k); b.Body.Controls.Add(L.Text(I18n.T("만들 폴더"), true)); dir = new TInput(500); dir.Text = Vfs.KindOf(f.Oth.Loc) == Place.Local ? f.Oth.Loc : f.Act.Loc; b.Body.Controls.Add(dir); if (t.Count == 1) { b.Body.Controls.Add(L.Text(I18n.T("링크 이름"), true)); name = new TInput(500); name.Text = t[0].Name; b.Body.Controls.Add(name); }
                 b.Body.Controls.Add(L.Text(I18n.T("하드 링크: 같은 드라이브의 파일 · 심볼릭: 어디든(관리자 확인이 필요할 수 있음) · 정션: 폴더"), true));
-            }, 580) != 0) return; var er = new List<string>(); foreach (var v in t) { var e = Links.Create(k.SelectedIndex, Path.Combine(dir.Text.Trim(), name != null ? name.Text.Trim() : v.Name), v.Path); if (e != null) er.Add(v.Name + ": " + e); else OpLog.Add(I18n.F("링크: {0} → {1}", Path.Combine(dir.Text.Trim(), v.Name), v.Path)); } Ops.Touch(dir.Text.Trim()); if (er.Count > 0) throw new IOException(string.Join("\n", er.Take(8)));
+            }, 580) != 0) return; var er = new List<string>(); var made = new List<string>(); foreach (var v in t) { var at = Path.Combine(dir.Text.Trim(), name != null ? name.Text.Trim() : v.Name); var e = Links.Create(k.SelectedIndex, at, v.Path); if (e == null) made.Add(Native.Exists(at) ? at : at + ".lnk"); if (e != null) er.Add(v.Name + ": " + e); else OpLog.Add(I18n.F("링크: {0} → {1}", Path.Combine(dir.Text.Trim(), v.Name), v.Path)); } made.RemoveAll(m => !Native.Exists(m)); if (made.Count > 0) UndoLog.Made(made.ToArray()); Ops.Touch(dir.Text.Trim()); if (er.Count > 0) throw new IOException(string.Join("\n", er.Take(8)));
         }
         public static void Split(Fm f)
         {

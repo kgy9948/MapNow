@@ -49,7 +49,7 @@ namespace MapNow
     {
         static List<(string path, string old)> _undo; public static bool CanUndo => _undo != null && _undo.Count > 0; readonly List<VItem> _it; readonly TInput _n, _e, _f, _w; readonly TCheck _rx, _cs, _all; readonly TCombo _wh, _c, _pf; readonly TNumber _st, _sp, _dg; readonly TList _l; readonly TButton _go; List<(string path, string name)> _new; readonly System.Windows.Forms.Timer _t = new System.Windows.Forms.Timer { Interval = 120 };
         public static void Open(Fm f) => new RenameForm(f).Show(f.Host);
-        public static void Apply(Fm f, List<(string path, string name)> l) { var er = new List<string>(); var u = NameTool.Run(l, er); _undo = u; OpLog.Add(I18n.F("이름 바꾸기: {0}개", u.Count) + (er.Count > 0 ? " · " + er[0] : ""), er.Count > 0); f.Act.Grid.SetMarks(new VItem[0]); foreach (var d in l.Select(x => Path.GetDirectoryName(x.path)).Distinct()) Ops.Touch(d); if (er.Count > 0) throw new IOException(string.Join("\n", er.Take(8))); }
+        public static void Apply(Fm f, List<(string path, string name)> l) { var er = new List<string>(); var u = NameTool.Run(l, er); _undo = u; UndoLog.Renamed(u.Select(x => (Path.Combine(Path.GetDirectoryName(x.path), x.old), x.path)).ToList()); OpLog.Add(I18n.F("이름 바꾸기: {0}개", u.Count) + (er.Count > 0 ? " · " + er[0] : ""), er.Count > 0); f.Act.Grid.SetMarks(new VItem[0]); foreach (var d in l.Select(x => Path.GetDirectoryName(x.path)).Distinct()) Ops.Touch(d); if (er.Count > 0) throw new IOException(string.Join("\n", er.Take(8))); }
         public static void Undo(Fm f) { var u = _undo; _undo = null; Apply(f, u.Select(x => (x.path, Path.GetFileName(x.old))).ToList()); _undo = null; }
         RenameForm(Fm f) : base(f, "이름 여러 개 바꾸기", 960, 700)
         {
@@ -205,6 +205,8 @@ namespace MapNow
         [StructLayout(LayoutKind.Sequential)] struct CMI { public int cb; public uint mask; public IntPtr hwnd, verb, args, dir; public int show; public uint hot; public IntPtr icon; }
         sealed class Hook : NativeWindow { public IContextMenu3 M; protected override void WndProc(ref Message m) { if (M != null && (m.Msg == 0x117 || m.Msg == 0x2B || m.Msg == 0x2C || m.Msg == 0x120)) { if (M.HandleMenuMsg2((uint)m.Msg, m.WParam, m.LParam, out var r) == 0) { m.Result = r; return; } } base.WndProc(ref m); } }
         public static void Properties(string[] p, IntPtr owner) { if (p.Length == 1) { var e = new SEI { cb = Marshal.SizeOf(typeof(SEI)), mask = 0xC, verb = "properties", file = p[0], show = 5, hwnd = owner }; if (!ShellExecuteExW(ref e)) throw new System.ComponentModel.Win32Exception(); return; } using (var x = new Sess(p, owner)) x.Verb("properties"); }
+        /// <summary>탐색기 메뉴의 동작 하나 (mount · eject …)</summary>
+        public static void Verb(string path, string verb) { using (var s = new Sess(new[] { path }, IntPtr.Zero)) s.Verb(verb); }
         public static void Menu(Control c, List<string> p, Point at) { using (var s = new Sess(p.ToArray(), c.FindForm().Handle)) s.Popup(at); }
         /// <summary>탐색기와 같은 오른쪽 단추 메뉴 (모든 프로그램의 항목 포함). 항목은 같은 폴더에 있어야 함</summary>
         sealed class Sess : IDisposable

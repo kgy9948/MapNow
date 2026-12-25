@@ -56,6 +56,7 @@ namespace MapNow
             var kinds = items.Select(i => Vfs.KindOf(i.Path)).Distinct().ToList();
             var dk = Vfs.KindOf(to);
             bool localOnly = kinds.All(k => k == Place.Local), hasDev = kinds.Contains(Place.Device);
+            if (dk == Place.Bin) return Delete(items, from, false); if (kinds.Contains(Place.Bin)) return Unbin(items, to);
             if (dk == Place.Home) throw new IOException(I18n.T("여기에는 복사할 수 없습니다. 드라이브나 폴더를 여세요."));
             if (dk == Place.Set) { Sets.Add(to.Substring(4), items.Select(i => i.Path)); Touch(to); return null; }
             if (dk == Place.Registry || kinds.Contains(Place.Registry))
@@ -102,6 +103,13 @@ namespace MapNow
                 else if (move && job.SkippedFiles > 0) job.Notes.Add(I18n.T("건너뛴 항목이 있어 원본을 지우지 않았습니다."));
             };
             return Start(c, to, move ? from : null);
+        }
+
+        /// <summary>휴지통에서 꺼내기: to 가 없으면 원래 자리로</summary>
+        public static Job Unbin(IList<VItem> items, string to)
+        {
+            var back = new List<string>(); var c = Custom(I18n.T("되살리기") + " · " + Names(items), items.Select(i => i.Name), "bin:", null); c.Runner = job => { job.TotalFiles = items.Count; job.ScanDone = true; foreach (var i in items) { job.Wait(); var e = (Bin.Entry)i.Tag; if (to != null) e = new Bin.Entry { Info = e.Info, Data = e.Data, Size = e.Size, Deleted = e.Deleted, Orig = Path.Combine(to, e.Name) }; var er = Bin.Restore(e, to != null || job.Spec.Conflict == Conflict.Rename); if (er != null) lock (job.Failed) job.Failed.Add(new FileItem { Src = i.Name, Error = er }); else job.DoneFiles++; } };
+            return Start(c, items.Select(i => to ?? i.Extra).Concat(new[] { "bin:" }).Distinct().ToArray());
         }
 
         /// <summary>다른 작업 안에서 MapNow 엔진을 부름 (진행률은 바깥 작업으로)</summary>
@@ -337,6 +345,16 @@ namespace MapNow
         struct SHFILEOPSTRUCT { public IntPtr hwnd; public uint func; public string from, to; public ushort flags; public bool aborted; public IntPtr map; public string title; }
         [DllImport("shell32.dll", CharSet = CharSet.Unicode)] static extern int SHFileOperationW(ref SHFILEOPSTRUCT op);
 
+        /// <summary>한꺼번에 휴지통으로 (SwiftHaul 과 탐색기의 '되돌리기' 로 되살릴 수 있음). 긴 경로 · 네트워크처럼 휴지통에 못 들어가는 것은 지우지 않고 알림</summary>
+        internal static void Recycle(IList<VItem> l, Job job)
+        {
+            var when = DateTime.UtcNow; var gone = new List<string>(); for (int k = 0; k < l.Count; k += 200)
+            {
+                job?.Wait(); var part = l.Skip(k).Take(200).ToList(); int rc = 0; if (Bin.TestRoot != null) foreach (var i in part) Bin.FakePut(i.Path); else rc = Vfs.Sta(() => { var op = new SHFILEOPSTRUCT { func = 3, from = string.Join("\0", part.Select(x => x.Path)) + "\0\0", flags = 0x40 | 0x10 | 0x4 | 0x400 | 0x4000 /*WANTNUKEWARNING*/ }; return SHFileOperationW(ref op); });
+                foreach (var i in part) if (Native.Exists(i.Path)) Fail(job, i.Path, new IOException(I18n.T("휴지통으로 보내지 못했습니다 (사용 중이거나 휴지통을 쓸 수 없는 곳)") + (rc != 0 ? " 0x" + rc.ToString("X") : ""))); else { gone.Add(i.Path); if (job != null) job.DoneFiles++; }
+            }
+            if (!UndoLog.Busy && gone.Count > 0 && gone.All(Bin.Has)) UndoLog.Deleted(gone, when);
+        }
         static void DeleteNow(IList<VItem> items, Job job, bool recycle)
         {
             foreach (var g in items.GroupBy(i => Vfs.KindOf(i.Path)))
@@ -347,13 +365,7 @@ namespace MapNow
                     case Place.Local:
                         if (recycle)
                         {
-                            // 한꺼번에 휴지통으로 (탐색기의 '되돌리기' 로 되살릴 수 있음). 긴 경로 · 네트워크처럼 휴지통에 못 들어가는 것은 지우지 않고 알림
-                            for (int k = 0; k < l.Count; k += 200)
-                            {
-                                job?.Wait(); var part = l.Skip(k).Take(200).ToList();
-                                int rc = Vfs.Sta(() => { var op = new SHFILEOPSTRUCT { func = 3, from = string.Join("\0", part.Select(x => x.Path)) + "\0\0", flags = 0x40 | 0x10 | 0x4 | 0x400 | 0x4000 /*WANTNUKEWARNING*/ }; return SHFileOperationW(ref op); });
-                                foreach (var i in part) if (Native.Exists(i.Path)) Fail(job, i.Path, new IOException(I18n.T("휴지통으로 보내지 못했습니다 (사용 중이거나 휴지통을 쓸 수 없는 곳)") + (rc != 0 ? " 0x" + rc.ToString("X") : ""))); else if (job != null) job.DoneFiles++;
-                            }
+                            Recycle(l, job);
                         }
                         else Parallel.ForEach(l, new ParallelOptions { MaxDegreeOfParallelism = 4 }, i =>
                         {
@@ -378,6 +390,7 @@ namespace MapNow
                     case Place.Net:
                         foreach (var i in l) try { NetDelete(Vfs.NetSite(i.Path), Vfs.NetPath(i.Path), i.Dir, job); if (job != null) job.DoneFiles++; } catch (OperationCanceledException) { throw; } catch (Exception ex) { Fail(job, i.Path, ex); }
                         break;
+                    case Place.Bin: foreach (var i in l) try { job?.Wait(); Bin.Erase((Bin.Entry)i.Tag); if (job != null) job.DoneFiles++; } catch (OperationCanceledException) { throw; } catch (Exception ex) { Fail(job, i.Name, ex); } break;
                     case Place.Registry: foreach (var i in l) try { Reg.Delete(i); if (job != null) job.DoneFiles++; } catch (Exception ex) { Fail(job, i.Path, ex); } break;
                     case Place.Device:
                         foreach (var a in l.Where(x => x.Path.StartsWith("adb:")))
@@ -405,7 +418,7 @@ namespace MapNow
         {
             switch (Vfs.KindOf(loc))
             {
-                case Place.Local: Directory.CreateDirectory(Path.Combine(loc, name)); break;
+                case Place.Local: { string first = Path.Combine(loc, name), up; while ((up = Path.GetDirectoryName(first)) != null && !Native.Exists(up)) first = up; Directory.CreateDirectory(Path.Combine(loc, name)); UndoLog.Made(first); break; }
                 case Place.Net: Net.Do(Vfs.NetSite(loc), r => r.Mkdir(ClientNow.RPath.Join(Vfs.NetPath(loc), name))); break;
                 case Place.Registry: using (var k = Reg.Open(loc, true, out _) ?? throw new UnauthorizedAccessException()) k.CreateSubKey(name).Dispose(); break;
                 case Place.Device:
@@ -432,7 +445,7 @@ namespace MapNow
                 case Place.Local:
                     string dst = Path.Combine(par, name);
                     if (Native.Exists(dst) && !string.Equals(dst, it.Path, StringComparison.OrdinalIgnoreCase)) throw new IOException(I18n.F("이미 있음: {0}", name));
-                    if (!Native.MoveFileExW(Native.L(it.Path), Native.L(dst), 0)) throw Native.Err(null, it.Path);
+                    if (!Native.MoveFileExW(Native.L(it.Path), Native.L(dst), 0)) throw Native.Err(null, it.Path); UndoLog.Renamed(new[] { (it.Path, dst) });
                     break;
                 case Place.Net: Net.Do(Vfs.NetSite(it.Path), r => r.Rename(Vfs.NetPath(it.Path), ClientNow.RPath.Join(ClientNow.RPath.Parent(Vfs.NetPath(it.Path)), name))); break;
                 case Place.Registry: { string p = it.Dir ? par : it.Path.Substring(0, it.Path.Length - ((ValueTuple<string, Microsoft.Win32.RegistryValueKind>)it.Tag).Item1.Length - 1); Reg.Copy(it, p, name); Reg.Delete(it); break; }

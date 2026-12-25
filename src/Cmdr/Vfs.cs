@@ -40,7 +40,7 @@ namespace MapNow
         public override string ToString() => Path;
     }
 
-    public enum Place { Home, Local, Archive, Net, Registry, Device, Set }
+    public enum Place { Home, Local, Archive, Net, Registry, Device, Set, Bin }
 
     public static class Vfs
     {
@@ -50,7 +50,7 @@ namespace MapNow
             if (loc.StartsWith("arc:")) return Place.Archive;
             if (loc.StartsWith("net:")) return Place.Net;
             if (loc.StartsWith("reg:")) return Place.Registry;
-            if (loc.StartsWith("set:")) return Place.Set;
+            if (loc.StartsWith("set:")) return Place.Set; if (loc.StartsWith("bin:")) return Place.Bin;
             if (Device.Is(loc)) return Place.Device;
             return Place.Local;
         }
@@ -77,7 +77,7 @@ namespace MapNow
             string s = Environment.ExpandEnvironmentVariables((text ?? "").Trim().Trim('"'));
             if (s.Length == 0) return cur ?? "pc:";
             if (s.StartsWith("file:///")) s = Uri.UnescapeDataString(s.Substring(8)).Replace('/', '\\');
-            foreach (var p in new[] { "pc:", "arc:", "net:", "reg:", "set:", "adb:", "mtp:", "::" }) if (s.StartsWith(p, StringComparison.OrdinalIgnoreCase)) return s.Length > 3 && s.EndsWith("\\") && p == "reg:" ? s.TrimEnd('\\') : s;
+            foreach (var p in new[] { "pc:", "bin:", "arc:", "net:", "reg:", "set:", "adb:", "mtp:", "::" }) if (s.StartsWith(p, StringComparison.OrdinalIgnoreCase)) return s.Length > 3 && s.EndsWith("\\") && p == "reg:" ? s.TrimEnd('\\') : s;
             foreach (var h in new[] { "HKCU", "HKLM", "HKCR", "HKU", "HKCC", "HKEY_" }) if (s.StartsWith(h, StringComparison.OrdinalIgnoreCase) && (s.Length == h.Length || s[h.Length] == '\\' || h == "HKEY_")) return "reg:" + s.TrimEnd('\\');
             if (s.StartsWith("~")) s = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile) + s.Substring(1);
             s = s.Replace('/', '\\');
@@ -113,6 +113,7 @@ namespace MapNow
                     int i = inner.LastIndexOf('/');
                     return "arc:" + f + "|" + (i < 0 ? "" : inner.Substring(0, i));
                 }
+                case Place.Bin: return loc.Length > 4 ? "bin:" : "pc:";
                 case Place.Net: { var p = NetPath(loc); return p == "/" || p.Length == 0 ? "pc:" : "net:" + NetSite(loc) + "|" + ClientNow.RPath.Parent(p); }
                 case Place.Registry: { var s = loc.Substring(4); if (s.Length == 0) return "pc:"; int i = s.LastIndexOf('\\'); return "reg:" + (i < 0 ? "" : s.Substring(0, i)); }
                 case Place.Device:
@@ -153,7 +154,7 @@ namespace MapNow
                 case Place.Archive: { var i = ArcInner(loc); return i.Length == 0 ? Path.GetFileName(ArcFile(loc)) : i.Substring(i.LastIndexOf('/') + 1); }
                 case Place.Net: { var p = NetPath(loc); return p == "/" || p.Length == 0 ? NetSite(loc) : ClientNow.RPath.Name(p); }
                 case Place.Registry: { var s = loc.Substring(4); return s.Length == 0 ? I18n.T("레지스트리") : s.Substring(s.LastIndexOf('\\') + 1); }
-                case Place.Set: return loc.Substring(4);
+                case Place.Set: return loc.Substring(4); case Place.Bin: return loc.Length <= 4 ? I18n.T("휴지통") : loc.Substring(loc.LastIndexOf('\\') + 1);
                 default: { var s = loc.TrimEnd('/', '\\'); int i = Math.Max(s.LastIndexOf('/'), s.LastIndexOf('\\')); return i < 0 ? s.Substring(4) : s.Substring(i + 1); }
             }
         }
@@ -184,6 +185,7 @@ namespace MapNow
                 case Place.Net: return Net.With(NetSite(loc), r => r.List(NetPath(loc)).Select(x => new VItem { Name = x.Name, Path = Join(loc, x.Name), Dir = x.IsDir, Size = x.IsDir ? -1 : x.Size, Time = x.MTime == DateTime.MinValue ? default(DateTime) : x.MTime.ToLocalTime(), Attr = x.ReadOnly ? Native.A_READONLY : 0 }).ToList());
                 case Place.Registry: return Reg.List(loc);
                 case Place.Device: return DeviceItems(loc);
+                case Place.Bin: return Bin.Items();
                 case Place.Set: return Sets.Items(loc.Substring(4), ct);
             }
             return new List<VItem>();
@@ -191,8 +193,8 @@ namespace MapNow
 
         static List<VItem> HomeItems()
         {
-            var r = new List<VItem>();
-            foreach (var d in DriveInfo.GetDrives())
+            var r = new List<VItem>(); if (App.Test.Length > 0) { foreach (var p in App.FakeDrives) r.Add(new VItem { Name = Path.GetFileName(p), Path = p, Dir = true, Size = 500L << 30, Extra = "SSD", Bar = 0.4, Tag = "drive" }); }   // 시험에서는 사용자의 드라이브 · 폴더 · 휴대폰 이름이 화면에 나오지 않게
+            else foreach (var d in DriveInfo.GetDrives())
             {
                 string lab = ""; long total = 0, free = 0; bool ready = false;
                 try { ready = d.IsReady; if (ready) { lab = d.VolumeLabel; total = d.TotalSize; free = d.AvailableFreeSpace; } } catch { }
@@ -204,6 +206,7 @@ namespace MapNow
             foreach (var s in ClientNow.Sites.All) r.Add(new VItem { Name = s.Name, Path = "net:" + s.Name + "|" + (s.Path.Length > 0 ? s.Path : ""), Dir = true, Extra = I18n.T(ClientNow.Site.ProtoLabel(s.Proto)) + " · " + s.Host, Tag = "server" });
             foreach (var n in Sets.Names()) r.Add(new VItem { Name = n, Path = "set:" + n, Dir = true, Extra = I18n.F("모음 · {0}개 항목", Sets.Count(n)), Tag = "set" });
             foreach (var d in DeviceCache) r.Add(new VItem { Name = d.name, Path = d.loc, Dir = true, Extra = d.loc.StartsWith("adb:") ? "ADB" : "MTP", Tag = "phone" });
+            r.Add(new VItem { Name = I18n.T("휴지통"), Path = "bin:", Dir = true, Extra = I18n.T("지운 파일을 되살리거나 비우기"), Tag = "bin" });
             r.Add(new VItem { Name = I18n.T("레지스트리"), Path = "reg:", Dir = true, Extra = "Windows Registry", Tag = "reg" });
             return r;
         }
@@ -212,6 +215,7 @@ namespace MapNow
         {
             var r = new List<(string, string)>();
             void A(string n, string p) { if (!string.IsNullOrEmpty(p) && Directory.Exists(p)) r.Add((I18n.T(n), p)); }
+            if (App.Test.Length > 0) { foreach (var p in App.FakeDrives.Where(Directory.Exists).SelectMany(Directory.GetDirectories).Take(5)) r.Add((Path.GetFileName(p), p)); return r; }
             string home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
             A("바탕 화면", Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory));
             string dl = null;
@@ -229,7 +233,7 @@ namespace MapNow
         static int _devBusy;
         public static void RefreshDevices(Action done)
         {
-            if (Interlocked.Exchange(ref _devBusy, 1) == 1) return;
+            if (App.Test.Length > 0) return; if (Interlocked.Exchange(ref _devBusy, 1) == 1) return;
             var th = new Thread(() =>
             {
                 var l = new List<(string, string)>();

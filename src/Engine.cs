@@ -83,7 +83,7 @@ namespace MapNow
         public volatile bool ScanDone;
         public volatile string Current, Message, Plan;
         public readonly List<FileItem> Failed = new List<FileItem>();
-        public readonly List<string> Notes = new List<string>();
+        public readonly List<string> Notes = new List<string>(); public readonly Trace Trace = new Trace();
         public DateTime Started, Ended;
         readonly Stopwatch _run = new Stopwatch();
         public TimeSpan Elapsed => FakeElapsed ?? _run.Elapsed;
@@ -268,7 +268,7 @@ namespace MapNow
                 srcs.Add(p);
             }
             if (srcs.Count == 0) return;
-            var ctx = new Ctx { Job = job, S = s };
+            var ctx = new Ctx { Job = job, S = s }; if (s.Mirror) job.Trace.Full = true;   // 지운 것까지 있어 하나로 되돌릴 수 없음
             if (s.Exclude.Count > 0)
             {
                 var res = s.Exclude.Select(x => new System.Text.RegularExpressions.Regex("^" + System.Text.RegularExpressions.Regex.Escape(x).Replace(@"\*", ".*").Replace(@"\?", ".") + "$", System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant)).ToList();
@@ -287,7 +287,7 @@ namespace MapNow
                     {
                         if (Native.MoveFileExW(Native.L(p), Native.L(target), 0))
                         {
-                            Interlocked.Increment(ref job.TotalFiles); Interlocked.Increment(ref job.DoneFiles); Interlocked.Increment(ref job.Renamed);
+                            Interlocked.Increment(ref job.TotalFiles); Interlocked.Increment(ref job.DoneFiles); Interlocked.Increment(ref job.Renamed); job.Trace.Move(p, target);
                             continue;
                         }
                         Kit.Log("이름 바꾸기 실패, 하나씩 옮김: " + p + " — " + Native.Err(null).Message);
@@ -450,7 +450,7 @@ namespace MapNow
                 lock (c.Job.Failed) c.Job.Failed.Add(new FileItem { Src = src, Dst = dst, Error = I18n.T("같은 이름의 파일이 있어 폴더를 만들 수 없음") });
                 return false;
             }
-            if (a == Native.INVALID_ATTR && Native.CreateDirectoryW(Native.L(dst), IntPtr.Zero)) fresh = true;
+            if (a == Native.INVALID_ATTR && Native.CreateDirectoryW(Native.L(dst), IntPtr.Zero)) { fresh = true; c.Job.Trace.Dir(src, dst); }
             else if (a == Native.INVALID_ATTR)
             {
                 int e = Marshal.GetLastWin32Error();
@@ -492,7 +492,7 @@ namespace MapNow
             job.Wait();
             job.Current = it.Src;
             string dst = it.Dst;
-            long counted = 0;
+            long counted = 0; bool over = false;
             // 원본과 대상이 같은 파일 (같은 폴더에 복사) → 이름 바꾸기
             if (string.Equals(it.Src, dst, StringComparison.OrdinalIgnoreCase))
             {
@@ -505,7 +505,7 @@ namespace MapNow
                 if (ch == ConflictChoice.Cancel) { job.Cancel(); job.Wait(); }
                 if (ch == ConflictChoice.Skip) { Skip(job, it); if (c.S.Op == OpKind.Move && c.S.Conflict == Conflict.Changed && SameFile(it, da)) DeleteSource(job, it); return; }
                 if (ch == ConflictChoice.Rename) dst = Unique(dst);
-                else Native.SetFileAttributesW(Native.L(dst), Native.A_NORMAL);   // 읽기 전용 · 숨김이어도 덮어쓰기
+                else { over = true; Native.SetFileAttributesW(Native.L(dst), Native.A_NORMAL); }   // 읽기 전용 · 숨김이어도 덮어쓰기
             }
             if (c.Fat32 && it.Size > 0xFFFFFFFFL)
             {
@@ -522,7 +522,7 @@ namespace MapNow
                     {
                         if (!Native.MoveFileExW(Native.L(it.Src), Native.L(dst), Native.MOVEFILE_REPLACE_EXISTING)) throw Native.Err(I18n.T("이름 바꾸기 실패"), it.Src);
                         Interlocked.Add(ref job.DoneBytes, it.Size); Interlocked.Add(ref job.Work, it.Size * (c.S.Verify ? 2 : 1));
-                        Interlocked.Increment(ref job.DoneFiles); Interlocked.Increment(ref job.Renamed);
+                        Interlocked.Increment(ref job.DoneFiles); Interlocked.Increment(ref job.Renamed); job.Trace.Move(it.Src, dst, over);
                         return;
                     }
                     if (it.Size >= BigFile && (it.Attr & (Native.A_ENCRYPTED | Native.A_REPARSE)) == 0 && !UseCopyFile)
@@ -559,7 +559,7 @@ namespace MapNow
                     return;
                 }
             }
-            Interlocked.Increment(ref job.DoneFiles);
+            Interlocked.Increment(ref job.DoneFiles); job.Trace.File(it.Src, dst, over);
             if (c.S.Op == OpKind.Move) DeleteSource(job, it);
         }
 

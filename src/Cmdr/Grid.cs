@@ -34,9 +34,21 @@ namespace MapNow
             new GCol { Id = "attr", Title = "속성", Width = 62, Text = v => AttrText(v.Attr), Key = v => v.Attr },
             new GCol { Id = "type", Title = "종류", Width = 130, Text = v => v.Dir ? I18n.T("폴더") : Icons.TypeName(v), Key = v => Icons.TypeName(v) },
             new GCol { Id = "extra", Title = "내용", Width = 220, Text = v => v.Extra ?? "", Key = v => v.Extra ?? "" },
-        };
+        }; public static readonly GCol[] Meta = Props.All.Select(d => new GCol { Id = d.Id, Title = d.Title, Width = d.W, Right = d.Kind == 'n' || d.Kind == 'l', Prop = d, Text = v => Props.Text(d, Props.Get(v, d)), Key = v => (IComparable)Props.Get(v, d, true) }).ToArray();
+        public Props.Def Prop; public static readonly GCol[] Every = All.Concat(Meta).ToArray();
         public static string D(DateTime t) => t.Year < 1902 ? "" : t.ToString("yyyy-MM-dd HH:mm");
         public static string AttrText(uint a) => (a == 0 ? "" : ((a & 1) != 0 ? "R" : "") + ((a & 2) != 0 ? "H" : "") + ((a & 4) != 0 ? "S" : "") + ((a & 0x20) != 0 ? "A" : "") + ((a & 0x800) != 0 ? "C" : "") + ((a & 0x4000) != 0 ? "E" : "") + ((a & 0x400) != 0 ? "L" : ""));
+    }
+
+    /// <summary>묶는 기준</summary>
+    public sealed class Grouping
+    {
+        public string Id, Title; public Func<VItem, string> Name; public Func<VItem, long> Order; public bool ByName;
+        static int When(DateTime t) { var d = DateTime.Today; if (t.Year < 1902) return 99; if (t >= d) return 0; if (t >= d.AddDays(-1)) return 1; if (t >= d.AddDays(-(int)d.DayOfWeek)) return 2; if (t >= d.AddDays(-(int)d.DayOfWeek - 7)) return 3; if (t.Year == d.Year && t.Month == d.Month) return 4; var m = d.AddDays(1 - d.Day).AddMonths(-1); if (t >= m) return 5; return t.Year == d.Year ? 6 : 7; }
+        static readonly string[] Days = { "오늘", "어제", "이번 주", "지난주", "이번 달", "지난달", "올해" }, Sizes = { "비어 있음", "아주 작음 (16 KB 까지)", "작음 (1 MB 까지)", "보통 (128 MB 까지)", "큼 (1 GB 까지)", "아주 큼 (1 GB 넘음)" }; static int Sz(long n) => n <= 0 ? 0 : n <= 16384 ? 1 : n <= 1 << 20 ? 2 : n <= 128 << 20 ? 3 : n <= 1 << 30 ? 4 : 5;
+        public static readonly Grouping[] All = { new Grouping { Id = "type", Title = "종류", Name = v => v.Dir ? "폴더" : Icons.TypeName(v) is string s && s.Length > 0 ? s : v.Ext.Length > 0 ? v.Ext.ToUpperInvariant() : "확장자 없음", Order = v => v.Dir ? 0 : 1, ByName = true }, new Grouping { Id = "time", Title = "수정한 날짜", Name = v => When(v.Time) is int k && k < 7 ? Days[k] : v.Time.Year < 1902 ? "날짜 없음" : v.Time.Year + "", Order = v => When(v.Time) is int k && k < 7 ? k : 10000 - v.Time.Year }, new Grouping { Id = "size", Title = "크기", Name = v => v.Dir && v.Size < 0 ? "폴더" : Sizes[Sz(v.Size)], Order = v => v.Dir && v.Size < 0 ? -1 : 5 - Sz(v.Size) }, new Grouping { Id = "name", Title = "이름 첫 글자", Name = v => First(v.Name), Order = v => 0, ByName = true } };
+        static string First(string n) { if (n.Length == 0) return "#"; char c = char.ToUpperInvariant(n[0]); if (c >= 0xAC00 && c <= 0xD7A3) return "ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ"[(c - 0xAC00) / 588].ToString(); return char.IsLetter(c) ? c.ToString() : char.IsDigit(c) ? "0 – 9" : "#"; }
+        public static Grouping Of(string id) => All.FirstOrDefault(g => g.Id == id);
     }
 
     /// <summary>자연스러운 이름 순서 (2 &lt; 10)</summary>
@@ -62,7 +74,8 @@ namespace MapNow
         string _filter = "";
         public Func<VItem, bool> Extra;
         /// <summary>비교 결과처럼 줄 색을 덧입힐 때</summary>
-        public Func<VItem, Color?> Tint;
+        public Func<VItem, Color?> Tint; /// <summary>곳에 따라 다른 열 이름 (휴지통: 지운 날짜)</summary>
+        public Func<GCol, string> HeadText;
 
         public event Action<VItem> Open; public event Action CursorMoved, MarksChanged, Took, LayoutChanged;
         public event Action<Point> Menu; public event Action<string[], VItem, DragDropEffects> Dropped;
@@ -115,16 +128,23 @@ namespace MapNow
             if (Extra != null) q = q.Where(v => v.Up || Extra(v));
             _v = Sort(q.ToList());
             if (keep) { _cur = cur != null ? Math.Max(0, _v.IndexOf(cur)) : 0; Marked.RemoveWhere(m => !_v.Contains(m) && _filter.Length > 0 && _v.Count < 5000); }
-            Bars(); EnsureVisible(); Invalidate(); if (keep) MarksChanged?.Invoke();
+            Heads_(); Bars(); EnsureVisible(); Invalidate(); if (keep) MarksChanged?.Invoke();
         }
+        // ── 묶기: 묶음 제목이 한 줄씩 차지함 (자세히 보기에서) ──
+        public Grouping Group; public string GroupId { get => Group?.Id ?? ""; set => Group = Grouping.Of(value); } List<(int at, string name, int n)> _heads = new List<(int, string, int)>();
+        void Heads_() { _heads.Clear(); if (Group == null || View != GridView.Details) return; string last = null; for (int i = 0; i < _v.Count; i++) { if (_v[i].Up) continue; var n = Group.Name(_v[i]); if (n != last) { _heads.Add((i, n, 0)); last = n; } var h = _heads[_heads.Count - 1]; _heads[_heads.Count - 1] = (h.at, h.name, h.n + 1); } }
+        /// <summary>항목 i 가 놓일 줄 · 그 줄의 항목 (제목이면 -1 - 묶음 번호)</summary>
+        int LineOf(int i) { if (_heads.Count == 0) return i / PerRow; int k = 0; while (k < _heads.Count && _heads[k].at <= i) k++; return i + k; }
+        int AtLine(int line) { if (_heads.Count == 0) return line * PerRow; for (int k = _heads.Count - 1; k >= 0; k--) { int l = _heads[k].at + k; if (line == l) return -1 - k; if (line > l) return line - k - 1; } return line; }
         List<VItem> Sort(List<VItem> l)
         {
-            var c = GCol.All.FirstOrDefault(x => x.Id == SortBy) ?? GCol.All[0]; int s = Desc ? -1 : 1;
+            var c = GCol.Every.FirstOrDefault(x => x.Id == SortBy) ?? GCol.All[0]; int s = Desc ? -1 : 1; var gc = Group; Dictionary<VItem, IComparable> pk = null; if (c.Prop != null) { pk = new Dictionary<VItem, IComparable>(); foreach (var v in l) if (!v.Up) pk[v] = c.Key(v); }   // 속성 값은 한 번만 읽음
             int Cmp(VItem a, VItem b)
             {
                 if (a.Up != b.Up) return a.Up ? -1 : 1;
+                if (gc != null) { int q = gc.Order(a).CompareTo(gc.Order(b)); if (q == 0 && gc.ByName) q = NameOrder.I.Compare(gc.Name(a), gc.Name(b)); if (q != 0) return q; }
                 if (DirsFirst && a.Dir != b.Dir) return a.Dir ? -1 : 1;
-                int r = 0;
+                int r = 0; if (pk != null) { IComparable x = pk[a], y = pk[b]; if (x == null != (y == null)) return x == null ? 1 : -1; if (x != null) { r = Comparer<object>.Default.Compare(x, y) * s; if (r != 0) return r; } return NameOrder.I.Compare(a.Name, b.Name); }
                 if (c.Key != null) { r = Comparer<object>.Default.Compare(c.Key(a), c.Key(b)) * s; if (r != 0) return r; return NameOrder.I.Compare(a.Name, b.Name); }
                 r = NameOrder.I.Compare(a.Name, b.Name); return r * s;
             }
@@ -147,7 +167,7 @@ namespace MapNow
         int AreaW => Math.Max(1, ClientSize.Width - (_sb.Visible ? _sb.Width : 0));
         int PerRow => View == GridView.Details ? 1 : Math.Max(1, AreaW / ItemW);
         int PageRows => Math.Max(1, (ClientSize.Height - HeadH) / RowH);
-        int RowCount => (_v.Count + PerRow - 1) / PerRow;
+        int RowCount => (_v.Count + PerRow - 1) / PerRow + _heads.Count;
         void Bars()
         {
             bool need = RowCount > PageRows;
@@ -158,16 +178,16 @@ namespace MapNow
         protected override void OnResize(EventArgs e) { base.OnResize(e); Bars(); }
         Rectangle Cell(int i)
         {
-            int row = i / PerRow - _top, col = i % PerRow, w = View == GridView.Details ? AreaW : AreaW / PerRow;
+            int row = LineOf(i) - _top, col = i % PerRow, w = View == GridView.Details ? AreaW : AreaW / PerRow;
             return new Rectangle(col * w, HeadH + row * RowH, w, RowH);
         }
         int HitItem(Point p)
         {
             if (p.Y < HeadH || p.X >= AreaW) return -1;
-            int row = (p.Y - HeadH) / RowH + _top, w = View == GridView.Details ? AreaW : AreaW / PerRow, col = Math.Min(PerRow - 1, p.X / Math.Max(1, w)), i = row * PerRow + col;
+            int row = (p.Y - HeadH) / RowH + _top, w = View == GridView.Details ? AreaW : AreaW / PerRow, col = Math.Min(PerRow - 1, p.X / Math.Max(1, w)), i = _heads.Count > 0 ? AtLine(row) : row * PerRow + col;
             return i >= 0 && i < _v.Count ? i : -1;
         }
-        void EnsureVisible() { int r = _cur / PerRow; if (r < _top) _top = r; else if (r >= _top + PageRows) _top = r - PageRows + 1; if (_top < 0) _top = 0; Bars(); }
+        void EnsureVisible() { int r = LineOf(_cur); if (r < _top) _top = _heads.Any(h => h.at == _cur) ? r - 1 : r; else if (r >= _top + PageRows) _top = r - PageRows + 1; if (_top < 0) _top = 0; Bars(); }
         void SetCursor(int i, bool notify = true) { if (_v.Count == 0) { _cur = 0; Invalidate(); if (notify) CursorMoved?.Invoke(); return; } _cur = Math.Max(0, Math.Min(_v.Count - 1, i)); EnsureVisible(); Invalidate(); CursorMoved?.Invoke(); }
         public bool GoTo(string name) { int i = _v.FindIndex(x => string.Equals(x.Name, name, StringComparison.OrdinalIgnoreCase)); if (i < 0) return false; _anchor = i; SetCursor(i); return true; }
         public void GoIndex(int i) { _anchor = i; SetCursor(i); }
@@ -188,7 +208,7 @@ namespace MapNow
             var t = T.Cur; var g = e.Graphics; g.Clear(t.Surface);
             const TextFormatFlags F = TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix | TextFormatFlags.SingleLine | TextFormatFlags.VerticalCenter;
             if (_v.Count == 0) TextRenderer.DrawText(g, I18n.T(_filter.Length > 0 ? "거르기에 맞는 항목이 없습니다" : Empty), t.Font, new Rectangle(T.Dpi(20), HeadH, AreaW - T.Dpi(40), Height - HeadH), t.SubText, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.WordBreak);
-            int first = _top * PerRow, last = Math.Min(_v.Count, (_top + PageRows + 1) * PerRow);
+            int first = _top * PerRow, last = Math.Min(_v.Count, (_top + PageRows + 1) * PerRow); if (_heads.Count > 0) { first = -1; last = -1; for (int l = _top; l <= _top + PageRows + 1 && l < RowCount; l++) { int a = AtLine(l); if (a >= 0) { if (first < 0) first = a; last = a + 1; } else { var h = _heads[-1 - a]; var hr = new Rectangle(0, HeadH + (l - _top) * RowH, AreaW, RowH); TextRenderer.DrawText(g, I18n.T(h.name) + "  (" + h.n + ")", t.Bold, new Rectangle(T.Dpi(10), hr.Y, hr.Width - T.Dpi(20), hr.Height), t.Accent, F); using (var p = new Pen(t.Border)) g.DrawLine(p, T.Dpi(10), hr.Bottom - 2, hr.Width - T.Dpi(10), hr.Bottom - 2); } } if (first < 0) first = last = 0; }
             var cols = View == GridView.Details ? ColRects().ToList() : null;
             for (int i = first; i < last; i++)
             {
@@ -198,7 +218,7 @@ namespace MapNow
                 if (mk) bg = Kit.Mix(t.Surface, t.Accent, t.Dark ? 0.34 : 0.2); else if (cur && Active) bg = Kit.Mix(bg, t.Accent, t.Dark ? 0.14 : 0.08); else if (i == _hot) bg = Kit.Mix(bg, t.Text, 0.04);
                 var cr = View == GridView.Details ? r : Rectangle.Inflate(r, -T.Dpi(2), -T.Dpi(1));
                 using (var b = new SolidBrush(bg)) g.FillRectangle(b, cr);
-                Color fg = v.Up ? t.SubText : Rules.ColorOf(v) ?? t.Text; if (v.Hidden && Rules.ColorOf(v) == null) fg = t.SubText;
+                Color fg = v.Up ? t.SubText : Rules.ColorOf(v) ?? t.Text; bool cutv = ClipX.IsCut(v.Path); if (v.Hidden && Rules.ColorOf(v) == null) fg = t.SubText; if (cutv) fg = Kit.Mix(t.Surface, fg, 0.5);
                 var font = v.Dir ? t.Bold : t.Font;
                 if (View == GridView.Thumbs)
                 {
@@ -213,7 +233,7 @@ namespace MapNow
                     int isz = T.Dpi(18), pad = T.Dpi(8);
                     void NameCell(Rectangle c)
                     {
-                        var ic = Icons.Get(v, false); if (ic != null) g.DrawImage(ic, c.X + pad, c.Y + (c.Height - isz) / 2, isz, isz);
+                        var ic = Icons.Get(v, false); var ir = new Rectangle(c.X + pad, c.Y + (c.Height - isz) / 2, isz, isz); if (ic != null) { if (cutv || v.Hidden) Icons.Faint(g, ic, ir); else g.DrawImage(ic, ir); }
                         if (v.Link) TextRenderer.DrawText(g, "↗", t.Small, new Point(c.X + pad - T.Dpi(3), c.Y + c.Height / 2), t.Accent);
                         TextRenderer.DrawText(g, v.Name, font, new Rectangle(c.X + pad + isz + T.Dpi(7), c.Y, c.Width - pad - isz - T.Dpi(10), c.Height), fg, F);
                     }
@@ -235,7 +255,7 @@ namespace MapNow
                 using (var b = new SolidBrush(t.Surface2)) g.FillRectangle(b, 0, 0, Width, HeadH);
                 foreach (var (c, hr, _) in cols)
                 {
-                    bool s = c.Id == SortBy; TextRenderer.DrawText(g, I18n.T(c.Title) + (s ? (Desc ? "  ▾" : "  ▴") : ""), t.Small, new Rectangle(hr.X + T.Dpi(8), 0, hr.Width - T.Dpi(12), HeadH), s ? t.Accent : t.SubText, F | (c.Right ? TextFormatFlags.Right : TextFormatFlags.Left));
+                    bool s = c.Id == SortBy; TextRenderer.DrawText(g, I18n.T(HeadText?.Invoke(c) ?? c.Title) + (s ? (Desc ? "  ▾" : "  ▴") : ""), t.Small, new Rectangle(hr.X + T.Dpi(8), 0, hr.Width - T.Dpi(12), HeadH), s ? t.Accent : t.SubText, F | (c.Right ? TextFormatFlags.Right : TextFormatFlags.Left));
                     if (hr.X > 0) using (var p = new Pen(t.Border)) g.DrawLine(p, hr.X, T.Dpi(6), hr.X, HeadH - T.Dpi(6));
                 }
                 using (var p = new Pen(t.Border)) g.DrawLine(p, 0, HeadH - 1, Width, HeadH - 1);
@@ -302,10 +322,11 @@ namespace MapNow
                 _drag = !v.Up; if (!Marked.Contains(v) && Marked.Count > 0) SetMarks(new VItem[0]);
                 bool same = i == _cur; _anchor = i; SetCursor(i); _ = same;
             }
-            else if (e.Button == MouseButtons.Right) { if (!Marked.Contains(v) && Marked.Count > 0) SetMarks(new VItem[0]); _anchor = i; SetCursor(i); }
+            else if (e.Button == MouseButtons.Right) { _rdrag = !v.Up; if (!Marked.Contains(v) && Marked.Count > 0) SetMarks(new VItem[0]); _anchor = i; SetCursor(i); }
         }
         public event Action<Point> HeadMenu;
-        int _dropAt = -1;
+        int _dropAt = -1; bool _rdrag, _rover; /// <summary>방금 놓은 것이 오른쪽 단추로 끈 것인지 (복사 · 이동 · 바로 가기를 물어봄)</summary>
+        public static bool RightDrop;
         protected override void OnMouseMove(MouseEventArgs e)
         {
             base.OnMouseMove(e);
@@ -315,9 +336,10 @@ namespace MapNow
             {
                 _bandRect = Rectangle.FromLTRB(Math.Min(_down.X, e.X), Math.Min(_down.Y, e.Y), Math.Max(_down.X, e.X), Math.Max(_down.Y, e.Y));
                 Marked.Clear(); foreach (var b in _bandBase) Marked.Add(b);
-                for (int k = _top * PerRow; k < Math.Min(_v.Count, (_top + PageRows + 1) * PerRow); k++) if (!_v[k].Up && Cell(k).IntersectsWith(_bandRect)) Marked.Add(_v[k]);
+                for (int k = _heads.Count > 0 ? 0 : _top * PerRow; k < (_heads.Count > 0 ? _v.Count : Math.Min(_v.Count, (_top + PageRows + 1) * PerRow)); k++) if (!_v[k].Up && Cell(k).IntersectsWith(_bandRect)) Marked.Add(_v[k]);
                 Invalidate(); MarksChanged?.Invoke(); return;
             }
+            if (_rdrag && e.Button == MouseButtons.Right && (Math.Abs(e.X - _down.X) > SystemInformation.DragSize.Width * 2 || Math.Abs(e.Y - _down.Y) > SystemInformation.DragSize.Height * 2)) { _rdrag = false; var d = DragData?.Invoke(Targets()); if (d != null) { DragFrom = this; try { DoDragDrop(d, DragDropEffects.Copy | DragDropEffects.Move | DragDropEffects.Link); } finally { DragFrom = null; } } return; }
             if (_drag && e.Button == MouseButtons.Left && (Math.Abs(e.X - _down.X) > SystemInformation.DragSize.Width || Math.Abs(e.Y - _down.Y) > SystemInformation.DragSize.Height))
             {
                 _drag = false; var d = DragData?.Invoke(Targets()); if (d != null) { DragFrom = this; try { DoDragDrop(d, DragDropEffects.Copy | DragDropEffects.Move | DragDropEffects.Link); } finally { DragFrom = null; } }
@@ -328,7 +350,7 @@ namespace MapNow
         protected override void OnMouseUp(MouseEventArgs e)
         {
             base.OnMouseUp(e); if (_sizing >= 0) { _sizing = -1; LayoutChanged?.Invoke(); return; }
-            _drag = false; if (_band) { _band = false; Capture = false; Invalidate(); if (_bandRect.Width > 3) return; }
+            _drag = _rdrag = false; if (_band) { _band = false; Capture = false; Invalidate(); if (_bandRect.Width > 3) return; }
             if (e.Button == MouseButtons.Right && e.Y >= HeadH) Menu?.Invoke(e.Location);
         }
         protected override void OnMouseLeave(EventArgs e) { base.OnMouseLeave(e); if (_hot >= 0) { _hot = -1; Invalidate(); } }
@@ -347,7 +369,7 @@ namespace MapNow
             base.OnDragOver(e); e.Effect = DragDropEffects.None; if (!e.Data.GetDataPresent(DataFormats.FileDrop) && !e.Data.GetDataPresent("SwiftHaul.items")) return;
             int i = HitItem(PointToClient(new Point(e.X, e.Y))); int at = i >= 0 && _v[i].Dir ? i : -2; if (at != _dropAt) { _dropAt = at; Invalidate(); }
             if (DragFrom == this && at == -2) return;
-            bool shift = (e.KeyState & 4) != 0, ctrl = (e.KeyState & 8) != 0;
+            _rover = (e.KeyState & 2) != 0; bool shift = (e.KeyState & 4) != 0, ctrl = (e.KeyState & 8) != 0;
             var auto = DropEffect?.Invoke(PathsOf(e.Data), at >= 0 ? _v[at].Path : null) ?? DragDropEffects.Copy;
             e.Effect = shift && ctrl ? DragDropEffects.Link : shift ? DragDropEffects.Move : ctrl ? DragDropEffects.Copy : auto; if ((e.AllowedEffect & e.Effect) == 0) e.Effect = DragDropEffects.Copy;
         }
@@ -355,9 +377,11 @@ namespace MapNow
         protected override void OnDragDrop(DragEventArgs e)
         {
             base.OnDragDrop(e); int at = _dropAt; _dropAt = -1; Invalidate(); var p = PathsOf(e.Data); if (p.Length == 0 || e.Effect == DragDropEffects.None) return;
-            var ef = e.Effect; var v = at >= 0 && at < _v.Count ? _v[at] : null; BeginInvoke(new Action(() => Dropped?.Invoke(p, v, ef)));
+            var ef = e.Effect; var v = at >= 0 && at < _v.Count ? _v[at] : null; bool rd = _rover; BeginInvoke(new Action(() => { RightDrop = rd; try { Dropped?.Invoke(p, v, ef); } finally { RightDrop = false; } }));
         }
-        static string[] PathsOf(IDataObject d) => d.GetDataPresent("SwiftHaul.items") && d.GetData("SwiftHaul.items") is string s ? s.Split('\n') : d.GetData(DataFormats.FileDrop) as string[] ?? new string[0];
+        /// <summary>같은 드라이브면 이동, 다르면 복사 (탐색기와 같게)</summary>
+        public static DragDropEffects Auto(IDataObject d, string to) { var p = PathsOf(d); return p.Length > 0 && Vfs.KindOf(p[0]) == Place.Local && Vfs.KindOf(to) == Place.Local && Native.SameVolume(p[0], to) ? DragDropEffects.Move : DragDropEffects.Copy; }
+        internal static string[] PathsOf(IDataObject d) => d.GetDataPresent("SwiftHaul.items") && d.GetData("SwiftHaul.items") is string s ? s.Split('\n') : d.GetData(DataFormats.FileDrop) as string[] ?? new string[0];
 
         // ── 바로 이름 바꾸기 ──
         TextBox _ed; VItem _edItem;
@@ -453,6 +477,9 @@ namespace MapNow
             Later(key, () => { var i = Load(own ? v.Path : v.Dir || v.Up ? "folder" : "x" + gen, own, v.Dir || v.Up, big); lock (_ic) { if (_ic.Count > 6000) _ic.Clear(); _ic[key] = i; } });
             if (!own) return null; string gk = (big ? "L" : "S") + gen; lock (_ic) return _ic.TryGetValue(gk, out var g) ? g : null;
         }
+        static readonly System.Drawing.Imaging.ImageAttributes _faint = Half(); static System.Drawing.Imaging.ImageAttributes Half() { var a = new System.Drawing.Imaging.ImageAttributes(); a.SetColorMatrix(new System.Drawing.Imaging.ColorMatrix { Matrix33 = 0.45f }); return a; }
+        /// <summary>잘라낸 것 · 숨긴 것: 흐리게</summary>
+        public static void Faint(Graphics g, Image i, Rectangle r) => g.DrawImage(i, r, 0, 0, i.Width, i.Height, GraphicsUnit.Pixel, _faint);
         static readonly object _sh = new object();
         static Image Load(string p, bool real, bool dir, bool big)
         {

@@ -1,0 +1,50 @@
+// 탐색기 기능: 묶기 · 폴더마다 보기 · 새로 만들기 · 속성 값 · 글 거르개 · 찾기의 그림/소리 조건
+using System;
+using System.Collections.Generic;
+using System.Drawing;
+using System.IO;
+using System.Linq;
+using System.Text;
+using System.Threading;
+using MapNow.Find;
+using NowKit;
+using NowKit.UI;
+namespace MapNow
+{
+    static partial class Tests
+    {
+        static byte[] Wav(int sec) { var m = new MemoryStream(); var w = new BinaryWriter(m); int n = 8000 * sec; w.Write(Encoding.ASCII.GetBytes("RIFF")); w.Write(36 + n); w.Write(Encoding.ASCII.GetBytes("WAVEfmt ")); w.Write(16); w.Write((short)1); w.Write((short)1); w.Write(8000); w.Write(8000); w.Write((short)1); w.Write((short)8); w.Write(Encoding.ASCII.GetBytes("data")); w.Write(n); w.Write(new byte[n]); return m.ToArray(); }
+        static byte[] Mp3(string title, string artist) { byte[] F(string id, string s) { var t = new byte[] { 1 }.Concat(Encoding.Unicode.GetPreamble()).Concat(Encoding.Unicode.GetBytes(s)).ToArray(); return Encoding.ASCII.GetBytes(id).Concat(new[] { (byte)(t.Length >> 24), (byte)(t.Length >> 16), (byte)(t.Length >> 8), (byte)t.Length, (byte)0, (byte)0 }).Concat(t).ToArray(); } var tags = F("TIT2", title).Concat(F("TPE1", artist)).ToArray(); int n = tags.Length; var h = Encoding.ASCII.GetBytes("ID3").Concat(new byte[] { 3, 0, 0, (byte)(n >> 21 & 127), (byte)(n >> 14 & 127), (byte)(n >> 7 & 127), (byte)(n & 127) }); var fr = new byte[417]; fr[0] = 0xFF; fr[1] = 0xFB; fr[2] = 0x90; fr[3] = 0x64; return h.Concat(tags).Concat(Enumerable.Repeat(fr, 60).SelectMany(x => x)).ToArray(); }
+        static void T_ExplorerProps()
+        {
+            string d = Path.Combine(R, "속성"); Directory.CreateDirectory(d); using (var b = new Bitmap(320, 200)) b.Save(Path.Combine(d, "가로.png")); using (var b = new Bitmap(100, 300)) b.Save(Path.Combine(d, "세로.jpg"), System.Drawing.Imaging.ImageFormat.Jpeg); File.WriteAllBytes(Path.Combine(d, "소리.wav"), Wav(75)); File.WriteAllBytes(Path.Combine(d, "노래.mp3"), Mp3("봄날의 산책", "가상 악단")); W("속성/글.txt", "x"); File.WriteAllText(Path.Combine(d, "문서.rtf"), @"{\rtf1\ansi\deff0{\fonttbl{\f0 Arial;}}\f0\fs24 Hello hidden words inside\par More text here\par}");
+            var p = Props.Read(Path.Combine(d, "가로.png"), Props.All); Eq("그림 너비 · 높이", p["width"] + "x" + p["height"], "320x200"); var it = It(Path.Combine(d, "소리.wav")); Eq("소리 길이", Props.Text(Props.All.First(x => x.Id == "dur"), Props.Get(it, Props.All.First(x => x.Id == "dur"), true)), "1:15"); Eq("해당 없는 종류", Props.Get(It(Path.Combine(d, "글.txt")), Props.All[0], true) == null, true);
+            var x2 = new Index(); var v = x2.AddVol(d); x2.SyncDir(v, v.Root, Scan.Dir(d, false)); x2.BuildOrder(); void Is(string q, string want) => Eq("찾기 " + q, Q_(x2, q), want); Is("width:>200", "가로.png"); Is("height:200..400", "가로.png,세로.jpg"); Is("dimensions:100x300", "세로.jpg"); Is("orientation:portrait", "세로.jpg"); Is("orientation:가로", "가로.png"); Is("length:>1min", "소리.wav"); Is("length:1:15", "소리.wav"); Is("artist:악단", "노래.mp3"); Is("title:ㅂㄴ", "노래.mp3"); Is("가수:없는사람", ""); Is("!width:>200 ext:png;jpg", "세로.jpg"); Is("content:hidden", "문서.rtf"); foreach (var bad in new[] { "length:abc", "dimensions:3", "width:x" }) { string got = "ok"; try { Q_(x2, bad); } catch (QueryError) { got = "오류"; } Eq("틀린 말 " + bad, got, "오류"); }
+        }
+        /// <summary>가장 단순한 PDF 한 쪽 (글 하나)</summary>
+        static byte[] Pdf(string text) { var b = new StringBuilder("%PDF-1.4\n"); var at = new List<int>(); void O(string s) { at.Add(b.Length); b.Append(at.Count + " 0 obj\n" + s + "\nendobj\n"); } O("<</Type/Catalog/Pages 2 0 R>>"); O("<</Type/Pages/Kids[3 0 R]/Count 1>>"); O("<</Type/Page/Parent 2 0 R/MediaBox[0 0 300 200]/Contents 4 0 R/Resources<</Font<</F1 5 0 R>>>>>>"); var c = "BT /F1 14 Tf 20 100 Td (" + text + ") Tj ET"; O("<</Length " + c.Length + ">>\nstream\n" + c + "\nendstream"); O("<</Type/Font/Subtype/Type1/BaseFont/Helvetica/Encoding/WinAnsiEncoding>>"); int x = b.Length; b.Append("xref\n0 6\n0000000000 65535 f \n"); foreach (var i in at) b.Append(i.ToString("0000000000") + " 00000 n \n"); b.Append("trailer<</Size 6/Root 1 0 R>>\nstartxref\n" + x + "\n%%EOF"); return Encoding.ASCII.GetBytes(b.ToString()); }
+        static void T_ExplorerFilter() { string pd = Path.Combine(R, "글.pdf"); File.WriteAllBytes(pd, Pdf("Quarterly picnic plan")); var got = FilterText.Read(pd); if (got == null) Console.WriteLine("  (이 PC 에는 pdf 글 거르개가 없음)"); else Eq("pdf 의 글", got.Contains("picnic"), true); string f = Path.Combine(R, "깨진.pdf"); File.WriteAllBytes(f, new byte[2000]); Eq("깨진 pdf", string.IsNullOrEmpty(FilterText.Read(f)), true); Eq("없는 파일", FilterText.Read(Path.Combine(R, "없음.pdf")) ?? "null", "null"); }
+        static void T_ExplorerNew()
+        {
+            string d = Path.Combine(R, "새것"); Directory.CreateDirectory(d); var k = NewItems.All(); Eq("텍스트 문서가 있음", k.Any(x => x.Ext == ".txt"), true); UndoLog.Clear(); var n = NewItems.Make(d, k.First(x => x.Ext == ".txt")); var n2 = NewItems.Make(d, k.First(x => x.Ext == ".txt")); Eq("두 번째는 다른 이름", n != n2 && File.Exists(Path.Combine(d, n)) && File.Exists(Path.Combine(d, n2)), true); Eq("되돌릴 수 있음", UndoLog.Next != null, true); UndoLog.Clear(); Eq("연결 프로그램 목록", OpenWith.Names(".txt").Count > 0, true);
+        }
+        [System.Runtime.InteropServices.DllImport("ole32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode)] static extern int StgCreateDocfile(string p, int mode, int r, [System.Runtime.InteropServices.MarshalAs(System.Runtime.InteropServices.UnmanagedType.Interface)] out Hwp.IStorage s);
+        /// <summary>글만 든 가장 작은 hwp</summary>
+        static void MakeHwp(string p, string text, int flags) { if (StgCreateDocfile(p, 0x1012, 0, out var s) != 0) throw new IOException("hwp"); void Put(Hwp.IStorage st, string n, byte[] b) { st.CreateStream(n, 0x1012, 0, 0, out var x); x.Write(b, b.Length, IntPtr.Zero); System.Runtime.InteropServices.Marshal.FinalReleaseComObject(x); } var h = new byte[256]; Encoding.ASCII.GetBytes("HWP Document File").CopyTo(h, 0); BitConverter.GetBytes(flags).CopyTo(h, 36); Put(s, "FileHeader", h); var t = new List<byte>(); foreach (var line in text.Split('\n')) { var ctl = new byte[16]; ctl[0] = 11; ctl[14] = 11; var w = ctl.Concat(Encoding.Unicode.GetBytes(line + "\r")).ToArray(); t.AddRange(BitConverter.GetBytes(66u | 22u << 20)); t.AddRange(new byte[22]); if (w.Length < 0xFFF) t.AddRange(BitConverter.GetBytes(67u | 1u << 10 | (uint)w.Length << 20)); else { t.AddRange(BitConverter.GetBytes(67u | 1u << 10 | 0xFFFu << 20)); t.AddRange(BitConverter.GetBytes(w.Length)); } t.AddRange(w); } var body = t.ToArray(); if ((flags & 1) != 0) { var m = new MemoryStream(); using (var d = new System.IO.Compression.DeflateStream(m, System.IO.Compression.CompressionMode.Compress)) d.Write(body, 0, body.Length); body = m.ToArray(); } s.CreateStorage("BodyText", 0x1012, 0, 0, out var bt); Put(bt, "Section0", body); System.Runtime.InteropServices.Marshal.FinalReleaseComObject(bt); System.Runtime.InteropServices.Marshal.FinalReleaseComObject(s); }
+        static void T_ExplorerHwp()
+        {
+            foreach (var f in new[] { 0, 1 }) { string p = Path.Combine(R, "글" + f + ".hwp"); MakeHwp(p, "첫 문단\n둘째 문단에 찾을 말\n" + new string('가', 3000), f); var t = FileText.Read(p); Eq("hwp 글 " + f, t != null && t.StartsWith("첫 문단\n둘째 문단에 찾을 말\n") && t.Contains(new string('가', 3000)), true); } string pw = Path.Combine(R, "암호.hwp"); MakeHwp(pw, "비밀", 2); Eq("암호 걸린 hwp", Hwp.Read(pw) ?? "없음", "없음"); W("가짜.hwp", "그냥 글"); Eq("hwp 아님", Hwp.Read(Path.Combine(R, "가짜.hwp")) ?? "없음", "없음"); var r = new Random(4); for (int i = 0; i < 3000; i++) { var b = new byte[r.Next(300)]; r.NextBytes(b); Hwp.Section(b, new StringBuilder()); Rtf.Read(Encoding.ASCII.GetBytes("{\\rtf1").Concat(b).ToArray()); }
+            Eq("rtf 한글", Rtf.Read(Encoding.ASCII.GetBytes(@"{\rtf1\ansi\ansicpg949{\fonttbl{\f0 Arial;}}{\*\generator X;}\f0 \'b0\'a1\'b3\'aa \u45796?\par end}")).Trim(), "가나 다\nend");
+        }
+        static VItem GI(string n, long s, DateTime t, bool dir = false) => new VItem { Name = n, Path = "X:\\" + n, Size = dir ? -1 : s, Time = t, Dir = dir };
+        static void T_ExplorerGroups()
+        {
+            var now = DateTime.Now; Grouping G(string id) => Grouping.Of(id); Eq("오늘", G("time").Name(GI("a", 1, now)), "오늘"); Eq("어제", G("time").Name(GI("a", 1, DateTime.Today.AddHours(-2))), "어제"); Eq("오래된 해", G("time").Name(GI("a", 1, new DateTime(2019, 5, 1))), "2019"); Eq("해 순서", G("time").Order(GI("a", 1, new DateTime(2019, 5, 1))) > G("time").Order(GI("a", 1, new DateTime(2020, 5, 1))), true); Eq("크기 묶음", G("size").Name(GI("a", 5 << 20, now)), "보통 (128 MB 까지)"); Eq("첫 글자", string.Join(",", new[] { "사진", "apple", "9장", "_x" }.Select(x => G("name").Name(GI(x, 1, now)))), "ㅅ,A,0 – 9,#");
+            using (var g = new FileGrid { Width = 600, Height = 300 }) { var u = g.Handle; g.Cols = new List<(GCol, int)> { (GCol.All[0], 200) }; var l = new List<VItem> { new VItem { Name = "..", Path = "X:\\", Dir = true, Up = true }, GI("폴더", 0, now, true), GI("작은", 10, now), GI("큰", 2L << 30, now), GI("작은 2", 20, now) }; g.GroupId = "size"; g.SetItems(l, null, false); Eq("묶은 순서", string.Join(",", g.Items.Select(v => v.Name)), "..,폴더,큰,작은,작은 2"); g.GoTo("작은 2"); Eq("묶어도 그 항목", g.Current.Name, "작은 2"); g.GroupId = ""; g.Apply(true); Eq("푼 순서", string.Join(",", g.Items.Select(v => v.Name)), "..,폴더,작은,작은 2,큰"); Eq("커서 그대로", g.Current.Name, "작은 2"); }
+        }
+        static void T_ExplorerFolderViews()
+        {
+            string a = Path.Combine(R, "보기 A"), b = Path.Combine(R, "보기 B"); var t = new FTab { Loc = b, SortBy = "name" }; t.Loc = a; t.SortBy = "size"; t.Desc = true; t.Group = "type"; t.View = GridView.Thumbs; FolderViews.Keep(t); var n = new FTab { Loc = b, SortBy = "name" }; FolderViews.Apply(n); Eq("다른 폴더는 그대로", n.SortBy + n.Group, "name"); n.Loc = a; FolderViews.Apply(n); Eq("기억한 폴더", n.SortBy + n.Desc + n.Group + n.View, "sizeTruetypeThumbs"); n.Loc = b; FolderViews.Apply(n); Eq("나오면 돌아옴", n.SortBy + n.Desc + n.Group + n.View, "nameFalseDetails");
+        }
+    }
+}

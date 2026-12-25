@@ -81,6 +81,15 @@ namespace MapNow
         /// <summary>처음 물음이 끝난 뒤: 고른 대로</summary>
         void AfterAsk() { Modes.Asked = true; Host.Cur?.ApplyHotkey(true); var m = Modes.AtStart(); if (m != null && m != Modes.Now) SetMode(m); }
         public void Do(Dictionary<string, object> r) => Handle(r);
+        // ═══════════ 되돌리기 (모든 모드가 함께 씀) ═══════════
+        static Form Front => Form.ActiveForm ?? Cur;
+        /// <summary>마지막 일을 되돌림 · 다시 함. which = 목록에서 고른 것</summary>
+        public static void UndoNow(bool again, UndoItem which = null)
+        {
+            var i = which ?? (again ? UndoLog.Redo : UndoLog.Next); if (i == null) return; var f = Front; if (!again && i.Warn != null && !Dialogs.Confirm(f, i.Title + "\n\n" + i.Warn + " " + I18n.T("나머지만 되돌릴까요?"), "되돌리기")) return;
+            System.Threading.Tasks.Task.Run(() => { List<string> bad; try { bad = again ? UndoLog.Again() : UndoLog.Undo(i); } catch (Exception ex) { bad = new List<string> { ex.Message }; } if (bad.Count > 0) (Cur as Control ?? Host.Cur)?.BeginInvoke(new Action(() => Dialogs.Info(Front, I18n.F(again ? "다시 하지 못한 것이 {0}개 있습니다." : "되돌리지 못한 것이 {0}개 있습니다.", bad.Count) + "\n\n" + string.Join("\n", bad.Take(8).Select(b => "· " + b)), i.Title))); });
+        }
+        public static void UndoList(IWin32Window o) { var l = UndoLog.All(); if (l.Count == 0) return; int k = Dialogs.Pick(o, I18n.T("되돌릴 일을 고르세요. 가운데 것만 골라 되돌릴 수도 있습니다."), l.Select(x => x.Time.ToString("HH:mm") + "   " + x.Title).ToList(), 0, I18n.T("되돌리기")); if (k >= 0) UndoNow(false, l[k]); }
         protected override void OnFormClosing(FormClosingEventArgs e)
         {
             // 뒤에서 기다릴 것이면 창만 닫음: 업데이트 설치는 완전히 끝낼 때
@@ -132,7 +141,7 @@ namespace MapNow
         Control BuildFiles() { Nav.Visible = false; return new Fm(this); }
         Control BuildSearch() { Nav.Visible = false; return new SearchView(this, null); }
         protected override void OnLeavePage(string key) { if (key == "files" || key == "search") Nav.Visible = true; }
-        protected override bool ProcessCmdKey(ref Message msg, Keys keyData) { if ((keyData & Keys.Modifiers) == Keys.Alt && (keyData & Keys.KeyCode) >= Keys.D1 && (keyData & Keys.KeyCode) <= Keys.D3) { SetMode(Modes.All[(keyData & Keys.KeyCode) - Keys.D1]); return true; } if (Page == "search" && Search != null && Search.Key(keyData)) return true; if (Page == "files" && Fm.Cur != null && Fm.Cur.Key(keyData)) return true; return base.ProcessCmdKey(ref msg, keyData); }
+        protected override bool ProcessCmdKey(ref Message msg, Keys keyData) { if ((keyData & Keys.Modifiers) == Keys.Alt && (keyData & Keys.KeyCode) >= Keys.D1 && (keyData & Keys.KeyCode) <= Keys.D3) { SetMode(Modes.All[(keyData & Keys.KeyCode) - Keys.D1]); return true; } if ((keyData == (Keys.Control | Keys.Z) || keyData == (Keys.Control | Keys.Y)) && (Page == "jobs" || Page == "new") && !(ActiveControl is TextBoxBase)) { UndoNow(keyData == (Keys.Control | Keys.Y)); return true; } if (Page == "search" && Search != null && Search.Key(keyData)) return true; if (Page == "files" && Fm.Cur != null && Fm.Cur.Key(keyData)) return true; return base.ProcessCmdKey(ref msg, keyData); }
 
         static (ConflictChoice, bool) AskUi(Job j, ConflictInfo ci)
         {
@@ -228,7 +237,8 @@ namespace MapNow
                 _after = after.SelectedIndex;
             };
             var lbl = L.Text(I18n.T("다 끝나면"), true); lbl.Margin = new Padding(T.Dpi(18), T.Dpi(8), T.Dpi(6), 0);
-            foreach (var c in new Control[] { bNew, bPause, bRes, bClr }) { c.Margin = new Padding(0, 0, T.Dpi(6), 0); bar.Controls.Add(c); }
+            var bUndo = new TButton("되돌리기", BtnKind.Normal, "\uE7A7") { Enabled = UndoLog.Next != null }; bUndo.Click += (s, e) => UndoNow(false); Action undoCh = () => { try { if (bUndo.IsHandleCreated && !bUndo.IsDisposed) bUndo.BeginInvoke(new Action(() => bUndo.Enabled = UndoLog.Next != null)); } catch { } }; UndoLog.Changed += undoCh; bUndo.Disposed += (s, e) => UndoLog.Changed -= undoCh;
+            foreach (var c in new Control[] { bNew, bPause, bRes, bClr, bUndo }) { c.Margin = new Padding(0, 0, T.Dpi(6), 0); bar.Controls.Add(c); }
             bar.Controls.Add(lbl); bar.Controls.Add(after);
 
             var list = new TList { Dock = DockStyle.Top, Height = T.Dpi(190), Sortable = false, BarColumn = 2 };
@@ -547,7 +557,8 @@ namespace MapNow
 
             var fc = new TCard("파일 화면", "두 창 파일 관리자 — 자세한 것은 파일 화면에서 Ctrl+Shift+P (명령 찾기)");
             TCheck FC(string text, string key, bool def) { var c0 = new TCheck(text) { Checked = Kit.GetBool(key, def) }; c0.CheckedChanged += (s, e) => Kit.Set(key, c0.Checked); return c0; }
-            Full(fc, L.Stack(FC("지울 때 묻기 (휴지통)", "fm.askdel", true), FC("끌어 놓을 때 묻기", "fm.dropask", true), FC("압축 파일을 폴더처럼 열기", "fm.arcenter", true), FC("폴더를 먼저", "fm.dirsfirst", true), FC("폴더 크기를 자동으로 재기 (큰 폴더에서는 디스크를 계속 읽음)", "fm.autosize", false), FC("고치기에서 저장할 때 .bak 남기기", "fm.bak", false)));
+            FmState.Load(); var lay = new TSegment(I18n.T("두 창"), I18n.T("한 창 + 폴더 나무")) { SelectedIndex = FmState.One ? 1 : 0 }; lay.SelectedIndexChanged += (s, e) => { FmState.One = lay.SelectedIndex == 1; FmState.Dual = !FmState.One; FmState.Save(); }; Row(fc, "배치", lay);
+            Full(fc, L.Stack(FC("폴더마다 보기 · 정렬 · 묶기를 기억", "fm.perfolder", true), FC("지울 때 묻기 (휴지통)", "fm.askdel", true), FC("끌어 놓을 때 묻기", "fm.dropask", true), FC("압축 파일을 폴더처럼 열기", "fm.arcenter", true), FC("폴더를 먼저", "fm.dirsfirst", true), FC("폴더 크기를 자동으로 재기 (큰 폴더에서는 디스크를 계속 읽음)", "fm.autosize", false), FC("고치기에서 저장할 때 .bak 남기기", "fm.bak", false)));
             var ed = new TInput(360); ed.Text = Kit.Get("fm.editor", ""); ed.Box.TextChanged += (s, e) => Kit.Set("fm.editor", ed.Text.Trim().Trim('"')); var eb = new TButton("찾아보기…"); eb.Click += (s, e) => { using (var od = new OpenFileDialog { Filter = "*.exe|*.exe" }) if (od.ShowDialog(this) == DialogResult.OK) ed.Text = od.FileName; };
             Full(fc, L.Row(L.Text(I18n.T("다른 편집기 (비우면 안의 것)")), ed, eb)); f.Controls.Add(fc);
 

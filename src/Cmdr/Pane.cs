@@ -15,16 +15,19 @@ namespace MapNow
 {
     public sealed class FTab
     {
-        public string Loc = "pc:", SortBy = "name", Filter = "", Cursor; public bool Desc, Locked; public GridView View; public List<string> Hist = new List<string>(); public int Pos = -1;
-        public object Save() => MiniJson.O("loc", Loc, "sort", SortBy, "desc", Desc, "lock", Locked, "view", View.ToString());
-        public static FTab Read(object o) { Enum.TryParse(MiniJson.Str(o, "view") ?? "", out GridView v); return new FTab { Loc = MiniJson.Str(o, "loc") ?? "pc:", SortBy = MiniJson.Str(o, "sort") ?? "name", Desc = MiniJson.Bool(o, false, "desc"), Locked = MiniJson.Bool(o, false, "lock"), View = v }; }
+        // 따로 기억한 폴더에 들어가기 전의 모습 (나올 때 되돌림)
+        internal bool Own, BDesc; internal GridView BView; internal string BSort = "name", BGroup = "";
+        public string Loc = "pc:", SortBy = "name", Filter = "", Cursor; public bool Desc, Locked; public GridView View; public string Group = ""; public List<string> Hist = new List<string>(); public int Pos = -1;
+        public object Save() => MiniJson.O("loc", Loc, "sort", SortBy, "desc", Desc, "lock", Locked, "view", View.ToString(), "group", Group);
+        public static FTab Read(object o) { Enum.TryParse(MiniJson.Str(o, "view") ?? "", out GridView v); return new FTab { Loc = MiniJson.Str(o, "loc") ?? "pc:", SortBy = MiniJson.Str(o, "sort") ?? "name", Desc = MiniJson.Bool(o, false, "desc"), Locked = MiniJson.Bool(o, false, "lock"), View = v, Group = MiniJson.Str(o, "group") ?? "" }; }
         public FTab Clone() { var t = (FTab)MemberwiseClone(); t.Hist = new List<string>(Hist); t.Locked = false; return t; }
     }
 
     /// <summary>창이 다시 만들어져도(테마 · 다른 화면) 남는 상태 — fm.json 에 저장</summary>
     public static class FmState
     {
-        public static readonly List<FTab>[] Tabs = { new List<FTab>(), new List<FTab>() }; public static readonly int[] Cur = { 0, 0 }; public static int Active; public static double Split = 0.5; public static bool Dual = true, Stacked, Places = true; public static int Dock; public static int DockH = 220;
+        public static readonly List<FTab>[] Tabs = { new List<FTab>(), new List<FTab>() }; public static readonly int[] Cur = { 0, 0 }; public static int Active; public static double Split = 0.5; public static bool Dual = true, Stacked, Places = true; /// <summary>한 창 + 폴더 나무 (탐색기처럼)</summary>
+        public static bool One; public static int Dock; public static int DockH = 220;
         static bool _loaded; static string FilePath => Path.Combine(Kit.DataDir, "fm.json");
         public static bool Hold;
         public static void Load(string start = null)
@@ -38,11 +41,20 @@ namespace MapNow
         static void Read(object j)
         {
             for (int i = 0; i < 2; i++) { var l = MiniJson.Arr(MiniJson.Get(j, i == 0 ? "a" : "b")); if (l == null || l.Count == 0) continue; Tabs[i].Clear(); Tabs[i].AddRange(l.Select(FTab.Read)); Cur[i] = Math.Max(0, Math.Min(Tabs[i].Count - 1, (int)MiniJson.Num(j, 0, i == 0 ? "ca" : "cb"))); }
-            Active = (int)MiniJson.Num(j, 0, "active") == 1 ? 1 : 0; Split = Math.Max(0.1, Math.Min(0.9, MiniJson.Num(j, 0.5, "split"))); Dual = MiniJson.Bool(j, true, "dual"); Stacked = MiniJson.Bool(j, false, "stacked"); Places = MiniJson.Bool(j, true, "places"); Dock = (int)MiniJson.Num(j, 0, "dock"); DockH = Math.Max(100, (int)MiniJson.Num(j, 220, "dockh"));
+            Active = (int)MiniJson.Num(j, 0, "active") == 1 ? 1 : 0; Split = Math.Max(0.1, Math.Min(0.9, MiniJson.Num(j, 0.5, "split"))); Dual = MiniJson.Bool(j, true, "dual"); Stacked = MiniJson.Bool(j, false, "stacked"); Places = MiniJson.Bool(j, true, "places"); One = MiniJson.Bool(j, false, "one"); Dock = (int)MiniJson.Num(j, 0, "dock"); DockH = Math.Max(100, (int)MiniJson.Num(j, 220, "dockh"));
         }
-        public static object Snapshot() => MiniJson.O("a", Tabs[0].Select(t => t.Save()).ToList(), "b", Tabs[1].Select(t => t.Save()).ToList(), "ca", (double)Cur[0], "cb", (double)Cur[1], "active", (double)Active, "split", Split, "dual", Dual, "stacked", Stacked, "places", Places, "dock", (double)Dock, "dockh", (double)DockH);
+        public static object Snapshot() => MiniJson.O("a", Tabs[0].Select(t => t.Save()).ToList(), "b", Tabs[1].Select(t => t.Save()).ToList(), "ca", (double)Cur[0], "cb", (double)Cur[1], "active", (double)Active, "split", Split, "dual", Dual, "stacked", Stacked, "places", Places, "one", One, "dock", (double)Dock, "dockh", (double)DockH);
         public static void Restore(object j) => Read(j);
         public static void Save() { if (Hold || DevShot.On) return; try { File.WriteAllText(FilePath, MiniJson.Write(Snapshot()), new System.Text.UTF8Encoding(false)); } catch { } }
+    }
+
+    /// <summary>폴더마다 보기 · 정렬 · 묶기를 기억 (바꾼 폴더만, 가장 최근 500곳)</summary>
+    static class FolderViews
+    {
+        static List<string[]> _l; static string F => Path.Combine(Kit.DataDir, "folder-views.txt"); public static bool On { get => Kit.GetBool("fm.perfolder", true); set => Kit.Set("fm.perfolder", value); }
+        static List<string[]> L { get { if (_l == null) { _l = new List<string[]>(); try { if (File.Exists(F)) _l = File.ReadAllLines(F).Select(x => x.Split('\t')).Where(x => x.Length == 5).ToList(); } catch { } } return _l; } }
+        public static void Keep(FTab t) { if (!On || Vfs.KindOf(t.Loc) != Place.Local) return; L.RemoveAll(x => string.Equals(x[0], t.Loc, StringComparison.OrdinalIgnoreCase)); L.Add(new[] { t.Loc, t.View.ToString(), t.SortBy, t.Desc ? "1" : "0", t.Group }); if (L.Count > 500) L.RemoveAt(0); if (!DevShot.On) try { File.WriteAllLines(F, L.Select(x => string.Join("\t", x))); } catch { } }
+        public static void Apply(FTab t) { if (!On || Vfs.KindOf(t.Loc) != Place.Local) return; var x = L.FirstOrDefault(y => string.Equals(y[0], t.Loc, StringComparison.OrdinalIgnoreCase)); if (x == null) { if (t.Own) { t.View = t.BView; t.SortBy = t.BSort; t.Desc = t.BDesc; t.Group = t.BGroup; t.Own = false; } return; } if (!t.Own) { t.BView = t.View; t.BSort = t.SortBy; t.BDesc = t.Desc; t.BGroup = t.Group; t.Own = true; } Enum.TryParse(x[1], out t.View); t.SortBy = x[2]; t.Desc = x[3] == "1"; t.Group = x[4]; }
     }
 
     /// <summary>탭 줄 (직접 그림)</summary>
@@ -149,10 +161,10 @@ namespace MapNow
 
         // ── 열 (보기 방식이 아니라 곳의 종류마다 기억) ──
         string ColKey => "fm.cols." + Vfs.KindOf(Loc).ToString().ToLowerInvariant();
-        static string DefCols(Place k) => k == Place.Home ? "name:200,size:110,extra:240" : k == Place.Registry ? "name:220,size:56,extra:190" : k == Place.Set ? "name:200,size:76,time:120,extra:150" : k == Place.Archive ? "name:220,size:84,extra:60,time:124" : "name:210,ext:60,size:84,time:124,attr:64";
-        void LoadCols() { Grid.Cols = Kit.Get(ColKey, DefCols(Vfs.KindOf(Loc))).Split(',').Select(x => x.Split(':')).Select(x => (GCol.All.FirstOrDefault(c => c.Id == x[0]), int.TryParse(x.ElementAtOrDefault(1), out var w) ? w : 100)).Where(x => x.Item1 != null).ToList(); if (Grid.Cols.Count == 0 || Grid.Cols[0].col.Id != "name") Grid.Cols.Insert(0, (GCol.All[0], 200)); }
-        void SaveCols() { Tab.SortBy = Grid.SortBy; Tab.Desc = Grid.Desc; var s = string.Join(",", Grid.Cols.Select(c => c.col.Id + ":" + c.w)); if (s != Kit.Get(ColKey, DefCols(Vfs.KindOf(Loc)))) Kit.Set(ColKey, s); FmState.Save(); }
-        public void ToggleCol(string id) { int i = Grid.Cols.FindIndex(c => c.col.Id == id); if (i >= 0) Grid.Cols.RemoveAt(i); else { var c = GCol.All.First(x => x.Id == id); Grid.Cols.Add((c, c.Width)); } SaveCols(); Grid.Invalidate(); if (!IsDisposed) Other.ReCols(); }
+        static string DefCols(Place k) => k == Place.Home ? "name:200,size:110,extra:240" : k == Place.Registry ? "name:220,size:56,extra:190" : k == Place.Bin ? "name:200,extra:220,size:84,time:124" : k == Place.Set ? "name:200,size:76,time:120,extra:150" : k == Place.Archive ? "name:220,size:84,extra:60,time:124" : "name:210,ext:60,size:84,time:124,attr:64";
+        void LoadCols() { Grid.Cols = Kit.Get(ColKey, DefCols(Vfs.KindOf(Loc))).Split(',').Select(x => x.Split(':')).Select(x => (GCol.Every.FirstOrDefault(c => c.Id == x[0]), int.TryParse(x.ElementAtOrDefault(1), out var w) ? w : 100)).Where(x => x.Item1 != null).ToList(); if (Grid.Cols.Count == 0 || Grid.Cols[0].col.Id != "name") Grid.Cols.Insert(0, (GCol.All[0], 200)); }
+        void SaveCols() { Tab.SortBy = Grid.SortBy; Tab.Desc = Grid.Desc; FolderViews.Keep(Tab); var s = string.Join(",", Grid.Cols.Select(c => c.col.Id + ":" + c.w)); if (s != Kit.Get(ColKey, DefCols(Vfs.KindOf(Loc)))) Kit.Set(ColKey, s); FmState.Save(); }
+        public void ToggleCol(string id) { int i = Grid.Cols.FindIndex(c => c.col.Id == id); if (i >= 0) Grid.Cols.RemoveAt(i); else { var c = GCol.Every.First(x => x.Id == id); Grid.Cols.Add((c, c.Width)); } SaveCols(); Grid.Invalidate(); if (!IsDisposed) Other.ReCols(); }
         public void ReCols() { LoadCols(); Grid.Invalidate(); }
         public void ResetCols() { Kit.Set(ColKey, null); LoadCols(); Grid.Invalidate(); Other.ReCols(); }
 
@@ -162,17 +174,17 @@ namespace MapNow
         {
             if (Tab.Locked && !string.Equals(loc, Tab.Loc, StringComparison.OrdinalIgnoreCase)) { NewTab(loc); return; }
             if (hist && (Tab.Pos < 0 || Tab.Hist[Tab.Pos] != loc)) { if (Tab.Hist.Count == 0) { Tab.Hist.Add(Tab.Loc); Tab.Pos = 0; } if (Tab.Hist[Tab.Pos] != loc) { Tab.Hist.RemoveRange(Tab.Pos + 1, Tab.Hist.Count - Tab.Pos - 1); Tab.Hist.Add(loc); if (Tab.Hist.Count > 60) Tab.Hist.RemoveAt(0); Tab.Pos = Tab.Hist.Count - 1; } }
-            if (Tab.Loc != loc) { Tab.Loc = loc; if (Tab.Filter.Length > 0) Tab.Filter = ""; } Tab.Cursor = cursor; Show_(false); Recent(loc); FmState.Save();
+            if (Tab.Loc != loc) { Tab.Loc = loc; if (Tab.Filter.Length > 0) Tab.Filter = ""; } Tab.Cursor = cursor; FolderViews.Apply(Tab); Show_(false); Recent(loc); FmState.Save();
         }
         static void Recent(string loc) { if (loc == "pc:" || loc.StartsWith("set:") || FmState.Hold) return; var l = (Kit.Get("fm.recent", "") ?? "").Split('\n').Where(x => x.Length > 0 && x != loc).Take(29).ToList(); l.Insert(0, loc); Kit.Set("fm.recent", string.Join("\n", l)); }
         public void Up() { var p = Vfs.Parent(Loc); if (p != null) Go(p, Vfs.Title(Loc)); }
         public void Back() { if (Tab.Pos > 0) { Tab.Pos--; Jump(); } } public void Forward() { if (Tab.Pos < Tab.Hist.Count - 1) { Tab.Pos++; Jump(); } }
-        void Jump() { string from = Vfs.Title(Tab.Loc); Tab.Loc = Tab.Hist[Tab.Pos]; Tab.Cursor = from; Show_(false); FmState.Save(); }
+        void Jump() { string from = Vfs.Title(Tab.Loc); Tab.Loc = Tab.Hist[Tab.Pos]; Tab.Cursor = from; FolderViews.Apply(Tab); Show_(false); FmState.Save(); }
         public void Reload() { if (!IsDisposed) Show_(true); }
 
         public void Show_(bool keep)
         {
-            _cts?.Cancel(); _cts = new CancellationTokenSource(); var ct = _cts.Token; int gen = ++_gen; string loc = Loc; var tab = Tab; keep = keep && _shown == loc; Grid.View = tab.View; Grid.SortBy = tab.SortBy; Grid.Desc = tab.Desc;
+            _cts?.Cancel(); _cts = new CancellationTokenSource(); var ct = _cts.Token; int gen = ++_gen; string loc = Loc; var tab = Tab; keep = keep && _shown == loc; Grid.View = tab.View; Grid.SortBy = tab.SortBy; Grid.Desc = tab.Desc; Grid.GroupId = tab.Group;
             if (!keep) { LoadCols(); if (_filter.Text != tab.Filter) _filter.Text = tab.Filter; _frow.Visible = tab.Filter.Length > 0; } _tabs.Invalidate(); _crumb.Invalidate(); if (IsActive) Fm.LocChanged();
             var slow = new System.Windows.Forms.Timer { Interval = 220 }; slow.Tick += (s, e) => { slow.Dispose(); if (gen == _gen && !IsDisposed) _stat.Text = "⏳ " + I18n.T("읽는 중…"); }; slow.Start();
             Task.Run(() =>
@@ -192,7 +204,7 @@ namespace MapNow
             }
             else Grid.Empty = "비어 있습니다";
             bool hid = Fm.ShowHidden, sys = Fm.ShowSystem; Grid.Extra = v => (hid || !v.Hidden) && (sys || (v.Attr & Native.A_SYSTEM) == 0 || !v.Hidden); Grid.DirsFirst = Kit.GetBool("fm.dirsfirst", true);
-            var up = Vfs.Parent(loc); if (up != null) l.Insert(0, new VItem { Name = "..", Path = up, Dir = true, Up = true }); _shown = loc; Grid.Tint = Fm.TintFor(this); Grid.Active = IsActive;
+            var up = Vfs.Parent(loc); if (up != null) l.Insert(0, new VItem { Name = "..", Path = up, Dir = true, Up = true }); _shown = loc; Grid.Tint = Fm.TintFor(this); { var pk = Vfs.KindOf(loc); Grid.HeadText = pk == Place.Bin ? c => c.Id == "extra" ? "원래 있던 곳" : c.Id == "time" ? "지운 날짜" : c.Title : pk == Place.Set ? c => c.Id == "extra" ? "폴더" : c.Title : (Func<GCol, string>)null; } Grid.Active = IsActive;
             Grid.Extra = Grid.Extra; if (Grid.Filter != Tab.Filter) Grid.Filter = Tab.Filter; Grid.SetItems(l, keep ? null : Tab.Cursor, keep); Tab.Cursor = Grid.Current?.Name; Watch(loc); Stat(); if (IsActive) Fm.CursorChanged();
             if (Kit.GetBool("fm.autosize", false) && Vfs.KindOf(loc) == Place.Local) Measure(l.Where(v => v.Dir && !v.Up && !v.Link && v.Size < 0));
         }
@@ -221,7 +233,8 @@ namespace MapNow
         public void CloseTab(int i) { if (Tabs.Count <= 1 || Tabs[i].Locked) return; Fm.Closed.Push((Side, Tabs[i])); Tabs.RemoveAt(i); if (FmState.Cur[Side] > i || FmState.Cur[Side] >= Tabs.Count) FmState.Cur[Side]--; Show_(false); FmState.Save(); }
         public void SelectTab(int i, bool focus = true) { if (i < 0 || i >= Tabs.Count) return; bool ch = i != TabIndex_; FmState.Cur[Side] = i; if (ch) { Show_(false); FmState.Save(); } if (focus) Grid.Focus(); }
         public void EditPath() => _crumb.Edit(); public void FilterOn() { _frow.Visible = true; _filter.Box.Focus(); _filter.Box.SelectAll(); } public void FilterOff() { _filter.Text = ""; Tab.Filter = ""; Grid.Filter = ""; _frow.Visible = false; Grid.Focus(); Stat(); }
-        public void SetView(GridView v) { Tab.View = v; Grid.View = v; Grid.Apply(true); FmState.Save(); }
+        public void SetView(GridView v) { Tab.View = v; Grid.View = v; Grid.Apply(true); FolderViews.Keep(Tab); FmState.Save(); }
+        public void SetGroup(string id) { Tab.Group = id; Grid.GroupId = id; Grid.Apply(true); FolderViews.Keep(Tab); FmState.Save(); }
     }
 
     /// <summary>클립보드 · 끌기 자료 (탐색기와 주고받음, 압축 파일 · 서버 안 항목은 MapNow 끼리)</summary>
@@ -232,7 +245,10 @@ namespace MapNow
             var l = items.ToList(); var d = new DataObject(); var loc = l.Where(i => Vfs.KindOf(i.Path) == Place.Local).Select(i => i.Path).ToArray(); if (loc.Length > 0) { var sc = new System.Collections.Specialized.StringCollection(); sc.AddRange(loc); d.SetFileDropList(sc); }
             if (loc.Length != l.Count) d.SetData("SwiftHaul.items", string.Join("\n", l.Select(i => i.Path))); d.SetData("Preferred DropEffect", new MemoryStream(BitConverter.GetBytes(cut ? 2 : 5))); return d;
         }
-        public static void Put(IEnumerable<VItem> i, bool cut) => Clipboard.SetDataObject(Data(i, cut), true, 5, 60);
+        [System.Runtime.InteropServices.DllImport("user32.dll")] static extern uint GetClipboardSequenceNumber(); static HashSet<string> _cut = new HashSet<string>(StringComparer.OrdinalIgnoreCase); static uint _seq;
+        /// <summary>잘라내기로 옮기기를 기다리는 것인지 (흐리게 보임). 클립보드가 바뀌면 저절로 풀림</summary>
+        public static bool IsCut(string p) => _cut.Count > 0 && _cut.Contains(p) && GetClipboardSequenceNumber() == _seq;
+        public static void Put(IEnumerable<VItem> i, bool cut) { var l = i.ToList(); Clipboard.SetDataObject(Data(l, cut), true, 5, 60); _seq = GetClipboardSequenceNumber(); _cut = new HashSet<string>(cut ? l.Select(v => v.Path) : new string[0], StringComparer.OrdinalIgnoreCase); }
         public static (List<string> paths, bool move) Get()
         {
             var d = Clipboard.GetDataObject(); if (d == null) return (new List<string>(), false); var r = new List<string>();

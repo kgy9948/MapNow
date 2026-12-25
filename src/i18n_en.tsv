@@ -1397,6 +1397,109 @@ SwiftHaul 은 세 가지 모드로 쓸 수 있습니다. 켤 때 들어갈 모�
 켤 때	On start
 지금	Now
 {0} 로 이 폴더 안에서 바로 찾기	Find in this folder with {0}
+새로 만들기…	New…
+원래 자리로 되살리기	Restore to where it was
+반대쪽 폴더로 꺼내기	Take out to the other folder
+디스크 이미지 붙이기 (ISO · VHD)	Mount disc image (ISO, VHD)
+꺼내기	Eject
+드라이브 이름 바꾸기…	Rename drive…
+{0} 드라이브의 이름	Name of drive {0}
+PC 안의 드라이브 이름은 관리자 권한이 필요합니다. Windows 속성 창에서 바꿀까요?	Renaming a drive inside the PC needs administrator rights. Change it in the Windows properties window?
+속성 창 열기	Open properties
+포맷…	Format…
+탐색기의 휴지통 열기	Open Explorer's Recycle Bin
+되살리기	Restore
+휴지통	Recycle Bin
+정렬 · 묶기	Sort, group
+정렬 · 묶기…	Sort, group…
+보기 바꾸기…	View…
+그림 · 소리 · 문서 정보	Picture, audio and document details
+{0} 을(를) 원래 자리로 되살릴까요?\n\n{1}	Restore {0} to where it was?\n\n{1}
+여기에 복사	Copy here
+여기로 이동	Move here
+여기에 바로 가기 만들기	Create a shortcut here
+오늘	Today
+어제	Yesterday
+이번 주	This week
+지난주	Last week
+이번 달	This month
+지난달	Last month
+올해	Earlier this year
+비어 있음	Empty
+아주 작음 (16 KB 까지)	Tiny (up to 16 KB)
+작음 (1 MB 까지)	Small (up to 1 MB)
+보통 (128 MB 까지)	Medium (up to 128 MB)
+큼 (1 GB 까지)	Large (up to 1 GB)
+아주 큼 (1 GB 넘음)	Huge (over 1 GB)
+확장자 없음	No extension
+날짜 없음	No date
+이름 첫 글자	First letter
+묶지 않기	No groups
+묶기: {0}	Group by {0}
+원래 있던 곳	Original place
+지운 날짜	Deleted
+텍스트 문서	Text document
+새 {0}	New {0}
+바로 가기 · 링크…	Shortcut or link…
+빈 파일…	Empty file…
+연결 프로그램	Open with
+다른 프로그램 고르기 · 기본으로 정하기…	Choose another program or set the default…
+바탕 화면에 바로 가기 만들기	Create a desktop shortcut
+포맷 창을 열지 못했습니다.	The format window could not be opened.
+그림 크기	Dimensions
+너비	Width
+높이	Height
+카메라	Camera
+길이	Length
+영상 크기	Frame width
+영상 높이	Frame height
+비트레이트	Bit rate
+제목	Title
+가수	Artist
+앨범	Album
+트랙	Track
+장르	Genre
+연도	Year
+만든 이	Author
+쪽	Pages
+태그	Tags
+별점	Rating
+설명	Comments
+폴더 나무	Folder tree
+더 보기	More
+서버 · 휴대폰 · 모음	servers, phones, collections
+접기	Collapse
+펼치기	Expand
+즐겨찾기에 넣기	Add to favorites
+지운 파일을 되살리거나 비우기	Restore or remove deleted files
+그림 · 소리 · 문서 (파일을 열어 보므로 조금 느림)	Pictures, audio, documents (opens the files, so a little slower)
+너비 · height: 높이 · dimensions:1920x1080 · orientation:portrait	width · height: · dimensions:1920x1080 · orientation:portrait
+찍은 날 · camera: 카메라	date taken · camera:
+가수 · album: 앨범 · title: 제목 · genre: 장르 · year: 연도 · track:	artist · album: · title: · genre: · year: · track:
+소리 · 영상의 길이 (length:3:20)	length of audio and video (length:3:20)
+만든 이 · pages: 쪽 수 · tag: 태그 · rating:5 별점	author · pages: · tag: · rating:5
+길이가 아닙니다	Not a length
+되돌리기	Undo
+다시 하기	Redo
+되돌릴 수 있는 일 목록…	List of things that can be undone…
+나머지만 되돌릴까요?	Undo the rest?
+다시 하지 못한 것이 {0}개 있습니다.	{0} items could not be done again.
+되돌리지 못한 것이 {0}개 있습니다.	{0} items could not be undone.
+되돌릴 일을 고르세요. 가운데 것만 골라 되돌릴 수도 있습니다.	Choose what to undo. You can also pick one from the middle.
+두 창	Two panes
+한 창 + 폴더 나무	One pane + folder tree
+한 창 + 폴더 나무 (탐색기처럼)	One pane + folder tree (like Explorer)
+배치	Layout
+폴더마다 보기 · 정렬 · 묶기를 기억	Remember view, sorting and groups for each folder
+폴더마다 보기 · 정렬 기억	Remember view and sorting per folder
+덮어쓴 파일 {0}개는 되돌릴 수 없습니다.	{0} overwritten files can't be brought back.
+다른 되돌리기가 끝난 뒤에 해 주세요.	Please wait until the other undo has finished.
+되돌림	Undone
+다시 함	Done again
+원본이 없어진 것은 건너뜀	Skipped items whose original is gone
+휴지통에 없음: {0}	Not in the Recycle Bin: {0}
+휴지통이 없는 곳이라 그대로 두었습니다: {0}	Left as it is, there is no Recycle Bin here: {0}
+이름 바꾸기 · {0}	Rename · {0}
 이 Windows 계정은 관리자 묶음에 들어 있지 않습니다. 서비스는 관리자에게만 답하므로 켜도 쓸 수 없습니다. 서비스 없이도 폴더를 훑어 찾을 수 있습니다.	This Windows account is not in the Administrators group. The service only answers administrators, so it would be of no use here. Search also works without it by going through the folders.
 다른 프로그램이 서비스의 통로 이름을 쓰고 있어 되돌렸습니다. PC 를 다시 시작한 뒤 한 번 더 해 주세요. 또 그러면 모르는 프로그램이 돌고 있는지 확인해 주세요.	Another program is using the service's pipe name, so everything was put back. Restart the PC and try again. If it happens again, check for programs you don't know.
 서비스나 그 파일이 아직 남아 있습니다. PC 를 다시 시작한 뒤 한 번 더 지워 주세요.	The service or its files are still there. Restart the PC and remove it once more.

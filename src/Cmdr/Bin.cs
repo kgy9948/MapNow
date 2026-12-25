@@ -1,0 +1,50 @@
+// 휴지통을 폴더처럼: 드라이브마다 $Recycle.Bin\<내 번호> 의 $I(원래 자리 · 크기 · 지운 때) 와 $R(내용) 을 바로 읽음. 내 것만 보임
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Runtime.InteropServices;
+using System.Security.Principal;
+using System.Text;
+using NowKit;
+
+namespace MapNow
+{
+    public static class Bin
+    {
+        public sealed class Entry { public string Info, Data, Orig; public long Size; public DateTime Deleted; public string Name => Path.GetFileName(Orig.TrimEnd('\\')); }
+        /// <summary>(시험용) 진짜 휴지통 대신 쓸 폴더</summary>
+        public static string TestRoot = App.Test.Length > 0 ? Path.Combine(Kit.DataDir, "test-bin") : null; static string Sid { get { using (var id = WindowsIdentity.GetCurrent()) return id.User.Value; } }
+        static IEnumerable<string> Roots() { if (TestRoot != null || App.Test.Length > 0) { if (TestRoot != null) yield return TestRoot; yield break; } foreach (var d in DriveInfo.GetDrives()) { if (d.DriveType != DriveType.Fixed && d.DriveType != DriveType.Removable) continue; var p = d.Name + "$Recycle.Bin\\" + Sid; if (Native.IsDir(p)) yield return p; } }
+        /// <summary>이 자리의 파일이 휴지통으로 가는지 (네트워크 · 일부 이동식은 바로 지워짐)</summary>
+        public static bool Has(string path) { if (TestRoot != null) return true; if (path.StartsWith(@"\\") || path.Length < 3 || path[1] != ':') return false; try { return new DriveInfo(path.Substring(0, 1)).DriveType == DriveType.Fixed; } catch { return false; } }
+
+        public static List<Entry> List()
+        {
+            var r = new List<Entry>(); foreach (var root in Roots()) { IEnumerable<Native.WIN32_FIND_DATA> l; try { l = Native.List(root).ToList(); } catch (IOException) { continue; } var names = new HashSet<string>(l.Select(d => d.Name), StringComparer.OrdinalIgnoreCase); foreach (var d in l) { if (!d.Name.StartsWith("$I", StringComparison.OrdinalIgnoreCase) || !names.Contains("$R" + d.Name.Substring(2))) continue; var e = Read(root + "\\" + d.Name); if (e != null) r.Add(e); } } return r;
+        }
+        /// <summary>$I 파일: 판(1 · 2) · 크기 · 지운 때 · 원래 경로</summary>
+        static Entry Read(string f)
+        {
+            try { byte[] b; using (var s = new FileStream(f, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete)) { if (s.Length < 28 || s.Length > 70000) return null; b = new byte[s.Length]; int k = 0, n; while (k < b.Length && (n = s.Read(b, k, b.Length - k)) > 0) k += n; } long v = BitConverter.ToInt64(b, 0); int at = v == 2 ? 28 : 24, len = v == 2 ? BitConverter.ToInt32(b, 24) * 2 : 520; if (v != 1 && v != 2 || len < 0) return null; len = Math.Min(len, b.Length - at); var p = Encoding.Unicode.GetString(b, at, len); int z = p.IndexOf('\0'); if (z >= 0) p = p.Substring(0, z); if (p.StartsWith(@"\\?\")) p = p.Substring(4); if (p.Length < 4) return null; return new Entry { Info = f, Data = Path.GetDirectoryName(f) + "\\$R" + Path.GetFileName(f).Substring(2), Orig = p, Size = BitConverter.ToInt64(b, 8), Deleted = Vfs.Ft(BitConverter.ToInt64(b, 16)) }; }
+            catch (IOException) { return null; } catch (UnauthorizedAccessException) { return null; }
+        }
+        public static List<VItem> Items() => List().Select(e => { Native.Stat(e.Data, out var d); bool dir = (d.Attr & Native.A_DIR) != 0; return new VItem { Name = e.Name, Path = "bin:" + e.Data, Dir = dir, Attr = d.Attr & ~Native.A_REPARSE, Size = e.Size, Time = e.Deleted, Created = Vfs.Ft(d.Created), Accessed = Vfs.Ft(d.Accessed), Extra = Path.GetDirectoryName(e.Orig), Tag = e }; }).ToList();
+
+        [DllImport("shell32.dll")] static extern int SHUpdateRecycleBinIcon(); [DllImport("shell32.dll", CharSet = CharSet.Unicode)] static extern void SHChangeNotify(int e, int f, string a, IntPtr b);
+        /// <summary>원래 자리로. 그 자리에 같은 이름이 있으면 건드리지 않고 까닭을 돌려줌 (rename = 옆에 다른 이름으로)</summary>
+        public static string Restore(Entry e, bool rename = false)
+        {
+            string to = e.Orig; if (Native.Exists(to)) { if (!rename) return I18n.F("이미 있음: {0}", to); to = Engine.Unique(to); } var dir = Path.GetDirectoryName(to); try { if (!Native.IsDir(dir)) Directory.CreateDirectory(dir); } catch (Exception ex) { return ex.Message; }
+            if (!Native.MoveFileExW(Native.L(e.Data), Native.L(to), Native.MOVEFILE_COPY_ALLOWED)) return Native.Err(null, to).Message; Native.DeleteFileW(Native.L(e.Info)); if (TestRoot == null) { SHUpdateRecycleBinIcon(); SHChangeNotify(Native.IsDir(to) ? 8 : 2, 0x1005, to, IntPtr.Zero); } return null;
+        }
+        /// <summary>경로로 되살리기 (그 자리에서 지운 것 가운데 when 뒤에 지운 가장 새것)</summary>
+        public static int Restore(IList<string> paths, DateTime when, out List<string> bad)
+        {
+            bad = new List<string>(); int n = 0; var by = List().Where(e => when == DateTime.MinValue || e.Deleted.ToUniversalTime() >= when.AddSeconds(-3)).GroupBy(e => e.Orig, StringComparer.OrdinalIgnoreCase).ToDictionary(g => g.Key, g => g.OrderByDescending(e => e.Deleted).First(), StringComparer.OrdinalIgnoreCase); foreach (var p in paths) { if (!by.TryGetValue(p.TrimEnd('\\'), out var e)) { bad.Add(I18n.F("휴지통에 없음: {0}", p)); continue; } var er = Restore(e); if (er != null) bad.Add(er); else n++; } return n;
+        }
+        public static void Erase(Entry e) { if (Native.IsDir(e.Data)) Engine.DeleteTree(e.Data); else { Native.SetFileAttributesW(Native.L(e.Data), Native.A_NORMAL); if (!Native.DeleteFileW(Native.L(e.Data))) throw Native.Err(null, e.Name); } Native.DeleteFileW(Native.L(e.Info)); if (TestRoot == null) SHUpdateRecycleBinIcon(); }
+        /// <summary>(시험용) 휴지통에 넣기를 흉내: $I · $R 을 만듦</summary>
+        internal static void FakePut(string path) { Directory.CreateDirectory(TestRoot); string id = Guid.NewGuid().ToString("N").Substring(0, 6).ToUpperInvariant() + Path.GetExtension(path); long n = Native.IsDir(path) ? 0 : new FileInfo(path).Length; var m = new MemoryStream(); var w = new BinaryWriter(m); w.Write(2L); w.Write(n); w.Write(DateTime.UtcNow.ToFileTimeUtc()); w.Write(path.Length + 1); w.Write(Encoding.Unicode.GetBytes(path + "\0")); File.WriteAllBytes(TestRoot + "\\$I" + id, m.ToArray()); if (!Native.MoveFileExW(Native.L(path), Native.L(TestRoot + "\\$R" + id), 0)) throw Native.Err(null, path); }
+    }
+}

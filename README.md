@@ -19,7 +19,7 @@
 
 ## SwiftSearch — 파일 이름으로 바로 찾기
 - **치는 동안 바로**: 100만 개에서 한 번 찾는 데 6 ~ 30 ms, 바뀐 파일은 저절로 반영. 색인 파일 31 MB, 알림 영역에서 기다릴 때 메모리 약 80 MB (100만 개 기준, 지어낸 이름으로 잼)
-- **찾기 말은 Everything 과 같음**: 빈칸 = 그리고 · `|` `!` `< >` `"…"` · `*` `?` · 정규식 · `ext:` `size:` `dm:` `folder:` `parent:` `dupe:` `empty:` `content:` … (F1 도움말)
+- **찾기 말은 Everything 과 같음**: 빈칸 = 그리고 · `|` `!` `< >` `"…"` · `*` `?` · 정규식 · `ext:` `size:` `dm:` `folder:` `parent:` `dupe:` `empty:` `content:`(글 · 문서 · hwp · pdf 안) · `width:` `length:` `artist:` … (F1 도움말)
 - **한글**: 초성(`ㅅㅈ` → 사진) · 풀어쓴 한글도 같게 · 한/영을 잘못 놓고 친 말(`dkssud` → 안녕)
 - **어디서든 단축키** (고르기 전에는 꺼져 있음): 큰 **창** 또는 화면 위쪽의 **막대** — 막대는 프로그램도 열고 셈도 합니다. 전체 화면 게임 중에는 쉼
 - 결과에서 바로: 열기 · 폴더 · 이름 바꾸기 · 지우기 · 끌어 놓기 · Windows 메뉴 · 미리보기 · SwiftMV 로 복사 · SwiftCommand 에서 보기 · 목록 저장(csv · txt · efu · json)
@@ -30,7 +30,15 @@
 
 ![파일 화면](docs/img/files-dark.png)
 
-## SwiftCommand — 두 창 파일 관리자
+## SwiftCommand — 두 창, 또는 탐색기처럼 한 창
+![한 창 + 폴더 나무](docs/img/one-light.png)
+
+- **배치 두 가지**: 두 창 · 한 창 + 폴더 나무 (보기 메뉴나 설정에서 바꿈). 한 창에서는 F5 새로 고침 · F6 주소처럼 탐색기와 같은 키
+- **되돌리기(Ctrl+Z) · 다시 하기(Ctrl+Y)**: 복사 · 이동 · 이름 바꾸기 · 새로 만들기 · 지우기. 세 모드가 함께 쓰고, 목록에서 가운데 것만 골라 되돌릴 수도 있습니다
+- **휴지통을 폴더처럼**: 원래 자리로 되살리기 · 다른 곳으로 꺼내기 · 하나만 지우기
+- **묶기**(종류 · 날짜 · 크기 · 첫 글자)와 폴더마다 기억하는 보기 · 정렬
+- **정보 열**: 그림 크기 · 찍은 날짜 · 길이 · 가수 · 제목 · 태그 · 쪽 수 …
+- 새로 만들기(설치된 프로그램의 서식) · 연결 프로그램 목록 · 보내기 · 오른쪽 단추로 끌기 · ISO / VHD 붙이기 · 꺼내기 · 포맷
 - **화면**: 왼쪽 '장소' · 두 창 · 그 사이 '다리' · 아래 '선반'. 메뉴 줄 대신 **명령 찾기(Ctrl+Shift+P)** 로 모든 기능을 이름으로 실행합니다
 - **자주 쓰는 키**: Tab 반대쪽 창 · Space 표시 · F2 이름 · F3 보기 · F4 고치기 · F5 복사 · F6 이동 · F7 새 폴더 · Del 휴지통 · Alt+F5 압축 · Alt+F7 찾기 · Ctrl+M 이름 여러 개 · Ctrl+T 새 탭 (모두 바꿀 수 있음)
 - **폴더처럼 여는 것**: 압축 파일 · SFTP / FTP / FTPS / WebDAV · 휴대폰(MTP · ADB) · 레지스트리 · 모음
@@ -121,7 +129,7 @@ swifthaul shell dragdrop on | off
 - 설치 파일 · 포터블: `bash NowKit/package.sh SwiftHaul`
 
 ## English
-SwiftHaul has three modes in one window (buttons at the top, Alt+1 · 2 · 3): **SwiftSearch** finds files by name on every drive while you type, **SwiftMV** copies and moves, **SwiftCommand** is the two-pane file manager. SwiftSearch understands Everything's search language, follows changes live, opens with a hotkey as a window or as a bar near the top of the screen (which also starts programs and does sums), and indexes either without any rights or, with one administrator prompt, through a small read-only service that also covers folders you can't open yourself.
+SwiftHaul has three modes in one window (buttons at the top, Alt+1 · 2 · 3): **SwiftSearch** finds files by name on every drive while you type, **SwiftMV** copies and moves, **SwiftCommand** is the two-pane file manager. SwiftCommand can also look like Explorer (one pane with a folder tree), has undo and redo for everything it does, opens the Recycle Bin like a folder, groups files and shows picture, music and document details. SwiftSearch understands Everything's search language, follows changes live, opens with a hotkey as a window or as a bar near the top of the screen (which also starts programs and does sums), and indexes either without any rights or, with one administrator prompt, through a small read-only service that also covers folders you can't open yourself.
 
 SwiftHaul is also a two-pane file manager: Places on the left, two panes with a copy/move bridge between them, and a shelf with preview, log, jobs and a command line. Press Ctrl+Shift+P to find any command. Archives, SFTP/FTP/WebDAV servers, phones and the registry open like folders, with bulk rename, search, duplicates, folder sync, compare, checksums, a viewer and an editor built in.
 

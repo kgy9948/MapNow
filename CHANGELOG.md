@@ -1,5 +1,25 @@
 # Changelog
 
+## 1.8.0 (2026-12-25) — 탐색기에서 하던 일을 SwiftCommand 에서 · What Explorer does, in SwiftCommand
+- **되돌리기(Ctrl+Z) · 다시 하기(Ctrl+Y)**: 복사 · 이동 · 이름 바꾸기 · 새로 만들기 · 지우기를 세 모드 어디서나. 복사를 되돌리면 복사본은 휴지통으로 가고, 자리가 이미 찼으면 덮어쓰지 않고 알려 줍니다. 덮어쓴 파일은 되돌릴 수 없어 미리 말해 줍니다
+- **한 창 + 폴더 나무**: 탐색기처럼 쓰고 싶을 때 (보기 메뉴 · 설정 › 파일 화면 › 배치). 도구 줄에 새로 만들기 · 잘라내기 · 복사 · 붙여넣기 · 이름 · 지우기 · 되돌리기 · 보기 · 정렬
+- **휴지통**: 폴더처럼 열어 원래 자리로 되살리거나 다른 곳으로 꺼내기
+- **묶기**(종류 · 날짜 · 크기 · 첫 글자)와 **폴더마다 기억하는 보기 · 정렬**
+- **그림 · 소리 · 문서 정보 열**: 그림 크기 · 찍은 날짜 · 길이 · 가수 · 앨범 · 제목 · 만든 이 · 쪽 · 태그 · 별점
+- 새로 만들기 목록 · 연결 프로그램 목록 · 보내기 · 오른쪽 단추로 끌어 고르기 · 잘라낸 것 흐리게 · ISO / VHD 붙이기 · 디스크 꺼내기 · 드라이브 이름 · 포맷
+- **SwiftSearch**: `content:` 가 hwp · rtf · pdf 와 Windows 가 읽을 수 있는 옛 문서 안도 찾습니다. `width:` `height:` `dimensions:` `orientation:` `taken:` `length:` `artist:` `album:` `title:` `genre:` `year:` `author:` `pages:` `tag:` `rating:`
+- 고친 것: 영어 화면에서 아래 줄의 폴더 이름까지 번역되던 문제
+
+---
+- **Undo (Ctrl+Z) and redo (Ctrl+Y)** for copy, move, rename, new and delete, in all three modes. Undoing a copy sends the copies to the Recycle Bin; a place that is taken again is never overwritten, you are told instead. Overwritten files can't be brought back, and you are told before
+- **One pane with a folder tree** when you prefer it like Explorer (View menu, or Settings › Files › Layout), with a toolbar for new, cut, copy, paste, rename, delete, undo, view and sort
+- **Recycle Bin** opened like a folder: restore to the old place or take out somewhere else
+- **Groups** (type, date, size, first letter) and **view and sorting remembered per folder**
+- **Columns for picture, audio and document details**: dimensions, date taken, length, artist, album, title, author, pages, tags, rating
+- New menu, open with, send to, dragging with the right button, dimmed cut items, mounting ISO / VHD, ejecting discs, drive name, format
+- **SwiftSearch**: `content:` also looks inside hwp, rtf, pdf and older documents Windows can read, plus `width:` `height:` `dimensions:` `orientation:` `taken:` `length:` `artist:` `album:` `title:` `genre:` `year:` `author:` `pages:` `tag:` `rating:`
+- Fixed: in English the folder name in the bottom line was translated too
+
 ## 1.7.1 (2026-12-25) — 색인 서비스를 더 튼튼하게 · A sturdier index service
 1.7.0 에서 색인 서비스를 켰다면 설정 › 찾기 색인 › 색인 서비스에서 '새 판으로 바꾸기' 를 눌러 주세요. 옛 판의 서비스에는 묻지 않고 폴더를 훑습니다. 켜지 않았다면 할 일은 없습니다.
 - **한도**: 망가졌거나 지어낸 디스크가 메모리나 시간을 끝없이 쓰지 못합니다. 한도를 넘은 드라이브는 폴더를 훑고 설정에 까닭을 보여 줍니다

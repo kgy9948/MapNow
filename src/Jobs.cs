@@ -44,7 +44,7 @@ namespace MapNow
         {
             var j = new Job(spec);
             try { j.Disks = DiskKeys(spec); } catch { }
-            setup?.Invoke(j);
+            UndoLog.Watch(j); setup?.Invoke(j);
             j.Finished += _ => { Pump(); Changed?.Invoke(); };
             lock (Lock) All.Add(j);
             Pump();

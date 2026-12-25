@@ -23,10 +23,10 @@ namespace MapNow.Find
         {
             try
             {
-                if (path.Length == 0 || !Native.Stat(path, out var d) || (d.Attr & (0x400000 | 0x40000 | Native.A_OFFLINE)) != 0) return null; long n = ((long)d.SizeHigh << 32) | d.SizeLow; if (n == 0 || n > Max) return null; var ext = VItem.ExtOf(Path.GetFileName(path)); if (Array.IndexOf(Skip, ext) >= 0) return null; if (Array.IndexOf(Zip, ext) >= 0) return Doc(path);
+                if (path.Length == 0 || !Native.Stat(path, out var d) || (d.Attr & (0x400000 | 0x40000 | Native.A_OFFLINE)) != 0) return null; long n = ((long)d.SizeHigh << 32) | d.SizeLow; if (n == 0 || n > Max) return null; var ext = VItem.ExtOf(Path.GetFileName(path)); if (Array.IndexOf(Skip, ext) >= 0) return null; if (Array.IndexOf(Zip, ext) >= 0) return Doc(path); if (ext == "hwp") return Hwp.Read(path) ?? FilterText.Read(path); if (ext == "rtf") return Rtf.Read(File.ReadAllBytes(path)); if (Array.IndexOf(FilterText.Exts, ext) >= 0) return FilterText.Read(path);
                 using (var f = new FileStream(Native.L(path), FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete, 1 << 16)) { var h = new byte[(int)Math.Min(8000, n)]; int k = f.Read(h, 0, h.Length); if (TextTool.Binary(h, k)) return null; var b = new byte[(int)n]; Buffer.BlockCopy(h, 0, b, 0, k); int at = k; while (at < b.Length && (k = f.Read(b, at, b.Length - at)) > 0) at += k; if (at < b.Length) Array.Resize(ref b, at); return TextTool.Decode(b).Text; }
             }
-            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is InvalidDataException || ex is ArgumentException || ex is NotSupportedException) { return null; }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is InvalidDataException || ex is ArgumentException || ex is NotSupportedException || ex is System.Runtime.InteropServices.COMException) { return null; }
         }
         static string Doc(string path)
         {

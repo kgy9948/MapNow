@@ -8,6 +8,8 @@ namespace MapNow
 {
     public static class App
     {
+        /// <summary>시험에서 드라이브처럼 보일 지어낸 폴더들</summary>
+        public static string[] FakeDrives => (Environment.GetEnvironmentVariable("SWIFT_TEST_DRIVES") ?? "").Split(new[] { ';' }, StringSplitOptions.RemoveEmptyEntries);
         public static readonly string Test = Make();
         static string Make()
         {
