@@ -1680,3 +1680,7 @@ Enter 열기 · Ctrl+Enter 폴더 · ↑ ↓ 다른 것 · Tab · Esc 돌아가�
 Enter 열기 · Ctrl+Enter 폴더 · Tab 자세히 · Ctrl+Tab 큰 창에서 · Esc 닫기	Enter opens · Ctrl+Enter folder · Tab details · Ctrl+Tab big window · Esc closes
 확인 중…	Checking…
 휴대폰을 찾는 중…	Looking for phones…
+대상의 이 폴더는 다른 폴더를 가리키는 연결(정션 · 심볼릭 링크)이라 건드리지 않았습니다. 똑같이 맞추려면 연결을 진짜 폴더로 바꾸거나, 가리키는 폴더를 대상으로 골라 주세요.	This folder in the target is a link (junction or symbolic link) to another folder, so it was left alone. To mirror it, turn the link into a real folder, or choose the folder it points to as the target.
+대상의 연결(정션 · 심볼릭 링크)을 지나 그 너머의 폴더에 넣음: {0}	Copied through a link (junction or symbolic link) in the target, into the folder it points to: {0}
+크기와 시각은 같지만 내용까지 같은지 확인되지 않아 원본을 남겨 두었습니다: {0}	Same size and time, but the contents could not be confirmed as the same, so the source was kept: {0}
+대상에 똑같은 것이 이미 있어 원본만 지운 {0}개는 돌아오지 않습니다 (대상에 그대로 있음).	{0} files that were already in the target do not come back (they are still in the target).

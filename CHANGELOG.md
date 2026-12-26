@@ -1,5 +1,29 @@
 # Changelog
 
+## 1.10.1 (2026-12-26) — 파일을 잃을 수 있던 문제들 · Faults that could lose files
+**미러, '바뀐 것만' 이동, ADB 로 휴대폰에서 옮기기를 쓴다면 꼭 업데이트해 주세요.**
+- **미러**: 대상 안에 다른 폴더를 가리키는 연결(정션 · 심볼릭 링크)이 있고 원본의 그 자리가 진짜 폴더면, 연결 너머의 파일까지 치웠습니다. 이제 그런 연결 너머는 덮어쓰지도 치우지도 않고 알려 줍니다. 고른 대상 폴더 자신은 연결이어도 됩니다
+- **'바뀐 것만' 으로 이동**: 크기와 시각이 같으면 내용을 보지 않고 원본을 지웠습니다. 이제 끝까지 견줘 똑같을 때만 지우고, 다르거나 확인할 수 없으면 원본을 남기고 알려 줍니다. '먼저 보기' 에서 '그대로 둠' 으로 고른 것은 원본도 그대로입니다
+- **휴대폰에서 이동 (ADB)**: 같은 이름이 있어 건너뛴 파일까지 휴대폰에서 지웠습니다. 이제 건너뛴 것이 있으면 아무것도 지우지 않고, 지울 때도 PC 에 다 들어온 파일만 지웁니다. '새것만' 은 정말 새것일 때만 덮어씁니다
+- **휴대폰으로 이동 (ADB)**: 보내다 끊겼을 때, 전부터 있던 같은 크기의 파일을 들어간 것으로 치지 않습니다
+- **압축 파일 · 서버의 것과 PC 의 것을 함께 이동**: 압축 파일이나 서버 쪽에서 건너뛴 것을 잊고 그 원본을 지울 수 있던 것
+- **같은 파일 찾기**: 겹친 폴더나 연결 때문에 한 파일이 저와 같다고 나오던 것 (하나를 지우면 하나뿐인 파일이 사라짐)
+- 이름에 작은따옴표(')가 든 파일을 ADB 로 다루지 못하던 것, 파일이 아주 많을 때 ADB 로 가져오지 못할 수 있던 것
+- 미러가 아닌 복사가 대상의 연결을 지나 들어가면 알려 줍니다
+- **SwiftSearch**: 이름을 고치는 도중 다른 파일이 바뀌면 고치던 칸이 닫히던 것
+
+---
+**If you mirror folders, move with "only changed", or move from a phone over ADB, please update.**
+- **Mirror**: when the target held a link (junction or symbolic link) where the source has a real folder, files behind the link were cleaned up as well. Nothing behind such a link is overwritten or removed any more, and you are told. The target folder you choose may itself be a link
+- **Moving with "only changed"**: a source with the same size and time was deleted without looking at the contents. It is now compared to the end and deleted only when identical; if it differs or can't be checked, the source stays and you are told. What you set to "Leave" in "Look first" also stays in the source
+- **Moving from a phone (ADB)**: files skipped because the name existed were deleted on the phone too. Now nothing is deleted when something was skipped, and only files that arrived completely are removed. "Newer only" overwrites only when the phone's file really is newer
+- **Moving to a phone (ADB)**: after a broken connection, a file of the same size that was there before no longer counts as delivered
+- **Moving things from an archive or server together with things from this PC** could forget that something was skipped and delete its source
+- **Find duplicates** could list one file as a duplicate of itself, through overlapping folders or links (deleting one would have removed the only copy)
+- Files with an apostrophe in the name did not work over ADB, and fetching very many files over ADB could fail
+- A copy that goes through a link in the target (not a mirror) now says so
+- **SwiftSearch**: the box for a new name closed when another file changed while you were typing
+
 ## 리눅스 1.10.0 (첫 시험판 · first test version)
 - **SwiftHaul 을 리눅스에서도 씁니다.** SwiftSearch · SwiftMV · SwiftCommand 가 한 창에 있고, NowDock L 에서 설치할 수 있습니다. AppImage · deb · rpm · pacman · tar.gz, x64 와 arm64
 - **SwiftSearch**: Windows 판과 같은 찾기 말, 모양 A · B, 찾기 막대(파일 · 프로그램 · 셈). 관리자 권한 없이 첫 읽기는 12만 개에 1 ~ 2초, 그 뒤로는 바뀐 것만. 단축키는 X11 에서는 바로, Wayland 에서는 데스크톱이 허락할 때. 안 되는 데스크톱에서는 대신 넣을 명령을 알려 줍니다

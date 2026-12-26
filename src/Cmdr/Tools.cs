@@ -288,13 +288,15 @@ namespace MapNow
         public static List<List<VItem>> Duplicates(IList<VItem> files, bool byName, bool byContent, Action<long, long> prog, CancellationToken ct)
         {
             IEnumerable<List<VItem>> g = files.Where(f => !f.Dir && f.Size > 0).GroupBy(f => (byContent ? f.Size : 0) + "|" + (byName ? f.Name.ToLowerInvariant() : "")).Where(x => x.Count() > 1).Select(x => x.ToList());
-            if (!byContent) return g.ToList(); g = g.Select(x => x.Where(f => !Cloud.Online(f.Attr)).ToList()).Where(x => x.Count > 1); long done = 0; var first = g.ToList(); long total = first.Sum(x => x.Sum(y => Math.Min(y.Size, 65536)));
+            g = g.Select(Once).Where(x => x.Count > 1); if (!byContent) return g.ToList(); g = g.Select(x => x.Where(f => !Cloud.Online(f.Attr)).ToList()).Where(x => x.Count > 1); long done = 0; var first = g.ToList(); long total = first.Sum(x => x.Sum(y => Math.Min(y.Size, 65536)));
             var second = new ConcurrentBag<List<VItem>>();
             Parallel.ForEach(first, new ParallelOptions { MaxDegreeOfParallelism = 8, CancellationToken = ct }, l => { foreach (var k in l.GroupBy(f => { var h = Head(f.Path); Interlocked.Add(ref done, Math.Min(f.Size, 65536)); prog?.Invoke(done, total); return h; }).Where(x => x.Key != null && x.Count() > 1)) second.Add(k.ToList()); });
             var res = new ConcurrentBag<List<VItem>>(); done = 0; total = second.Sum(x => x.Sum(y => y.Size));
             Parallel.ForEach(second, new ParallelOptions { MaxDegreeOfParallelism = 4, CancellationToken = ct }, l => { if (l[0].Size <= 65536) { res.Add(l); return; } foreach (var k in l.GroupBy(f => { try { return Sum.Of(f.Path, "SHA1", ct, n => prog?.Invoke(Interlocked.Add(ref done, n), total)); } catch (IOException) { return null; } catch (UnauthorizedAccessException) { return null; } }).Where(x => x.Key != null && x.Count() > 1)) res.Add(k.ToList()); });
             return res.OrderByDescending(l => l[0].Size * (l.Count - 1)).ToList();
         }
+        /// <summary>한 파일이 두 번 나온 것(겹친 폴더 · 연결 너머 · 하드 링크)은 하나로: 저와 같다고 지우면 하나뿐인 것을 잃음</summary>
+        static List<VItem> Once(List<VItem> l) { var had = new HashSet<string>(StringComparer.OrdinalIgnoreCase); return l.Where(v => had.Add(Vfs.KindOf(v.Path) == Place.Local ? Native.Id(v.Path) ?? v.Path : v.Path)).ToList(); }
         static string Head(string p) { try { using (var f = new FileStream(p, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete)) using (var h = SHA1.Create()) { var b = new byte[65536]; int n = 0, r; while (n < b.Length && (r = f.Read(b, n, b.Length - n)) > 0) n += r; return Convert.ToBase64String(h.ComputeHash(b, 0, n)); } } catch { return null; } }
     }
 

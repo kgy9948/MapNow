@@ -485,6 +485,12 @@ namespace MapNow
                     catch (Exception ex) { lock (c.Job.Failed) c.Job.Failed.Add(new FileItem { Src = src, Dst = dst, Error = ex.Message }); return false; }
                 }
             }
+            else if (Native.IsLink(dst))
+            {
+                // 대상 안의 연결 너머는 다른 곳의 폴더: 미러는 덮어쓰지도 치우지도 않음. 그냥 복사는 들어가되 알림 (사용자가 고른 대상 폴더 자신은 연결이어도 됨)
+                if (c.S.Mirror) { lock (c.Job.Failed) c.Job.Failed.Add(new FileItem { Src = src, Dst = dst, Error = I18n.T("대상의 이 폴더는 다른 폴더를 가리키는 연결(정션 · 심볼릭 링크)이라 건드리지 않았습니다. 똑같이 맞추려면 연결을 진짜 폴더로 바꾸거나, 가리키는 폴더를 대상으로 골라 주세요.") }); return false; }
+                lock (c.Job.Notes) c.Job.Notes.Add(I18n.F("대상의 연결(정션 · 심볼릭 링크)을 지나 그 너머의 폴더에 넣음: {0}", dst));
+            }
             lock (c.Dirs) c.Dirs.Add((src, dst, d));
             return true;
         }
@@ -528,7 +534,12 @@ namespace MapNow
             {
                 var ch = Resolve(c, it, dst, da);
                 if (ch == ConflictChoice.Cancel) { job.Cancel(); job.Wait(); }
-                if (ch == ConflictChoice.Skip) { Skip(job, it); if (c.S.Op == OpKind.Move && c.S.Conflict == Conflict.Changed && SameFile(it, da) && !Native.SameId(it.Src, dst)) DeleteSource(job, it); return; }
+                if (ch == ConflictChoice.Skip) 
+                {
+                    // 이미 옮겨져 있음: 내용까지 같을 때만 원본을 지움. 먼저 보기에서 '그대로 둠' 을 고른 것은 원본도 그대로
+                    Skip(job, it); if (c.S.Op != OpKind.Move || c.S.Plan != null || c.S.Conflict != Conflict.Changed || !SameFile(it, da) || Native.SameId(it.Src, dst)) return;
+                    if (SameBytes(c, it, dst)) { DeleteSource(job, it); job.Trace.Twin(); } else lock (job.Notes) job.Notes.Add(I18n.F("크기와 시각은 같지만 내용까지 같은지 확인되지 않아 원본을 남겨 두었습니다: {0}", it.Src)); return;
+                }
                 if (ch == ConflictChoice.Rename) dst = c.Free(dst);
                 else { if (Native.SameId(it.Src, dst)) { Skip(job, it); lock (job.Notes) job.Notes.Add(I18n.F("원본과 대상이 디스크의 같은 파일이라 그대로 둠: {0}", dst)); return; } over = true; }
             }
@@ -637,6 +648,21 @@ namespace MapNow
             }
         }
 
+        /// <summary>두 파일의 내용이 정말 같은지 (읽지 못함 · 쓰는 중 · 링크 · 온라인에만 있음 = 모름 = false)</summary>
+        static bool SameBytes(Ctx c, FileItem it, string dst)
+        {
+            if (Cloud.Online(it.Attr) || Cloud.Online(dst) || Native.IsLink(it.Src) || Native.IsLink(dst)) return false; c.Job.Current = I18n.T("검증") + ": " + it.Src; try
+            {
+                SafeFileHandle Open(string p, uint share) { var h = Native.CreateFileW(Native.L(p), Native.GENERIC_READ, share, IntPtr.Zero, Native.OPEN_EXISTING, Native.FLAG_SEQUENTIAL, IntPtr.Zero); if (h.IsInvalid) throw Native.Err(null, p); return h; }
+                using (var x = new FileStream(Open(it.Src, Native.SHARE_READ), FileAccess.Read, 1)) using (var y = new FileStream(Open(dst, Native.SHARE_READ), FileAccess.Read, 1))
+                {
+                    if (x.Length != y.Length || x.Length != it.Size) return false; int n = (int)Math.Max(4096, Math.Min(1 << 20, it.Size)); var a = new byte[n]; var b = new byte[n]; int Fill(FileStream s, byte[] t) { int k = 0, r; while (k < n && (r = s.Read(t, k, n - k)) > 0) k += r; return k; }
+                    while (true) { c.Job.Wait(); int i = Fill(x, a), j = Fill(y, b); if (i != j) return false; for (int k = 0; k < i; k++) if (a[k] != b[k]) return false; if (i < n) break; }
+                }
+                return Native.Stat(it.Src, out var now) && now.Written == it.Written && (((long)now.SizeHigh << 32) | now.SizeLow) == it.Size;
+            }
+            catch (IOException) { return false; } catch (UnauthorizedAccessException) { return false; }
+        }
         static bool SameFile(FileItem it, Native.WIN32_FILE_ATTRIBUTE_DATA d)
         {
             long ds = ((long)d.SizeHigh << 32) | d.SizeLow;
@@ -957,7 +983,7 @@ namespace MapNow
             job.Current = I18n.T("원본에 없는 항목 정리 중");
             var bin = new List<string>(); int kept = 0; foreach (var kv in c.Keep)
             {
-                List<Native.WIN32_FIND_DATA> items;
+                List<Native.WIN32_FIND_DATA> items; if (Native.IsLink(kv.Key)) continue;   // 그 사이 연결로 바뀐 폴더 너머도 치우지 않음
                 try { items = Native.List(kv.Key).ToList(); } catch { continue; }
                 foreach (var d in items)
                 {

@@ -44,7 +44,7 @@ namespace MapNow
 
         public static int Run(string args, out string output, int timeoutMs = 30000) => Kit.Run(Exe, args, out output, timeoutMs);
         static string Q(string s) => "'" + s.Replace("'", "'\\''") + "'";   // 안드로이드 셸 작은따옴표
-        static string Arg(string s) => "\"" + s.Replace("\\", "\\\\").Replace("\"", "\\\"") + "\"";   // Windows 명령줄 한 덩어리
+        static string Arg(string s) => "\"" + System.Text.RegularExpressions.Regex.Replace(s, @"(\\*)(""|$)", m => m.Groups[1].Value + m.Groups[1].Value + (m.Groups[2].Length > 0 ? "\\\"" : "")) + "\"";   // Windows 명령줄 한 덩어리: \ 는 따옴표나 끝 앞에서만 두 배 (늘 두 배로 하면 ' 가 깨져 이름에 ' 가 든 파일을 다루지 못함)
         /// <summary>기기에서 셸 명령 (출력 · 종료 코드)</summary>
         public static int Sh(string serial, string cmd, out string output, int timeoutMs = 60000) => Run("-s " + serial + " shell " + Arg(cmd), out output, timeoutMs);
 
@@ -179,10 +179,11 @@ namespace MapNow
             var files = ents.Where(e => !e.Dir).ToList(); snap?.Only(files.Select(e => e.Local));
             job.TotalFiles = files.Count; job.TotalBytes = files.Sum(e => e.Size);
             job.ScanDone = true;
-            // 같은 이름: 기기에 이미 있는 파일 (덮어쓰기면 볼 필요 없음)
+            // 같은 이름: 기기에 이미 있는 파일 (덮어쓰기여도, 끊겼을 때 전의 것과 가려 보려고 알아 둠)
+            var before = new Dictionary<string, (long size, long mtime)>(); if (files.Count > 0) foreach (var kv in Remote(serial, dest, ents.Where(e => !e.Rel.Contains("/")).Select(e => e.Rel))) before[kv.Key] = kv.Value;
             if (s.Conflict != Conflict.Overwrite && files.Count > 0)
             {
-                var have = Remote(serial, dest, ents.Where(e => !e.Rel.Contains("/")).Select(e => e.Rel));
+                var have = new Dictionary<string, (long size, long mtime)>(before);
                 var keep = new List<Entry>();
                 Conflict? all = null;
                 foreach (var e in files)
@@ -222,7 +223,7 @@ namespace MapNow
                 if (failed.Count == 0) break;
                 // 기기에 실제로 들어간 것 확인
                 var have = Remote(serial, dest, failed.Select(e => e.Rel.Split('/')[0]).Distinct());
-                var again = failed.Where(e => !have.TryGetValue(e.Rel, out var r) || r.size != e.Size).ToList();
+                var again = failed.Where(e => !have.TryGetValue(e.Rel, out var r) || !Landed(e.Size, r, before.TryGetValue(e.Rel, out var b) ? b : ((long, long)?)null)).ToList();
                 foreach (var e in failed.Except(again)) if (!e.Counted) { e.Counted = true; Interlocked.Increment(ref job.DoneFiles); }   // 사실은 다 들어감
                 if (again.Count == 0) break;
                 if (round >= 2)
@@ -406,6 +407,8 @@ namespace MapNow
             return d;
         }
 
+        /// <summary>끊긴 줄의 파일이 다 들어갔는지: 크기가 맞고, 보내기 전부터 있던 그대로가 아님</summary>
+        internal static bool Landed(long size, (long size, long mtime) now, (long size, long mtime)? was) => now.size == size && was != now;
         // ── 가져오기 ──
         static void Pull(Job job, List<(string serial, string path)> srcs, int n)
         {
@@ -416,14 +419,14 @@ namespace MapNow
             string dest = Path.GetFullPath(s.Dest);
             Directory.CreateDirectory(dest);
             // 원본 목록: 원본마다 (부모 폴더, 이름) — tar 는 부모에서 이름으로 묶음
-            var list = new List<(string parent, string rel, long size)>();
+            var list = new List<(string parent, string rel, long size, long mtime)>();
             var parents = new HashSet<string>();
             foreach (var (_, path) in srcs)
             {
                 string parent = path.Contains("/") ? path.Substring(0, path.LastIndexOf('/')) : "/"; if (parent == "") parent = "/";
                 string name = path.Substring(path.LastIndexOf('/') + 1);
                 parents.Add(parent);
-                foreach (var kv in Remote(serial, parent, new[] { name })) list.Add((parent, kv.Key, kv.Value.size));
+                foreach (var kv in Remote(serial, parent, new[] { name })) list.Add((parent, kv.Key, kv.Value.size, kv.Value.mtime));
             }
             if (parents.Count > 1) throw new IOException(I18n.T("기기에서 가져올 때는 같은 폴더 안의 항목만 한 번에 고를 수 있습니다."));
             string par = parents.First();
@@ -431,7 +434,7 @@ namespace MapNow
             // 이미 있는 파일 처리 (PC 쪽)
             var take = new List<(string rel, long size)>(); var once = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             Conflict? all = null;
-            foreach (var (_, rel, size) in list)
+            foreach (var (_, rel, size, mtime) in list)
             {
                 if (!once.Add(rel)) { job.Failed.Add(new FileItem { Src = par + "/" + rel, Size = size, Error = I18n.T("대소문자만 다른 같은 이름이 있어 가져오지 않음 — 기기에서 이름을 바꿔 주세요") }); job.DoneBytes += size; job.Work += size; continue; }   // PC 에서는 한 파일이 되어 하나를 잃음
                 string local = Path.Combine(dest, rel.Replace('/', '\\'));
@@ -440,12 +443,12 @@ namespace MapNow
                     var mode = all ?? s.Conflict;
                     if (mode == Conflict.Ask && job.Ask != null)
                     {
-                        var (ch, a) = job.Ask(job, new ConflictInfo { Item = new FileItem { Src = par + "/" + rel, Size = size }, Dst = local, DstSize = new FileInfo(local).Length, DstTime = File.GetLastWriteTime(local), SrcTime = DateTime.Now });
+                        var (ch, a) = job.Ask(job, new ConflictInfo { Item = new FileItem { Src = par + "/" + rel, Size = size }, Dst = local, DstSize = new FileInfo(local).Length, DstTime = File.GetLastWriteTime(local), SrcTime = Epoch.AddSeconds(mtime).ToLocalTime() });
                         if (ch == ConflictChoice.Cancel) { job.Cancel(); throw new OperationCanceledException(); }
                         mode = ch == ConflictChoice.Overwrite ? Conflict.Overwrite : ch == ConflictChoice.Newer ? Conflict.Newer : Conflict.Skip;   // 이름 바꾸기는 가져오기에선 건너뛰기
                         if (a) all = mode;
                     }
-                    bool go = mode == Conflict.Overwrite || (mode == Conflict.Changed && new FileInfo(local).Length != size) || mode == Conflict.Newer;
+                    long lt = Unix(File.GetLastWriteTimeUtc(local)); bool go = mode == Conflict.Overwrite || mode == Conflict.Changed && (new FileInfo(local).Length != size || Math.Abs(lt - mtime) > 2) || mode == Conflict.Newer && mtime > lt + 2;
                     if (!go) { job.SkippedFiles++; job.DoneFiles++; job.DoneBytes += size; job.Work += size; continue; }
                 }
                 take.Add((rel, size));
@@ -462,7 +465,7 @@ namespace MapNow
                     var chunk = new List<string>(); int len = 0;
                     foreach (var rel in l)
                     {
-                        if (len + rel.Length > 60000 && chunk.Count > 0) { PullChunk(job, serial, par, chunk, dest); chunk.Clear(); len = 0; }
+                        if (len + rel.Length > 24000 && chunk.Count > 0) { PullChunk(job, serial, par, chunk, dest); chunk.Clear(); len = 0; }
                         chunk.Add(rel); len += rel.Length + 4;
                     }
                     if (chunk.Count > 0) PullChunk(job, serial, par, chunk, dest);
@@ -473,8 +476,16 @@ namespace MapNow
             Task.WaitAll(tasks);
             if (job.Canceled) throw new OperationCanceledException();
             foreach (var e in errs) job.Failed.Add(new FileItem { Src = par, Error = e });
-            if (s.Op == OpKind.Move && job.Failed.Count == 0)
-                foreach (var (_, path) in srcs) Sh(serial, "rm -rf " + Q(path), out _, 300000);
+            if (s.Op != OpKind.Move || job.Failed.Count > 0) return; if (job.SkippedFiles > 0) { lock (job.Notes) job.Notes.Add(I18n.T("건너뛴 항목이 있어 원본을 지우지 않았습니다.")); return; }
+            Clear(job, serial, par, list.Select(x => (x.rel, x.size, x.mtime)).ToList(), srcs.Select(x => x.path), dest);
+        }
+        /// <summary>옮긴 뒤 기기의 원본 지우기: 가져온 파일 가운데 PC 에 다 있고 기기에서 그대로인 것만, 폴더는 빈 것만. 목록에 없던 것(못 읽음 · 링크 · 그 사이 생김)은 남기고 알림</summary>
+        static void Clear(Job job, string serial, string par, List<(string rel, long size, long mtime)> got, IEnumerable<string> tops, string dest)
+        {
+            var now = Remote(serial, par, tops.Select(p => p.Substring(p.LastIndexOf('/') + 1))); var go = got.Where(g => now.TryGetValue(g.rel, out var r) && r == (g.size, g.mtime) && new FileInfo(Path.Combine(dest, g.rel.Replace('/', '\\'))) is var f && f.Exists && f.Length == g.size).Select(g => g.rel).ToList();
+            var sb = new StringBuilder(); void Send() { if (sb.Length > 0) Sh(serial, "cd " + Q(par) + " && rm -f --" + sb, out _, 300000); sb.Clear(); } foreach (var r in go) { job.Wait(); if (sb.Length + r.Length > 12000) Send(); sb.Append(' ').Append(Q(r)); } Send();
+            bool left = false; foreach (var p in tops) { Sh(serial, "[ -d " + Q(p) + " ] && find " + Q(p) + " -depth -type d -exec rmdir {} \\; 2>/dev/null; [ -e " + Q(p) + " ] && echo LEFT", out string o, 300000); left |= o.Contains("LEFT"); }
+            if (left) lock (job.Notes) job.Notes.Add(I18n.T("그 사이 새로 넣거나 고친 것 · 연결(정션)은 원본 폴더에 그대로 남겨 두었습니다."));
         }
 
         static void PullChunk(Job job, string serial, string parent, List<string> rels, string dest)
@@ -625,6 +636,7 @@ namespace MapNow
                 Skip(s, (512 - size % 512) % 512);
                 Interlocked.Increment(ref job.DoneFiles);
             }
+            while (s.Read(buf, 0, buf.Length) > 0) { }   // 끝 표시 뒤의 채움까지 읽음: 남기면 보내는 쪽이 끝나지 못함
         }
         static void Skip(Stream s, long n) { var b = new byte[Math.Min(n, 65536)]; while (n > 0) { int r = s.Read(b, 0, (int)Math.Min(b.Length, n)); if (r <= 0) break; n -= r; } }
     }

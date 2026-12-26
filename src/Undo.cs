@@ -18,7 +18,8 @@ namespace MapNow
 #else
         const char Sep = '\\'; static readonly StringComparer Same = StringComparer.OrdinalIgnoreCase;
 #endif
-        const int Max = 100_000; readonly Dictionary<string, Top> _in = new Dictionary<string, Top>(Same); public readonly List<(string from, string to)> Moved = new List<(string, string)>(); public readonly List<Top> Made = new List<Top>(); public int Lost; public bool Full;
+        const int Max = 100_000; readonly Dictionary<string, Top> _in = new Dictionary<string, Top>(Same); public readonly List<(string from, string to)> Moved = new List<(string, string)>(); public readonly List<Top> Made = new List<Top>(); public int Lost, Twins; public bool Full; /// <summary>대상에 이미 있던 똑같은 것이라 원본만 지움</summary>
+        public void Twin() { lock (_in) Twins++; }
         static string Up(string p) { int i = p.LastIndexOf(Sep); return i < 0 ? "" : p.Substring(0, i); }
         public void Dir(string src, string dst) { lock (_in) { if (_in.TryGetValue(Up(dst), out var t)) t.Folders++; else { t = new Top { From = src, To = dst, Dir = true }; if (Made.Count >= Max) Full = true; else Made.Add(t); } _in[dst] = t; } }
         public void File(string src, string dst, bool over) { lock (_in) { if (over) { Lost++; return; } if (_in.TryGetValue(Up(dst), out var t)) t.Files++; else if (Made.Count >= Max) Full = true; else Made.Add(new Top { From = src, To = dst }); } }
@@ -46,9 +47,9 @@ namespace MapNow
         {
             if (j.Spec.Runner != null) return; j.Finished += x =>
             {
-                var t = x.Trace; bool mv = x.Spec.Op == OpKind.Move; string what = I18n.T(mv ? "이동" : "복사") + " · "; if (!t.Any) { if (t.Lost > 0 || t.Full) Block(what + Few(x.Spec.Sources)); return; }
+                var t = x.Trace; bool mv = x.Spec.Op == OpKind.Move; string what = I18n.T(mv ? "이동" : "복사") + " · "; if (!t.Any) { if (t.Lost > 0 || t.Twins > 0 || t.Full) Block(what + Few(x.Spec.Sources)); return; }
                 var end = DateTime.UtcNow; var made = mv ? new List<Top>() : t.Made.ToList(); var pairs = t.Moved.Concat(mv ? t.Made.Select(m => (m.From, m.To)) : new (string, string)[0]).ToList(); var gone = mv ? x.Spec.Sources.Where(q => !Native.Exists(q)).ToList() : new List<string>(); var all = pairs.Select(p => p.Item2).Concat(made.Select(m => m.To)).ToList();
-                Push(new UndoItem { Title = what + Few(all), Touch = Dirs(all.Concat(pairs.Select(p => p.Item1))), Warn = t.Lost > 0 ? I18n.F("덮어쓴 파일 {0}개는 되돌릴 수 없습니다.", t.Lost) : null, Back = say => made.Count > 0 ? Away(made, end) : MoveAll(pairs.Select(p => (p.Item2, p.Item1)), say), Again = say => { if (made.Count > 0) return CopyAll(made.Select(m => (m.From, m.To)), say); var bad = MoveAll(pairs, say); foreach (var g in gone) Prune(g); return bad; } });
+                Push(new UndoItem { Title = what + Few(all), Touch = Dirs(all.Concat(pairs.Select(p => p.Item1))), Warn = t.Lost + t.Twins == 0 ? null : string.Join(" ", new[] { t.Lost > 0 ? I18n.F("덮어쓴 파일 {0}개는 되돌릴 수 없습니다.", t.Lost) : null, t.Twins > 0 ? I18n.F("대상에 똑같은 것이 이미 있어 원본만 지운 {0}개는 돌아오지 않습니다 (대상에 그대로 있음).", t.Twins) : null }.Where(w => w != null)), Back = say => made.Count > 0 ? Away(made, end) : MoveAll(pairs.Select(p => (p.Item2, p.Item1)), say), Again = say => { if (made.Count > 0) return CopyAll(made.Select(m => (m.From, m.To)), say); var bad = MoveAll(pairs, say); foreach (var g in gone) Prune(g); return bad; } });
             };
         }
         /// <summary>되돌릴 수 없는 일을 했음: 그 뒤에 누른 '되돌리기' 가 말없이 더 앞의 일을 되돌리지 않게</summary>

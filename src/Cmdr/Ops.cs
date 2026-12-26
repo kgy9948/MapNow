@@ -120,10 +120,10 @@ namespace MapNow
             using (outer?.Cts.Token.Register(j.Cancel))
             {
                 var run = Task.Run(() => Engine.Execute(j));
-                long last = 0;
+                long last = 0; long skipped = outer?.SkippedFiles ?? 0;   // 앞에서 건너뛴 것을 잊으면 옮기기에서 건너뛴 원본까지 지움
                 while (!run.Wait(200)) Copy();
                 Copy();
-                void Copy() { if (outer == null) return; outer.TotalBytes = j.TotalBytes; outer.TotalFiles = j.TotalFiles; outer.DoneFiles = j.DoneFiles; outer.DoneBytes = j.DoneBytes; outer.Work = j.Work; Interlocked.Add(ref outer.CopiedBytes, j.CopiedBytes - last); last = j.CopiedBytes; outer.Current = j.Current; outer.SkippedFiles = j.SkippedFiles; }
+                void Copy() { if (outer == null) return; outer.TotalBytes = j.TotalBytes; outer.TotalFiles = j.TotalFiles; outer.DoneFiles = j.DoneFiles; outer.DoneBytes = j.DoneBytes; outer.Work = j.Work; Interlocked.Add(ref outer.CopiedBytes, j.CopiedBytes - last); last = j.CopiedBytes; outer.Current = j.Current; outer.SkippedFiles = skipped + j.SkippedFiles; }
                 if (outer != null) lock (outer.Notes) outer.Notes.AddRange(j.Notes); if (outer != null) lock (outer.Failed) outer.Failed.AddRange(j.Failed);
                 else if (j.Failed.Count > 0) throw new IOException(j.Failed[0].Error);
             }
