@@ -1,0 +1,338 @@
+# 리눅스 판에만 있는 말
+빈 폴더입니다	This folder is empty
+이 폴더에서 거르기	Filter this folder
+위 폴더로 (Backspace)	Up one folder (Backspace)
+자리 고르기	Go to a place
+그 폴더가 없어 위로 왔습니다: {0}	That folder is gone, went up instead: {0}
+이 폴더를 볼 권한이 없습니다: {0}	You don't have permission to view this folder: {0}
+휴지통이 비어 있습니다	The trash is empty
+링크	Link
+폴더 {0}개 · 파일 {1}개	Folders: {0} · Files: {1}
+파일 {0}개 · 폴더 {1}개	Files: {0} · Folders: {1}
+파일 {0}개 · 폴더 {1}개 · {2}	Files: {0} · Folders: {1} · {2}
+남은 공간 {0}	{0} free
+가리키는 것이 없는 링크입니다: {0}	This link points to nothing: {0}
+되돌리기 (Ctrl+Z)	Undo (Ctrl+Z)
+새로	New
+새 폴더 (F7)	New folder (F7)
+고른 것의 링크 만들기…	Link to the selection…
+새 폴더 · 파일 · 링크	New folder, file or link
+✓ 숨긴 파일 보기 (Ctrl+H)	✓ Show hidden files (Ctrl+H)
+숨긴 파일 보기 (Ctrl+H)	Show hidden files (Ctrl+H)
+숨긴 파일 보기	Show hidden files
+✓ 두 창	✓ Two panes
+두 창	Two panes
+✓ 왼쪽 목록	✓ Places on the left
+왼쪽 목록	Places on the left
+모두 고르기 (Ctrl+A)	Select all (Ctrl+A)
+여러 이름 바꾸기 (Ctrl+M)	Rename many (Ctrl+M)
+여기서 찾기 (Ctrl+F)	Search here (Ctrl+F)
+터미널 열기	Open terminal
+반대쪽 창으로 복사 (F5)	Copy to the other pane (F5)
+반대쪽 창으로 이동 (F6)	Move to the other pane (F6)
+이름 바꾸기 (F2)	Rename (F2)
+휴지통으로 (Delete)	Move to trash (Delete)
+되돌릴 것이 없습니다	Nothing to undo
+되돌릴 수 없는 일입니다: {0}	This can't be undone: {0}
+되돌리기: {0} (Ctrl+Z)	Undo: {0} (Ctrl+Z)
+휴지통	Trash
+휴지통으로	Move to trash
+비디오	Videos
+컴퓨터	Computer
+여기로 가기	Go here
+디스크를 연결하는 중	Mounting the disk
+연결 안 됨 · {0}	Not mounted · {0}
+{0}: 다 쓰고 꺼내는 중	{0}: writing the rest and ejecting
+{0} 을(를) 꺼냈습니다. 이제 뽑아도 됩니다.	{0} was ejected. You can unplug it now.
+먼저 파일이나 폴더를 고르세요.	Select a file or folder first.
+{0} 에 링크를 만듭니다. 심볼릭 링크는 자리를 가리키고, 하드 링크는 같은 파일의 또 다른 이름입니다.	The link goes to {0}. A symbolic link points to a place, a hard link is another name for the same file.
+심볼릭 링크	Symbolic link
+하드 링크	Hard link
+하드 링크는 파일에만 만들 수 있습니다	Hard links only work for files
+터미널 프로그램을 찾지 못했습니다	No terminal program was found
+원래 자리를 모릅니다: {0}	The original place is unknown: {0}
+그 자리에 이미 있어 그대로 둠: {0}	Something is already there, left alone: {0}
+{0}개를 제자리로 되살렸습니다	Restored: {0}
+휴지통의 {0}개를 완전히 지울까요? 되돌릴 수 없습니다.	Permanently delete everything in the trash (items: {0})? This can't be undone.
+제자리로 되살리기	Restore
+완전히 지우기…	Delete permanently…
+완전히 지우기	Delete permanently
+이 폴더를 즐겨찾기에	Add this folder to favorites
+미리 보기 (F3)	Preview (F3)
+반대쪽으로 복사 (F5)	Copy to the other side (F5)
+반대쪽으로 이동 (F6)	Move to the other side (F6)
+다른 곳으로 복사 · 이동…	Copy or move somewhere else…
+경로 복사	Copy path
+여러 이름 바꾸기…	Rename many…
+즐겨찾기에	Add to favorites
+정보 · 권한 (Alt+Enter)	Details and permissions (Alt+Enter)
+두 창이 같은 폴더입니다	Both panes show the same folder
+{0} 을(를)\n{1} 로 이동할까요?	Move {0}\nto {1}?
+{0} 을(를)\n{1} 로 복사할까요?	Copy {0}\nto {1}?
+{0}개를 완전히 지울까요? 되돌릴 수 없습니다.	Permanently delete the selected items ({0})? This can't be undone.
+{0}개 복사함 — 붙여넣을 곳에서 Ctrl+V	Copied: {0} — press Ctrl+V where they should go
+{0}개 잘라냄 — 붙여넣을 곳에서 Ctrl+V	Cut: {0} — press Ctrl+V where they should go
+붙여넣을 파일이 없습니다	There are no files to paste
+열기 · 위 폴더로	Open · up one folder
+이름 바꾸기 · 여러 이름	Rename · rename many
+미리 보기 · 열기	Preview · open
+반대쪽으로 복사 · 이동	Copy · move to the other side
+휴지통으로 · 완전히 지우기	Trash · delete permanently
+복사 · 잘라내기 · 붙여넣기	Copy · cut · paste
+되돌리기 · 다시 하기	Undo · redo
+주소 · 숨긴 파일 · 여기서 찾기	Address · hidden files · search here
+글자를 치면	Any letter
+  -t <작업자 수>  --buf <MB>  -x <패턴>  --retries <횟수>	  -t <workers>  --buf <MB>  -x <pattern>  --retries <count>
+성능 (기본: 디스크를 보고 자동) · 빼기(* ?) · 다시 시도	Performance (default: automatic by disk) · leave out (* ?) · retries
+주인 · 그룹까지 · 시간 · 권한 · 태그(확장 속성) 보존 끄기	Also owner and group · don't keep times, permissions or tags (extended attributes)
+속도 제한 · 뒤에서 조용히 · 끝나면 USB 꺼내기	Speed limit · quietly in the background · eject the USB drive afterwards
+이름으로 바로 찾기 (찾기 말은 Everything 과 같음)	Instant search by name (same query language as Everything)
+  -r  -i  -w  -p  -a  -path <폴더>  -parent <폴더>	  -r  -i  -w  -p  -a  -path <folder>  -parent <folder>
+정규식 · 대소문자 구분 · 낱말 전체 · 경로까지 · 악센트 구분 · 그 폴더 안에서	Regex · match case · whole word · match path · match accents · inside that folder
+크기 · 날짜도 보이기 · 개수만 · 이름 사이를 0 으로 (xargs -0)	Show size · date · only the count · separate names with NUL (xargs -0)
+trash <파일>...	trash <files>...
+휴지통으로 (휴지통이 없는 곳이면 지우지 않고 알림)	Move to the trash (where there is no trash, nothing is deleted and you are told)
+연결된 디스크와 자동으로 고를 설정	Mounted disks and the settings chosen for them
+start search [찾기 말] | mv | command [폴더] | bar	start search [query] | mv | command [folder] | bar
+파일 관리자의 오른쪽 클릭 메뉴	Right-click menu of the file manager
+수가 아닙니다: {0}	Not a number: {0}
+원본과 대상 폴더를 주세요. 예: swifthaul copy ~/사진 /media/usb/백업	Give a source and a target folder. Example: swifthaul copy ~/Pictures /media/usb/backup
+찾을 말을 주세요. 예: swifthaul find "사진 *.jpg" -n 20	Give something to search for. Example: swifthaul find "holiday *.jpg" -n 20
+처음 읽는 중… {0}개	Reading for the first time… {0}
+장치	Device
+휴지통으로 보낼 파일을 주세요.	Give the files to move to the trash.
+휴지통으로 {0}개	Moved to trash: {0}
+SwiftHaul 로 복사…	Copy with SwiftHaul…
+SwiftHaul 로 이동…	Move with SwiftHaul…
+SwiftCommand 에서 열기	Open in SwiftCommand
+다른 프로그램이 이 디스크를 쓰고 있습니다. 열어 둔 파일과 창을 닫고 다시 해 보세요.	Another program is using this disk. Close open files and windows and try again.
+이 디스크는 꺼낼 수 없습니다	This disk can't be ejected
+이 디스크를 쓰는 작업이 끝나지 않았습니다.	A job is still using this disk.
+udisks2 가 없어 꺼낼 수 없습니다. 파일 관리자에서 꺼내 주세요.	udisks2 is missing, so SwiftHaul can't eject it. Please use your file manager.
+{0} → {1} · 작업자 {2} · 큰 파일 동시 {3} · 버퍼 {4} MB	{0} → {1} · {2} workers · {3} large files at once · {4} MB buffer
+네트워크	Network
+이동식	Removable
+꺼내지 못했습니다	Couldn't eject
+디스크에 마저 쓰는 중	Writing the rest to the disk
+디스크에 다 쓰지 못해 원본을 지우지 않았습니다	Not everything reached the disk, so the originals were kept
+파일 {0}개의 권한 · 태그 같은 것은 이 디스크에 담을 수 없어 빠졌습니다. 내용은 그대로입니다.	This disk can't store the permissions or tags of some files ({0}). Their contents are complete.
+이름이 UTF-8 이 아니라서 다룰 수 없습니다. 파일 관리자에서 이름을 바꾼 뒤 다시 해 주세요.	The name isn't valid UTF-8, so it can't be handled. Rename it in your file manager and try again.
+그 사이 없어짐: {0}	Gone in the meantime: {0}
+대상 폴더 자신이라 건너뜀: {0}	Skipped, it is the target folder itself: {0}
+대소문자만 다른 폴더를 하나로 합침: {0}	Folders that differ only in upper and lower case were merged: {0}
+장치 · 소켓은 복사하지 않고 그대로 둠: {0}	Devices and sockets are not copied, left alone: {0}
+대상의 같은 이름이 다른 폴더를 가리키는 링크라 건드리지 않았습니다	The target has a link to another folder under this name, left alone
+같은 이름의 폴더가 있어 파일을 놓을 수 없음	A folder with this name is in the way
+FAT32 는 4 GB 넘는 파일을 담을 수 없습니다 — USB · SD 카드를 exFAT 로 포맷하세요.	FAT32 can't store files over 4 GB. Format the USB drive or SD card as exFAT.
+원본에 없어 휴지통으로: {0}	Not in the source, moved to trash: {0}
+대상에만 있는 {0}개는 그대로 두었습니다 — 휴지통이 없는 곳입니다. 바로 지우려면 --purge 를 쓰세요.	Items only in the target were kept ({0}): there is no trash here. Use --purge to delete them at once.
+디스크가 연결된 폴더라 지우지 않았습니다: {0}	A disk is mounted here, so it was not deleted: {0}
+쓸 수 없는 단축키입니다	This shortcut can't be used
+화면에 연결하지 못해 단축키를 쓸 수 없습니다	Couldn't connect to the display, so the shortcut doesn't work
+이 자판에 없는 키입니다	This keyboard has no such key
+다른 프로그램이 이미 쓰는 단축키입니다. 다른 것을 골라 주세요.	Another program already uses this shortcut. Please choose a different one.
+단축키를 쓸 수 없습니다	The shortcut doesn't work
+이 데스크톱은 앱이 단축키를 정하게 해 주지 않습니다. 데스크톱의 키보드 단축키 설정에 아래 명령을 넣어 주세요.	This desktop doesn't let apps set shortcuts. Add the command below in your desktop's keyboard shortcut settings.
+찾기 막대 열기	Open the search bar
+데스크톱이 묻는 창에서 거절해 단축키를 쓰지 않습니다	The desktop's request was declined, so there is no shortcut
+켜짐 — 실제 키는 데스크톱의 단축키 설정에서 정한 것을 따릅니다	On — the actual keys are the ones set in your desktop's shortcut settings
+이름만 치면 바로 찾습니다.	Type a name and find it at once.
+무엇인지 보기	Show which
+알릴 것 {0}개	Notes: {0}
+{0}개는 휴지통으로 보낼 수 없습니다: {1}\n\n완전히 지울까요? 되돌릴 수 없습니다.	Some items can't go to the trash ({0}): {1}\n\nDelete them permanently? This can't be undone.
+그대로 두기	Keep
+{0} 을(를) 완전히 지울까요? 휴지통을 거치지 않으며 되돌릴 수 없습니다.	Permanently delete {0}? It skips the trash and can't be undone.
+다시 할 것이 없습니다	Nothing to redo
+'{0}' 은(는) 되돌릴 수 없는 일입니다. 건너뛰고 그 앞의 일을 되돌릴 수 있게 할까요?	'{0}' can't be undone. Skip it so the step before it can be undone?
+다시 하기: {0}	Redo: {0}
+되돌리기: {0}	Undo: {0}
+다시 했습니다: {0}	Redone: {0}
+되돌렸습니다: {0}	Undone: {0}
+바뀐 것만	Only changed
+둘 다 남기기	Keep both
+원본을 고르거나 여기에 끌어다 놓으세요	Choose the source or drop it here
+외 {0}개	and {0} more
+파일 더하기…	Add files…
+원본 파일	Source files
+고르기…	Choose…
+다 쓴 뒤 다시 읽어 원본과 비교	Read back after writing and compare
+대상을 원본과 똑같이 (미러): 원본에 없는 것은 휴지통으로	Make the target identical (mirror): extra items go to the trash
+바로 이동	Move now
+원본 폴더 안의 것을 대상 폴더로. 이동은 늘 먼저 보여 줍니다	What is inside the source folder goes to the target. Moves always show you first
+원본 폴더가 비어 있습니다	The source folder is empty
+이 짝을 목록에서 지우기 (파일은 그대로)	Remove this pair from the list (files stay)
+원본을 고르세요	Choose the source
+대상 폴더를 고르세요	Choose the target folder
+대상 폴더가 없습니다. 만들까요?\n{0}	The target folder doesn't exist. Create it?\n{0}
+만들고 시작	Create and start
+{0} 안의 같은 이름 폴더에서, 원본에 없는 것은 휴지통으로 갑니다. 계속할까요?	In the matching folders inside {0}, everything the source doesn't have goes to the trash. Continue?
+원본 폴더 하나와 대상 폴더를 고른 뒤에 저장할 수 있습니다.	Choose one source folder and a target folder first.
+짝의 이름	Name of the pair
+양쪽을 보는 중	Looking at both sides
+파일 {0}개 · {1}	Files: {0} · {1}
+똑같음 (크기 · 날짜)	Identical (size and date)
+크기가 다름	Different size
+폴더가 자리에 있음	A folder is in the way
+같은 디스크라 바로 끝남	Same disk, done at once
+필요 {0} · 남은 공간 {1}	Needs {0} · {1} free
+이동하기 전에	Before moving
+복사하기 전에	Before copying
+이동 시작	Start moving
+복사 시작	Start copying
+남은 공간이 모자랍니다	Not enough free space
+겹치는 이름이 없습니다.	No names clash.
+줄을 두 번 누르면 그 파일만 바꿉니다. 본 뒤에 달라진 것은 덮어쓰지 않고 둘 다 남깁니다.	Double-click a row to change just that file. Anything that changes after this look is never overwritten, both are kept.
+아직 작업이 없습니다. 파일 화면에서 복사 · 이동한 것도 여기에 보입니다.	No jobs yet. Copies and moves from the file view show up here too.
+잠시 멈춤	Paused
+이어서	Continue
+못 한 것	Problems
+못 한 것만 다시	Retry those
+알릴 것	Notes
+끝난 것 치우기	Clear finished
+복사 · 이동이 모두 끝난 뒤에 설치합니다. 작업이 남아 있으면 시작하지 않습니다.	This installs only after every copy and move has finished. It will not start while jobs remain.
+끝나지 않은 작업이 {0}개 있습니다. 멈추면 다 옮긴 것은 옮긴 대로, 나머지는 원본에 그대로 남습니다.	Unfinished jobs: {0}. If you stop, files already moved stay moved and the rest stays in the source.
+멈추고 닫기	Stop and close
+계속하기	Keep going
+멈추는 중	Stopping
+여러 이름 바꾸기	Rename many
+{0}개. 확장자는 그대로 둡니다.	Items: {0}. Extensions stay as they are.
+찾을 글자	Find
+바꿀 글자	Replace with
+소문자로	lower case
+대문자로	UPPER CASE
+예: {name}-{n}	e.g. {name}-{n}
+정규식이 너무 오래 걸립니다	The regex takes too long
+틀 ({name} 이름 · {n} 차례)	Pattern ({name} name · {n} number)
+바꾸지 못한 것	Couldn't rename
+{0}개의 이름을 바꿨습니다	Renamed: {0}
+재는 중…	Measuring…
+못 읽은 폴더 {0}개	unreadable folders: {0}
+링크 → {0}	Link → {0}
+이름이 {0}개인 파일 (하드 링크)	file with {0} names (hard links)
+장치 · 소켓	Device or socket
+주인 · 그룹	Owner · group
+계산	Calculate
+주인	Owner
+그룹	Group
+다른 사람	Others
+들어가기	Enter
+권한	Permissions
+읽기	Read
+쓰기	Write
+실행	Run
+내 파일이 아니라서 권한을 바꿀 수 없습니다.	These aren't your files, so you can't change the permissions.
+폴더 안의 모든 것에도 (파일에 실행 권한을 새로 켜지는 않음)	Also everything inside (files don't newly become executable)
+권한을 바꾸는 중	Changing permissions
+시작 화면	Start screen
+마지막에 쓴 것	Last used
+켜면 보일 화면	Shown at start
+복사한 뒤 늘 다시 읽어 확인 (느려짐)	Always read back and check after copying (slower)
+파일 관리자의 오른쪽 클릭 메뉴에 넣기 ({0})	Add to the right-click menu of the file manager ({0})
+폴더를 SwiftHaul 로 열기 (기본 파일 관리자)	Open folders with SwiftHaul (default file manager)
+어디서나 단축키 하나로 뜨는 찾기	Search from anywhere with one shortcut
+단축키로 찾기 막대 열기	Open the search bar with a shortcut
+Ctrl · Alt · Shift · Super 가운데 하나와 글쇠 하나를 '+' 로 이어 쓰세요	Write Ctrl, Alt, Shift or Super and one key, joined with '+'
+이 데스크톱에는 알림 영역이 없어서, 창을 닫으면 단축키도 꺼집니다. 최소화해 두면 계속 쓸 수 있습니다.	This desktop has no tray, so closing the window also turns the shortcut off. Minimize it to keep using the shortcut.
+A · 목록	A · list
+B · 글자 맞춤	B · letters line up
+막대 열어 보기	Try the bar
+찾을 곳	Where to search
+이름만 모아 둡니다. 파일 내용은 저장하지 않고, 아무 데도 보내지 않습니다	Only names are collected. File contents are not stored, and nothing is sent anywhere
+이 컴퓨터 전체	This whole computer
+내 폴더와 연결한 디스크	My folder and connected disks
+범위	Range
+네트워크 폴더도 (느릴 수 있음)	Also network folders (can be slow)
+다시 찾기에 넣기	Search it again
+찾은 말과 연 횟수를 기억 (이 컴퓨터에만)	Remember searches and how often files are opened (only on this computer)
+뺄 폴더 더하기…	Leave out a folder…
+찾기에서 뺄 폴더	Folder to leave out
+처음부터 다시 읽기	Read everything again
+다시 읽는 중입니다	Reading again
+처음 읽는 중입니다	Reading for the first time
+{0}개 · 폴더 {1}개는 바로바로, 나머지는 찾기를 열 때 바뀐 곳만 다시 봅니다	Items: {0} · {1} folders are followed live, the rest is checked for changes when you open the search
+어디서나 단축키 하나로 파일과 프로그램을 찾습니다. 나중에 설정에서 바꿀 수 있습니다.	Find files and programs from anywhere with one shortcut. You can change this later in the settings.
+이름을 입력하세요	Enter a name
+쓸 수 없는 이름입니다	This name can't be used
+이름에 / 는 쓸 수 없습니다	A name can't contain /
+완전히 지우기 · {0}	Delete permanently · {0}
+휴지통으로 · {0}	Move to trash · {0}
+휴지통에서 지우기 · {0}	Delete from trash · {0}
+{0}: 같은 이름이 둘이 됩니다 ({1})	{0}: two items would get the same name ({1})
+같은 이름이 이미 있습니다	This name already exists
+읽지 못함: {0}	Couldn't read: {0}
+대상 폴더가 지금 없습니다: {0}	The target folder isn't there now: {0}
+파일 관리 · 바로 찾기 · 빠르고 안전한 복사	File manager, instant search, fast and safe copy
+찾을 말을 치세요	Type to search
+찾을 말	Search
+찾을 말 — 이름의 일부 · 초성 · *.jpg · 크기 size:>100mb · 날짜 dm:today · 내용 content:	Part of a name · *.jpg · size:>100mb · dm:today · content:
+파일 안을 보는 중… 지금까지 {0}개	Looking inside files… {0} so far
+아직 읽는 중입니다	Still reading
+맞는 것이 없습니다	Nothing matches
+{0}개에서 찾음	searched {0} items
+(처음 {0}개만 보임)	(showing the first {0})
+✓ 대소문자 구분	✓ Match case
+✓ 경로까지 찾기	✓ Match path
+경로까지 찾기	Match path
+✓ 정규식	✓ Regex
+이름 순서	By name
+최근 것 먼저	Newest first
+큰 것 먼저	Largest first
+폴더 순서	By folder
+지난 찾기…	Earlier searches…
+모양 A 로 (목록)	Switch to look A (list)
+모양 B 로 (글자 맞춤)	Switch to look B (letters line up)
+찾기 말 도움말	Search language help
+찾기 말	Search language
+Everything 과 같은 말입니다. 빈칸은 '그리고' 입니다.	The same language as Everything. A space means "and".
+사진 2025	holiday 2025
+둘 다 든 이름	Names with both
+초성으로	By Korean initial consonants
+둘 가운데 하나	One of the two
+!임시	!temp
+그 말이 없는 것	Without this word
+*.pdf  ·  보고서?.docx	*.pdf  ·  report?.docx
+별표 · 물음표	Wildcards
+문서/ 계약	documents/ contract
+'문서' 로 끝나는 폴더 안의 '계약'	'contract' inside a folder ending in 'documents'
+크기 · 고친 날짜	Size · date modified
+content:계약금	content:deposit
+파일 안의 글 (느림)	Text inside files (slow)
+같은 이름이 또 있는 것 · 빈 폴더	Names that exist more than once · empty folders
+{0} 에서 보기	Show in {0}
+파일 관리자에서 보기	Show in file manager
+Enter 열기 · Ctrl+Enter 폴더 · Tab 자세히 · Ctrl+Tab 큰 창 · Esc 닫기	Enter open · Ctrl+Enter folder · Tab details · Ctrl+Tab big window · Esc close
+Enter 열기 · Ctrl+Enter 폴더 · Tab 큰 창 · Esc 닫기	Enter open · Ctrl+Enter folder · Tab big window · Esc close
+압축 파일	Archive
+표	Spreadsheet
+발표	Presentation
+웹 문서	Web page
+코드	Code
+글꼴	Font
+다른 프로그램이 쓰고 있습니다	Another program is using it
+폴더가 아닙니다	Not a folder
+폴더가 비어 있지 않습니다	The folder is not empty
+이 디스크에는 이 이름을 쓸 수 없습니다 (\\ : * ? " < > | 또는 끝의 점 · 빈칸)	This disk can't store this name (\\ : * ? " < > | or a dot or space at the end)
+디스크에 다 쓰지 못했습니다	Not everything could be written to the disk
+폴더를 만들지 못함	Couldn't create the folder
+폴더를 지우지 못함	Couldn't delete the folder
+지우지 못함	Couldn't delete
+이 디스크에는 링크를 만들 수 없습니다	This disk can't store links
+링크를 만들지 못함	Couldn't create the link
+하드 링크는 같은 디스크 안에서만 만들 수 있습니다	Hard links only work within one disk
+권한을 바꾸지 못함	Couldn't change the permissions
+주인을 바꾸지 못함	Couldn't change the owner
+작업 멈추기	Stop the job
+더 새것	newer
+남은 것에도 모두 이렇게	Do this for all the rest
+하지 못한 것	Problems
+{0}개는 하지 못했습니다. 그 파일들은 제자리에 그대로 있습니다.	Not done: {0}. Those files are still where they were.
+끝남 · 파일 {0}개 · {1} · {2}초	Done · files: {0} · {1} · {2} s
+멈춤	Stopped
+{0}개를 하지 못했습니다	Not done: {0}
+잠시 둠	On hold
+앞의 작업을 기다리는 중	Waiting for the job before it
+{0} / {1} · {2}/초 · {3}	{0} / {1} · {2}/s · {3}
+세는 중	counting
+되돌리는 중입니다.	Undo is still running.
+만든 뒤에 바뀌어 그대로 둠: {0}	Changed after it was created, left alone: {0}
+옮기다 남은 것이 있습니다: {0}	Something was left over from moving: {0}

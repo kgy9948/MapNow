@@ -40,6 +40,7 @@ namespace MapNow.Find
         public static List<Filter> Filters => Std.Concat(Own).ToList();
     }
 
+#if !LINUX
     /// <summary>목록 파일 (.efu · csv · txt)</summary>
     public static class ListFile
     {
@@ -71,4 +72,5 @@ namespace MapNow.Find
         }
         static string Ft(uint s) => s == 0 ? "" : ((s + 11644473600L) * 10_000_000).ToString(); static IEnumerable<List<int>> Chunk(IEnumerable<int> ids) { var l = new List<int>(5000); foreach (var i in ids) { l.Add(i); if (l.Count == 5000) { yield return l; l = new List<int>(5000); } } if (l.Count > 0) yield return l; }
     }
+#endif
 }

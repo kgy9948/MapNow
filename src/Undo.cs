@@ -13,8 +13,13 @@ namespace MapNow
     /// <summary>작업이 실제로 만든 것 · 옮긴 것</summary>
     public sealed class Trace
     {
-        const int Max = 100_000; readonly Dictionary<string, Top> _in = new Dictionary<string, Top>(StringComparer.OrdinalIgnoreCase); public readonly List<(string from, string to)> Moved = new List<(string, string)>(); public readonly List<Top> Made = new List<Top>(); public int Lost; public bool Full;
-        static string Up(string p) { int i = p.LastIndexOf('\\'); return i < 0 ? "" : p.Substring(0, i); }
+#if LINUX
+        const char Sep = '/'; static readonly StringComparer Same = StringComparer.Ordinal;
+#else
+        const char Sep = '\\'; static readonly StringComparer Same = StringComparer.OrdinalIgnoreCase;
+#endif
+        const int Max = 100_000; readonly Dictionary<string, Top> _in = new Dictionary<string, Top>(Same); public readonly List<(string from, string to)> Moved = new List<(string, string)>(); public readonly List<Top> Made = new List<Top>(); public int Lost; public bool Full;
+        static string Up(string p) { int i = p.LastIndexOf(Sep); return i < 0 ? "" : p.Substring(0, i); }
         public void Dir(string src, string dst) { lock (_in) { if (_in.TryGetValue(Up(dst), out var t)) t.Folders++; else { t = new Top { From = src, To = dst, Dir = true }; if (Made.Count >= Max) Full = true; else Made.Add(t); } _in[dst] = t; } }
         public void File(string src, string dst, bool over) { lock (_in) { if (over) { Lost++; return; } if (_in.TryGetValue(Up(dst), out var t)) t.Files++; else if (Made.Count >= Max) Full = true; else Made.Add(new Top { From = src, To = dst }); } }
         public void Move(string src, string dst, bool over = false) { lock (_in) { if (over) { Lost++; return; } if (_in.TryGetValue(Up(dst), out var t)) t.Files++; else if (Moved.Count >= Max) Full = true; else Moved.Add((src, dst)); } }
@@ -27,6 +32,7 @@ namespace MapNow
         public override string ToString() => Title;
     }
 
+#if !LINUX
     public static class UndoLog
     {
         static readonly List<UndoItem> _u = new List<UndoItem>(), _r = new List<UndoItem>(); public static event Action Changed; const int Keep = 50; static int _busy; static long _did; public static bool Busy => _busy != 0;
@@ -116,4 +122,5 @@ namespace MapNow
         /// <summary>휴지통으로 (휴지통이 없는 곳이면 지우지 않고 알림)</summary>
         static List<string> Trash(IEnumerable<string> l) { var bad = new List<string>(); var items = ClipX.Items(l.Where(Native.Exists)); foreach (var g in items.GroupBy(i => Bin.Has(i.Path)).ToList()) if (!g.Key) bad.Add(I18n.F("휴지통이 없는 곳이라 그대로 두었습니다: {0}", g.First().Path)); else { var j = new Job(new JobSpec { Title = "undo" }); Ops.Recycle(g.ToList(), j, false); _did += j.DoneFiles; bad.AddRange(j.Failed.Select(f => f.Error)); } return bad; }
     }
+#endif
 }

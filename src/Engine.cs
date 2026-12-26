@@ -15,6 +15,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Win32.SafeHandles;
 using NowKit;
+// 리눅스판(linux/)은 이 파일에서 작업 · 파일 하나의 모양만 함께 씀. 복사 엔진은 linux/Engine.cs
 
 namespace MapNow
 {
@@ -62,6 +63,9 @@ namespace MapNow
         /// <summary>방금 만든 빈 대상 폴더 안 → 같은 이름 검사 생략 (CopyFile 이 있으면 실패하게 해서 확인)</summary>
         public bool Fresh;
         public string Error;
+#if LINUX
+        public NowKit.St St;
+#endif
         public override string ToString() => Src;
     }
 
@@ -118,6 +122,7 @@ namespace MapNow
     }
 
     sealed class ExistsException : Exception { }
+#if !LINUX
 
     /// <summary>프로세스 백그라운드 모드 (CPU · 디스크 · 메모리 우선순위 낮춤) — 겹쳐 불려도 한 번만 켜고 끔</summary>
     static class Quiet
@@ -988,4 +993,5 @@ namespace MapNow
             if (!Native.RemoveDirectoryW(Native.L(dir))) throw Native.Err(null, dir);
         }
     }
+#endif
 }

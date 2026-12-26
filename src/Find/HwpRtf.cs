@@ -9,6 +9,7 @@ using System.Text;
 
 namespace MapNow.Find
 {
+#if !LINUX
     public static class Hwp
     {
         [ComImport, Guid("0000000b-0000-0000-C000-000000000046"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)] internal interface IStorage { [PreserveSig] int CreateStream([MarshalAs(UnmanagedType.LPWStr)] string n, int mode, int a, int b, out IStream s); [PreserveSig] int OpenStream([MarshalAs(UnmanagedType.LPWStr)] string n, IntPtr r, int mode, int r2, out IStream s); [PreserveSig] int CreateStorage([MarshalAs(UnmanagedType.LPWStr)] string n, int mode, int a, int b, out IStorage s); [PreserveSig] int OpenStorage([MarshalAs(UnmanagedType.LPWStr)] string n, IntPtr p, int mode, IntPtr ex, int r, out IStorage s); }
@@ -31,6 +32,7 @@ namespace MapNow.Find
         }
     }
 
+#endif
     public static class Rtf
     {
         static readonly HashSet<string> Skip = new HashSet<string> { "fonttbl", "colortbl", "stylesheet", "info", "pict", "object", "themedata", "datastore", "header", "footer", "listtable", "listoverridetable", "rsidtbl", "generator", "latentstyles", "xmlnstbl", "mmathPr", "fldinst" };

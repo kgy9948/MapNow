@@ -100,6 +100,15 @@ Measured on one PC (i5-12400F, 32 GB, Samsung 980 PRO 2TB → ADATA SX8200 Pro /
 - 큰 파일 원본은 도구마다 캐시에 없는 새 사본(무버퍼로 씀)을 써서 버퍼를 쓰는 도구가 캐시 덕을 보지 않게 했습니다. 큰 파일은 '디스크에 다 기록될 때까지' 로 잽니다 (탐색기 · robocopy 는 8 GB 가 메모리 캐시에 들어가 창이 먼저 닫힘).
 - For big files each tool gets a fresh uncached copy (written unbuffered) so buffered tools don't profit from the cache; big-file times run until the data is on disk (Explorer and robocopy finish early because 8 GB fits in the RAM cache).
 
+## 리눅스 (베타)
+x64 · arm64, X11 (Wayland 는 XWayland). 실행 권한만 주면 되는 **AppImage** 와 deb · rpm · pacman(pkg.tar.zst) · tar.gz 가 있습니다.
+
+- **SwiftSearch**: 같은 찾기 말 · 모양 A/B · 찾기 막대. 관리자 권한 없이 폴더를 훑고 그 뒤로는 커널이 알려 주는 바뀐 곳만 다시 봅니다. 한꺼번에 지켜볼 수 있는 폴더 수를 넘으면 나머지는 찾기를 열 때 확인합니다
+- **단축키**: X11 에서는 바로. Wayland 에서는 데스크톱 포털이 있을 때(KDE · 새 GNOME · Hyprland 등). 없으면 데스크톱의 단축키 설정에 `swifthaul --bar` 를 넣어 주세요
+- **SwiftMV**: 권한 · 심볼릭/하드 링크 · 확장 속성 · 빈자리(sparse)를 지키고, 될 때는 복제(reflink). 이동은 디스크까지 적은 뒤에 원본을 지웁니다. 주인 · 그룹까지 옮기려면 `--owner`
+- **SwiftCommand**: 두 창 · 끌어 놓기 · 되돌리기 · 휴지통(파일 관리자와 같음) · 여러 이름 바꾸기 · 권한 · 링크 · 디스크 연결과 꺼내기(udisks2)
+- 아직 없는 것: 휴대폰(ADB) · 서버 · 압축 파일을 폴더처럼 열기 · 두 폴더 비교 · 탭 · 폴더 나무 · hwp(5.0) 안 찾기 · 소리와 영상의 정보로 찾기
+
 ## CLI
 ```
 swifthaul copy D:\사진 E:\백업 --verify
@@ -144,3 +153,5 @@ SwiftHaul has three modes in one window (buttons at the top, Alt+1 · 2 · 3): *
 SwiftHaul is also a two-pane file manager: Places on the left, two panes with a copy/move bridge between them, and a shelf with preview, log, jobs and a command line. Press Ctrl+Shift+P to find any command. Archives, SFTP/FTP/WebDAV servers, phones and the registry open like folders, with bulk rename, search, duplicates, folder sync, compare, checksums, a viewer and an editor built in.
 
 SwiftHaul replaces Explorer's slow copy and move. It starts copying while still scanning, detects SSDs, HDDs, network and removable drives (and the physical disk) to choose parallelism and buffers, copies many small files at once through Windows CopyFile, streams big files through an unbuffered reader/writer pipeline, alternates reads and writes in 64 MB blocks on the same HDD, and renames instead of copying for same-volume moves. It verifies with xxHash64 or CRC32 by reading the copy back from disk, retries locked files and lists failures, queues jobs per disk, keeps long paths, timestamps, attributes, alternate data streams and optionally ACLs, copies to and from USB drives, SD cards (with safe eject) and phones/cameras over MTP, and plugs into Explorer: right-click menus, Paste with SwiftHaul, Send to, the right-drag menu, the Windows 11 main menu and an optional drag-and-drop replacement. MIT License.
+
+**Linux (beta)**: x64 and arm64 as AppImage, deb, rpm, pacman package and tar.gz. SwiftSearch uses the same query language and both looks, without admin rights: folders are read once and then followed through inotify, and whatever exceeds the system's watch limit is checked when you open the search. The shortcut works on X11 and, through the desktop portal, on Wayland (KDE, recent GNOME, Hyprland); elsewhere bind `swifthaul --bar` in your desktop settings. Copies keep permissions, symbolic and hard links, extended attributes and sparse files, use reflinks where possible, and moves delete originals only after everything has reached the disk. Not there yet: phones, servers, opening archives like folders, comparing folders, tabs, the folder tree, and searching media details.

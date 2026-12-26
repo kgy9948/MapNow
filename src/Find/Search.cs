@@ -61,7 +61,7 @@ namespace MapNow.Find
         {
             var all = r.Ids; var ok = new byte[all.Length]; int done = 0; long next = 700; var task = Task.Run(() => Parallel.For(0, all.Length, new ParallelOptions { MaxDegreeOfParallelism = Math.Min(4, Par.Threads), CancellationToken = c.Ct }, i =>
             {
-                string p = null; string Path() { if (p != null) return p; c.X.Lock.EnterReadLock(); try { return p = c.X.Epoch == r.Epoch ? c.X.FullPath(all[i]) : ""; } finally { c.X.Lock.ExitReadLock(); } }
+                string p = null; string Path() { if (p != null) return p; c.X.Lock.EnterReadLock(); try { return p = c.X.Epoch == r.Epoch ? c.X.OnDisk(all[i]) : ""; } finally { c.X.Lock.ExitReadLock(); } }
                 ok[i] = (byte)(q.Root.Test(c, all[i], Path) ? 2 : 1); Interlocked.Increment(ref done);
             }));
             while (true) { try { if (task.Wait(100)) break; } catch (AggregateException ex) { throw ex.Flatten().InnerExceptions.FirstOrDefault(e => e is OperationCanceledException) ?? ex.GetBaseException(); } if (partial != null && sw.ElapsedMilliseconds > next) { next = sw.ElapsedMilliseconds + 700; partial(new Result { Ids = Pick(), Epoch = r.Epoch, Version = r.Version, Q = q, Sort = r.Sort, Desc = r.Desc, Partial = true, Ms = sw.Elapsed.TotalMilliseconds }); } }

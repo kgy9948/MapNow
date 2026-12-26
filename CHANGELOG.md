@@ -1,5 +1,19 @@
 # Changelog
 
+## 리눅스 1.10.0 (첫 시험판 · first test version)
+- **SwiftHaul 을 리눅스에서도 씁니다.** SwiftSearch · SwiftMV · SwiftCommand 가 한 창에 있고, NowDock L 에서 설치할 수 있습니다. AppImage · deb · rpm · pacman · tar.gz, x64 와 arm64
+- **SwiftSearch**: Windows 판과 같은 찾기 말, 모양 A · B, 찾기 막대(파일 · 프로그램 · 셈). 관리자 권한 없이 첫 읽기는 12만 개에 1 ~ 2초, 그 뒤로는 바뀐 것만. 단축키는 X11 에서는 바로, Wayland 에서는 데스크톱이 허락할 때. 안 되는 데스크톱에서는 대신 넣을 명령을 알려 줍니다
+- **SwiftMV**: 다 쓴 뒤에만 바꿔치기하고, 이동은 디스크까지 적은 뒤 그대로인 원본만 지웁니다. 권한 · 링크 · 태그 · 빈자리가 그대로 가고, btrfs · xfs 같은 곳에서는 복제로 순식간에 끝납니다. 먼저 보기 · 미러 · 검증 · 자주 쓰는 짝
+- **SwiftCommand**: 두 창, 끌어 놓기, 되돌리기, 파일 관리자와 같은 휴지통, 여러 이름 바꾸기, 권한, 링크, 디스크 연결과 꺼내기
+- 아직 없는 것: 휴대폰 · 서버(SFTP · FTP · WebDAV) · 압축 파일을 폴더처럼 열기 · 두 폴더 비교 · 탭과 폴더 나무. 여러 배포판에서 화면 없이 시험했고 실제 노트북에서의 확인은 이제부터입니다
+
+---
+- **SwiftHaul for Linux.** SwiftSearch, SwiftMV and SwiftCommand in one window, also in NowDock L. AppImage, deb, rpm, pacman and tar.gz for x64 and arm64
+- **SwiftSearch**: the same query language as on Windows, looks A and B, and the search bar for files, programs and sums. No admin rights; the first read takes 1 to 2 seconds for 120,000 items, after that only changes are read. The shortcut works at once on X11 and on Wayland when the desktop allows it. Where it doesn't, you get the command to add yourself
+- **SwiftMV**: files are swapped in only when completely written, and a move removes only unchanged originals after everything has reached the disk. Permissions, links, tags and sparse files are kept, and on btrfs or xfs copies are instant clones. Look first, mirror, verify and saved pairs
+- **SwiftCommand**: two panes, drag and drop, undo, the same trash as your file manager, rename many, permissions, links, mounting and ejecting disks
+- Not there yet: phones, servers (SFTP, FTP, WebDAV), opening archives like folders, comparing folders, tabs and the folder tree. Tested on several distributions without a real screen; tests on real laptops start now
+
 ## 1.10.0 (2026-12-26) — 맞은 글자가 한 줄로 서는 찾기, 두 개로 보이던 왼쪽 막대 · Matching letters line up, and the doubled side bar
 - **고침 — SwiftCommand 에서 '새 작업' 이나 '설정' 을 누르면 왼쪽 막대가 두 개로 나란히 보이고 멈추던 것.** 두 화면을 여는 동안 ADB 로 휴대폰을 찾느라 창이 기다렸고, ADB 가 뒤에 남으면 끝없이 기다렸습니다. 이제 화면이 바로 바뀌고 휴대폰 · USB · 최근 폴더는 찾는 대로 채워집니다
 - 끊긴 네트워크 드라이브나 잠든 디스크가 있어도 '내 PC' 와 왼쪽 막대가 멈추지 않습니다. 늦는 드라이브는 '확인 중' 으로 보입니다

@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- 리눅스 판 (x64 · arm64). 찾기 말 · 색인 · 글자 맞춤의 셈은 ../src 와 같은 파일, 복사 엔진 · 화면은 linux/. 만들기: bash NowKit/Linux/build.sh MapNow -->
+  <PropertyGroup><NowApp>SwiftHaul</NowApp><NowCmd>swifthaul</NowCmd><NowWin>../SwiftHaul.csproj</NowWin></PropertyGroup>
+  <Import Project="Kit/NowKit.props" />
+  <PropertyGroup>
+    <RootNamespace>MapNow</RootNamespace>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <UseSystemResourceKeys>false</UseSystemResourceKeys><!-- 오류 문장이 그대로 보이게 -->
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../src/BootScene.cs;../src/Engine.cs;../src/Undo.cs;../src/Hash.cs" LinkBase="Shared" />
+    <Compile Include="../src/Find/Col.cs;../src/Find/Names.cs;../src/Find/Pack.cs;../src/Find/Index.cs;../src/Find/Query.cs;../src/Find/Search.cs;../src/Find/Align.cs;../src/Find/FileText.cs;../src/Find/HwpRtf.cs;../src/Find/RunLog.cs;../src/Find/Calc.cs" LinkBase="Shared/Find" />
+    <EmbeddedResource Include="../src/i18n_en.tsv" LogicalName="i18n_en.tsv" />
+  </ItemGroup>
+</Project>

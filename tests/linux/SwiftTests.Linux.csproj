@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- 엔진 · 색인 시험 (리눅스). dotnet publish -r linux-x64 → 리눅스에서 ./swifttests [이름 일부]. 다른 디스크 자리는 SWIFT_OTHER · SWIFT_FAT · SWIFT_SMALL -->
+  <PropertyGroup><NowApp>SwiftHaul</NowApp><NowCmd>swifttests</NowCmd><NowTrim>false</NowTrim><NowNotices>../../linux/Kit/THIRD-PARTY.txt</NowNotices><StartupObject>MapNow.LinuxTests</StartupObject><AllowUnsafeBlocks>true</AllowUnsafeBlocks><Version>1.0.0</Version></PropertyGroup>
+  <Import Project="../../linux/Kit/NowKit.props" />
+  <PropertyGroup><RootNamespace>MapNow</RootNamespace><PublishReadyToRun>false</PublishReadyToRun></PropertyGroup>
+  <ItemGroup>
+    <EmbeddedResource Remove="$(MSBuildProjectDirectory)/icons/256.png" />
+    <Compile Include="../../linux/Commands.cs;../../linux/Disks.cs;../../linux/Engine.cs;../../linux/Hub.cs;../../linux/Index.cs;../../linux/Jobs.cs;../../linux/Ops.cs;../../linux/Plan.cs;../../linux/Shim.cs;../../linux/Sys.cs;../../linux/Undo.cs;../../linux/Watch.cs" LinkBase="linux" />
+    <Compile Include="../../src/Engine.cs;../../src/Undo.cs;../../src/Hash.cs;../../src/Find/Col.cs;../../src/Find/Names.cs;../../src/Find/Pack.cs;../../src/Find/Index.cs;../../src/Find/Query.cs;../../src/Find/Search.cs;../../src/Find/Align.cs;../../src/Find/FileText.cs;../../src/Find/HwpRtf.cs;../../src/Find/RunLog.cs" LinkBase="src" />
+    <EmbeddedResource Include="../../src/i18n_en.tsv" LogicalName="i18n_en.tsv" />
+  </ItemGroup>
+</Project>

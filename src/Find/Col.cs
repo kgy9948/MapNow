@@ -7,12 +7,14 @@ using System.Threading.Tasks;
 
 namespace MapNow.Find
 {
+#if !LINUX
     static class Vm
     {
         [DllImport("kernel32.dll", SetLastError = true)] public static extern IntPtr VirtualAlloc(IntPtr a, UIntPtr size, uint type, uint prot);
         [DllImport("kernel32.dll", SetLastError = true)] public static extern bool VirtualFree(IntPtr a, UIntPtr size, uint type);
     }
 
+#endif
     /// <summary>늘어나도 옮겨지지 않는 배열. 읽는 스레드가 있는 동안에도 뒤에 덧붙일 수 있고, 두 배로 늘리며 버리는 메모리가 없다</summary>
     public unsafe sealed class Col<T> : IDisposable where T : unmanaged
     {

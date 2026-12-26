@@ -34,3 +34,10 @@ bench/results-raw/
 shellext/MapNowShell.dll
 tests/bin/
 tests/obj/
+
+# Linux build output (linux/)
+linux/bin/
+linux/obj/
+linux/out/
+tests/linux/bin/
+tests/linux/obj/

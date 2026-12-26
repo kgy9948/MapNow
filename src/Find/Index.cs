@@ -22,7 +22,7 @@ namespace MapNow.Find
         public override string ToString() => Path + " " + Fs;
     }
 
-    public unsafe sealed class Index : IDisposable
+    public unsafe sealed partial class Index : IDisposable
     {
         public const byte Dead = 0xFF; const int MaxE = 100_000_000;
         public readonly ReaderWriterLockSlim Lock = new ReaderWriterLockSlim(LockRecursionPolicy.SupportsRecursion);
@@ -141,12 +141,21 @@ namespace MapNow.Find
             foreach (var e in have.Values) KillTree(e); Version++; return add;
         }
         public void KillTree(int top) { if ((_attr.P[top] & 0x10) != 0) { var s = new HashSet<int> { top }; bool more = true; while (more) { more = false; for (int e = 0; e < Count; e++) if (_vol.P[e] != Dead && !s.Contains(e) && s.Contains(_parent.P[e])) { s.Add(e); more = true; } } foreach (var e in s) Kill(e); } else Kill(top); }
+#if LINUX
+        static readonly StringComparer PathCmp = StringComparer.Ordinal;
+        /// <summary>대소문자까지 같은 것이 있으면 그것이 먼저 (d 와 D 는 다른 폴더)</summary>
+        bool Exact(string p, out int e) { e = At(p.Replace('\\', '/')); return e >= 0; }
+        static string In(string p) => p.Replace('/', '\\');   // 색인 안에서는 어디서나 \ 로 나눔
+#else
+        static readonly StringComparer PathCmp = StringComparer.OrdinalIgnoreCase; static bool Exact(string p, out int e) { e = -1; return false; }
+        static string In(string p) => p;
+#endif
         /// <summary>경로 → 항목 (없으면 -1). 여러 개면 Resolve</summary>
         public int Find(string path) => Resolve(new[] { path }).Values.DefaultIfEmpty(-1).First();
         public Dictionary<string, int> Resolve(IEnumerable<string> paths)
         {
-            var res = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase); var todo = new List<(string full, string[] seg, int at, int e)>();
-            foreach (var p0 in paths) { var p = p0.TrimEnd('\\'); var v = Vols.Where(x => (p + "\\").StartsWith(x.Path + "\\", StringComparison.OrdinalIgnoreCase)).OrderByDescending(x => x.Path.Length).FirstOrDefault(); if (v == null) continue; var rest = p.Length > v.Path.Length ? p.Substring(v.Path.Length + 1).Split('\\') : new string[0]; if (rest.Length == 0) res[p0] = v.Root; else todo.Add((p0, rest, 0, v.Root)); }
+            var res = new Dictionary<string, int>(PathCmp); var todo = new List<(string full, string[] seg, int at, int e)>();
+            foreach (var p0 in paths) { if (Exact(p0, out int hit)) { res[p0] = hit; continue; } var p = In(p0).TrimEnd('\\'); var v = Vols.Where(x => (p + "\\").StartsWith(x.Path + "\\", StringComparison.OrdinalIgnoreCase)).OrderByDescending(x => x.Path.Length).FirstOrDefault(); if (v == null) continue; var rest = p.Length > v.Path.Length ? p.Substring(v.Path.Length + 1).Split('\\') : new string[0]; if (rest.Length == 0) res[p0] = v.Root; else todo.Add((p0, rest, 0, v.Root)); }
             while (todo.Count > 0)
             {
                 var want = todo.GroupBy(t => t.e).ToDictionary(g => g.Key, g => g.ToList()); var next = new List<(string, string[], int, int)>();
@@ -165,6 +174,10 @@ namespace MapNow.Find
         {
             var st = new List<string>(12); for (int k = e, g = 0; k >= 0 && g < 4096; k = _parent.P[k], g++) st.Add(Name(k)); if (st.Count == 1) return st[0].EndsWith(":") ? st[0] + "\\" : st[0]; var b = new StringBuilder(); for (int i = st.Count - 1; i >= 0; i--) { b.Append(st[i]); if (i > 0) b.Append('\\'); } return b.ToString();
         }
+#if !LINUX
+        /// <summary>파일을 열 때 쓰는 경로</summary>
+        public string OnDisk(int e) => FullPath(e);
+#endif
         public string Folder(int e) => _parent.P[e] < 0 ? "" : FullPath(_parent.P[e]);
 
         // ── 이름 순서 ──
