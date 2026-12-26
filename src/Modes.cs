@@ -106,6 +106,21 @@ namespace MapNow
             var p = new Panel { BackColor = TCard.CardFill, Margin = Padding.Empty }; p.Controls.AddRange(l); void Lay() { int w = Math.Max(T.Dpi(240), c.Width - T.Dpi(48)), x = 0, y = 0; foreach (var k in l) { if (x > 0 && x + k.Width > w) { x = 0; y += k.Height + T.Dpi(10); } k.Location = new Point(x, y); x += k.Width + T.Dpi(10); } var z = new Size(Math.Min(w, l.Sum(k => k.Width + T.Dpi(10))), y + l[0].Height + T.Dpi(6)); if (p.Size != z) p.Size = z; }
             Lay(); c.SizeChanged += (s, e) => Lay(); return p;
         }
+        /// <summary>찾기의 두 모양을 작게 움직여 보임: 글자를 하나씩 치면 A 는 그 자리에서, B 는 맞은 글자가 한 줄로. 보일 때와 마우스를 올릴 때 두 번 돌고 멈춤</summary>
+        public static PicCard Look(bool b)
+        {
+            var f = new Find.Flow { Reach = T.Dpi(60) }; double at = -1; int step = -1; PicCard c = null; var words = I18n.T("사진|가족사진|여행 사진 3|새 사진첩|사진 모음").Split('|'); string say = words[0]; var font = new Font(T.Cur.Font.FontFamily, T.Pt(8f)); var w = Find.BandKit.Ruler(font); Find.Clock clock = null;
+            void Set(int n, double now, bool move) { var typed = say.Substring(0, n); var l = new List<(string, object, Find.Cut)>(); for (int i = 1; i < words.Length; i++) { int p = n == 0 ? -1 : words[i].IndexOf(typed, StringComparison.CurrentCultureIgnoreCase); l.Add((words[i], null, Find.Align.Place(words[i], p, n, T.Dpi(70), T.Dpi(96), w))); } f.Set(l, now, move); f.SetBand(w(typed), T.Dpi(1), now, move); step = n; }
+            void Draw(Graphics g, Rectangle r, Theme t)
+            {
+                double now = at < 0 ? 0 : Find.Motion.Now; if (step < 0) Set(say.Length, 0, false); var (fill, ink) = Find.BandKit.Colors(t); using (var p = Theme.RoundRect(r, T.Dpi(6))) using (var br = new SolidBrush(Kit.Mix(t.Window, t.Accent, 0.18))) g.FillPath(br, p); var q = Rectangle.Inflate(r, -T.Dpi(12), -T.Dpi(9)); using (var p = Theme.RoundRect(q, T.Dpi(5))) using (var br = new SolidBrush(t.Surface)) g.FillPath(br, p);
+                int rh = (q.Height - T.Dpi(4)) / 5, ax = b ? q.X + (int)(q.Width * 0.42) : q.X + T.Dpi(24); var typed = say.Substring(0, step); void Pass(Color fg, bool band) { Find.BandKit.Text(g, typed, font, ax, q.Y + T.Dpi(2), rh, fg); for (int i = 0; i < f.Live.Count; i++) { var l = f.Live[i]; int y = q.Y + T.Dpi(2) + (i + 1) * rh, x = b ? ax + (int)Math.Round(l.Left(now)) : ax; if (!b && l.C.Hit) { int hx = x + (int)l.C.Left; using (var br = new SolidBrush(Kit.Mix(t.Surface, t.Accent, t.Dark ? 0.42 : 0.26))) g.FillRectangle(br, hx, y + T.Dpi(1), (int)l.C.Band, rh - T.Dpi(2)); } Find.BandKit.Text(g, l.C.Text, font, x, y, rh, fg); if (!band) using (var br = new SolidBrush(Kit.Mix(t.Surface, t.Text, 0.25))) g.FillRectangle(br, x - T.Dpi(9), y + rh / 2 - T.Dpi(2), T.Dpi(5), T.Dpi(5)); } }
+                var st = g.Save(); g.SetClip(q, System.Drawing.Drawing2D.CombineMode.Intersect); Pass(t.Text, false); if (b) { var bd = new Rectangle(ax, q.Y, Math.Max(T.Dpi(1), (int)Math.Round(f.Band.Value(now))), rh * 5 + T.Dpi(4)); g.SetClip(bd, System.Drawing.Drawing2D.CombineMode.Intersect); using (var br = new SolidBrush(fill)) g.FillRectangle(br, bd); Pass(ink, true); } g.Restore(st);
+            }
+            bool Tick() { if (c.IsDisposed || !c.Visible) { at = -1; Set(say.Length, 0, false); return false; } double now = Find.Motion.Now, u = now - at, turn = 1.1 + say.Length * 0.55 + 1.2; if (u >= turn * 2) { at = -1; Set(say.Length, 0, false); c.Invalidate(); return false; } u %= turn; int n = u < 0.5 ? 0 : Math.Min(say.Length, 1 + (int)((u - 0.5) / 0.55)); bool ch = n != step; if (ch) Set(n, now, true); if (ch || f.Moving(now)) c.Invalidate(); return true; }
+            void Play() { if (at >= 0 || !Find.Motion.Ok || DevShot.On || !c.IsHandleCreated) return; at = Find.Motion.Now; if (clock == null) clock = new Find.Clock(c, Tick); clock.Start(); }
+            c = new PicCard(b ? "B 글자 맞춤" : "A 기본", b ? "맞은 글자가 모든 줄에서 친 글 바로 아래 한 줄로 섭니다." : "이름을 왼쪽에 맞추고 맞은 글자를 칠합니다.", Draw); c.MouseEnter += (s, e) => Play(); c.GotFocus += (s, e) => Play(); c.HandleCreated += (s, e) => c.BeginInvoke(new Action(Play)); c.Disposed += (s, e) => { clock?.Stop(); font.Dispose(); }; return c;
+        }
         /// <summary>단축키로 뜨는 두 모양</summary>
         public static void HotPicture(Graphics g, Rectangle r, bool bar, Theme t)
         {

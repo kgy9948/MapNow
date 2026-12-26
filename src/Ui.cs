@@ -346,25 +346,10 @@ namespace MapNow
         {
             var t = T.Cur;
             var row = new FlowLayoutPanel { AutoSize = true, MaximumSize = new Size(T.Dpi(640), 0), BackColor = Color.Transparent, Margin = new Padding(0, T.Dpi(4), 0, T.Dpi(4)) };
-            foreach (var d in Device.Removable())
-            {
-                string root = d.Name;
-                var rb = new TButton("💾 " + Device.DriveLabel(d), BtnKind.Ghost, "") { Margin = new Padding(0, 0, T.Dpi(4), T.Dpi(4)) };
-                rb.Click += (s, e) => { var p = FolderPicker.Pick(owner, "USB · SD 카드의 폴더 고르기", root); set(p ?? root); };
-                row.Controls.Add(rb);
-            }
-            try
-            {
-                foreach (var dev in Adb.Pref && Adb.Exe != null ? Adb.Devices() : new List<Adb.Dev>())
-                    foreach (var (sname, spath) in Adb.Storages(dev.Serial))
-                    {
-                        string ser = dev.Serial, sp = spath, label = "📱 " + dev.Model + " · " + sname + " (ADB)";
-                        var ab = new TButton(label, BtnKind.Ghost, "") { Margin = new Padding(0, 0, T.Dpi(4), T.Dpi(4)) };
-                        ab.Click += (s, e) => { var r = AdbBrowser.Pick(owner, ser, dev.Model, sp, false); if (r != null && r.Count == 1) set(r[0]); };
-                        row.Controls.Add(ab);
-                    }
-            }
-            catch (Exception ex) { Kit.Log("ADB 목록 실패: " + ex.Message); }
+            void Put(List<(string text, Action go)> l) { row.SuspendLayout(); foreach (var (text, go) in l) { var b = new TButton(text, BtnKind.Ghost, "") { Margin = new Padding(0, 0, T.Dpi(4), T.Dpi(4)) }; b.Click += (s, e) => go(); row.Controls.Add(b); row.Controls.SetChildIndex(b, row.Controls.Count - 2); } row.ResumeLayout(true); }
+            // 드라이브 · 휴대폰은 물어보는 데 오래 걸릴 수 있어 화면을 먼저 보이고 뒤에서 찾아 넣음
+            Late.Run(row, () => Device.Removable().Select(d => (Device.DriveLabel(d), d.Name)).ToList(), l => Put(l.Select(d => { var root = d.Item2; return ("💾 " + d.Item1, (Action)(() => { var p = FolderPicker.Pick(owner, "USB · SD 카드의 폴더 고르기", root); set(p ?? root); })); }).ToList()));
+            Late.Run(row, () => Late.Phones(), l => Put(l.Select(d => { var x = d; return ("📱 " + x.model + " · " + x.store + " (ADB)", (Action)(() => { var r = AdbBrowser.Pick(owner, x.serial, x.model, x.path, false); if (r != null && r.Count == 1) set(r[0]); })); }).ToList()));
             var ph = new TButton("📱 " + I18n.T("휴대폰 · 기기…"), BtnKind.Ghost, "") { Margin = new Padding(0, 0, T.Dpi(4), T.Dpi(4)) };
             ph.Click += (s, e) =>
             {
@@ -380,5 +365,22 @@ namespace MapNow
             string n = Path.GetFileName(d.TrimEnd('\\'));
             return string.IsNullOrEmpty(n) ? d : n + "  (" + (Path.GetPathRoot(d) ?? "").TrimEnd('\\') + ")";
         }
+    }
+
+    /// <summary>오래 걸릴 수 있는 물음(휴대폰 · 이동식 · 네트워크 폴더)을 뒤에서 하고, 칸이 아직 있으면 창 쪽에서 채움. 페이지를 만들 때 창이 멈추지 않게</summary>
+    static class Late
+    {
+        public static void Run<TR>(Control c, Func<TR> ask, Action<TR> show)
+        {
+            var th = new System.Threading.Thread(() =>
+            {
+                TR r; try { r = ask(); } catch (Exception ex) { Kit.Log("뒤에서 묻기 실패: " + ex.GetType().Name + " " + ex.Message); return; }
+                void Go() { if (!c.IsDisposed) try { show(r); } catch (Exception ex) { Kit.Log("뒤에서 채우기 실패: " + ex.Message); } }
+                var f = Host.Cur ?? (Control)MainForm.Cur; try { if (f != null && f.IsHandleCreated) f.BeginInvoke(new Action(Go)); } catch (InvalidOperationException) { }
+            }) { IsBackground = true, Name = "late" };
+            th.SetApartmentState(System.Threading.ApartmentState.STA); th.Start();
+        }
+        /// <summary>ADB 로 연결된 휴대폰의 저장소들</summary>
+        public static List<(string serial, string model, string store, string path)> Phones() { var l = new List<(string, string, string, string)>(); if (Adb.Pref && (App.Test.Length > 0 || Adb.Exe != null)) foreach (var d in Adb.Devices()) foreach (var (n, p) in Adb.Storages(d.Serial)) l.Add((d.Serial, d.Model, n, p)); return l; }
     }
 }

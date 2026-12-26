@@ -1,5 +1,23 @@
 # Changelog
 
+## 1.10.0 (2026-12-26) — 맞은 글자가 한 줄로 서는 찾기, 두 개로 보이던 왼쪽 막대 · Matching letters line up, and the doubled side bar
+- **고침 — SwiftCommand 에서 '새 작업' 이나 '설정' 을 누르면 왼쪽 막대가 두 개로 나란히 보이고 멈추던 것.** 두 화면을 여는 동안 ADB 로 휴대폰을 찾느라 창이 기다렸고, ADB 가 뒤에 남으면 끝없이 기다렸습니다. 이제 화면이 바로 바뀌고 휴대폰 · USB · 최근 폴더는 찾는 대로 채워집니다
+- 끊긴 네트워크 드라이브나 잠든 디스크가 있어도 '내 PC' 와 왼쪽 막대가 멈추지 않습니다. 늦는 드라이브는 '확인 중' 으로 보입니다
+- **SwiftSearch 모양 B: 글자 맞춤** — 이름에서 맞은 글자가 모든 줄에서 친 글 바로 아래 한 줄로 서고, 색이 뒤집힌 띠가 그 뒤를 지나갑니다. 글자를 칠 때마다 줄들이 미끄러져 자리를 찾습니다. 초성 · 한/영을 잘못 놓고 친 말 · 별표도 진짜 글자에 맞춥니다
+- 막대에서 **Tab** 을 누르면 띠가 열려 고른 파일을 자세히 보여 줍니다. 큰 창으로 가는 것은 Ctrl+Tab (모양 A 는 그대로 Tab)
+- 고르는 곳: 설정 › 찾기 단축키, 막대의 ⋯ 단추(F10), 찾기 창의 메뉴. 기본은 지금까지의 모양(A)입니다
+- Windows 의 애니메이션 효과를 껐거나 배터리 절약 · 원격 화면이면 움직이지 않고 바로 바뀝니다. 멈춰 있을 때는 아무것도 돌지 않습니다
+- 찾기 창의 목록을 훨씬 빠르게 그립니다 (긴 경로를 줄이는 방법을 바꿈)
+
+---
+- **Fixed: pressing "New job" or "Settings" in SwiftCommand showed the side bar twice, and the window hung.** Both pages looked for phones over ADB while they opened, and waited forever when ADB stayed in the background. Pages now change at once, and phones, USB drives and recent folders are filled in as they are found
+- A disconnected network drive or a sleeping disk no longer holds up This PC and the side bar. Slow drives show "Checking…"
+- **SwiftSearch look B, letters line up**: in every row the matching letters stand right below what you type, with a band in opposite colours behind them. Rows glide into place with every key. Korean initial consonants, words typed with the wrong keyboard language and wildcards line up on the real letters
+- In the bar, **Tab** opens the band and shows the chosen file in detail. Ctrl+Tab goes to the big window (in look A, Tab still does)
+- Choose it in Settings › Search hotkey, with the ⋯ button of the bar (F10) or in the menu of the search window. The look so far (A) stays the standard
+- With Windows animation effects off, battery saver on or in a remote session, everything changes at once without movement. Nothing runs while nothing moves
+- The list in the search window is drawn much faster (long paths are shortened in a new way)
+
 ## 1.9.1 (2026-12-26) — 큰 ZIP 을 비어 있다고 읽던 심각한 문제 · A serious fault with large ZIP files
 **ZIP 을 폴더처럼 열어 고친다면 꼭 업데이트해 주세요.** 1.9.0 과 그 앞의 모든 판에 있던 문제입니다.
 - **4 GB 를 넘거나 파일이 65,535개를 넘는 ZIP** 이 비어 있는 것으로 보였고, 거기에 파일을 넣거나 지우거나 새 폴더를 만들면 **원래 들어 있던 것이 모두 사라졌습니다.** 이제 바르게 읽고 고칩니다

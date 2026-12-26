@@ -106,7 +106,7 @@ internal static class NoFlicker
     static void DropSoon(Control c)
     {
         var mine = _curtain; bool done = false; System.Windows.Forms.Timer t = null;
-        Action drop = () => { if (done) return; done = true; t?.Dispose(); if (_curtain != mine) return; PaintPending(); DropCurtain(); };
+        Action drop = () => { if (done) return; done = true; t?.Dispose(); if (_curtain != mine) return; try { PaintPending(); } finally { DropCurtain(); } };
         if (c == null || c.IsDisposed || !c.IsHandleCreated) { drop(); return; }
         t = new System.Windows.Forms.Timer { Interval = 150 }; t.Tick += (s, e) => drop(); t.Start();
         try { c.BeginInvoke(drop); } catch { drop(); }

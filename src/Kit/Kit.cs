@@ -182,12 +182,12 @@ namespace NowKit
                 var psi = new ProcessStartInfo(file, args) { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true, StandardOutputEncoding = enc ?? Encoding.UTF8, StandardErrorEncoding = enc ?? Encoding.UTF8 };
                 using (var p = new Process { StartInfo = psi })
                 {
-                    p.OutputDataReceived += (s, e) => { if (e.Data != null) lock (sb) sb.AppendLine(e.Data); };
-                    p.ErrorDataReceived += (s, e) => { if (e.Data != null) lock (sb) sb.AppendLine(e.Data); };
+                    int open = 2; var end = new ManualResetEvent(false); DataReceivedEventHandler got = (s, e) => { if (e.Data != null) lock (sb) sb.AppendLine(e.Data); else if (Interlocked.Decrement(ref open) == 0) end.Set(); };
+                    p.OutputDataReceived += got; p.ErrorDataReceived += got;
                     p.Start(); p.BeginOutputReadLine(); p.BeginErrorReadLine();
-                    if (!p.WaitForExit(timeoutMs)) { try { p.Kill(); } catch { } output = sb.ToString(); return -1; }
-                    p.WaitForExit();
-                    output = sb.ToString(); return p.ExitCode;
+                    if (!p.WaitForExit(timeoutMs)) { try { p.Kill(); } catch { } lock (sb) output = sb.ToString(); return -1; }
+                    end.WaitOne(1500);   // 남은 글 받기. p.WaitForExit() 는 안 됨: 이 프로그램이 뒤에 남긴 것(adb 서버)이 출력을 물고 있으면 영영 안 돌아옴
+                    lock (sb) output = sb.ToString(); return p.ExitCode;
                 }
             }
             catch (Exception ex) { output = ex.Message; return -2; }

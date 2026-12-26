@@ -19,7 +19,7 @@ namespace MapNow
             _fm = fm; SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.UserPaint | ControlStyles.ResizeRedraw, true); Width = T.Dpi(196); Dock = DockStyle.Left; AllowDrop = true; Reload();
             void Pins_() { try { if (IsHandleCreated && !IsDisposed) BeginInvoke(new Action(Reload)); } catch (InvalidOperationException) { } } HandleCreated += (s, e) => WinLists.Refresh(Pins_); int tick = 0; _t.Tick += (s, e) => { var g = Sig(); if (g != _sig) Reload(); if (++tick % 12 == 0) WinLists.Refresh(Pins_); }; _t.Start(); Disposed += (s, e) => _t.Dispose();
         }
-        static string Sig() { try { return string.Join("|", System.IO.DriveInfo.GetDrives().Select(d => d.Name + d.DriveType)); } catch { return ""; } }
+        static string Sig() { try { return string.Join("|", System.IO.DriveInfo.GetDrives().Select(d => d.Name + d.DriveType)) + Vfs.DriveRev; } catch { return ""; } }
         public void Reload()
         {
             _sig = Sig(); var l = new List<Row>(); var home = Vfs.List("pc:", default(System.Threading.CancellationToken));

@@ -75,6 +75,12 @@ namespace MapNow.Find
         // ── 초성: ㅅㅈ → 사진 ──
         const string Cho = "ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ";
         public static bool IsCho(char c) => Cho.IndexOf(c) >= 0;
+        /// <summary>접으면 길이가 달라지는 이름: 접은 글자마다 본디 자리 (map[길이] = 이름의 끝)</summary>
+        public static string FoldMap(string s, bool keepCase, bool keepMarks, out int[] map)
+        {
+            var b = new StringBuilder(); var m = new List<int>(); var e = System.Globalization.StringInfo.ParseCombiningCharacters(s); for (int i = 0; i < e.Length; i++) { int z = i + 1 < e.Length ? e[i + 1] : s.Length; var f = Fold(s.Substring(e[i], z - e[i]), keepCase, keepMarks); b.Append(f); for (int k = 0; k < f.Length; k++) m.Add(e[i]); }
+            m.Add(s.Length); map = m.ToArray(); return b.ToString();
+        }
         public static bool HasCho(string s) { foreach (char c in s) if (IsCho(c)) return true; return false; }
         static bool Same(char name, char q) { if (name == q) return true; if (name < 0xAC00 || name > 0xD7A3) return false; int i = Cho.IndexOf(q); return i >= 0 && (name - 0xAC00) / 588 == i; }
         /// <summary>초성이 섞인 말을 접은 이름에서 찾기 (없으면 -1)</summary>

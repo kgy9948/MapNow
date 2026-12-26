@@ -88,7 +88,7 @@ namespace MapNow.Find
             }
             return hit;
         }
-        bool Fits(string t, int i, int n) => (How != How.Starts && How != How.Equal || i == 0) && (How != How.Ends && How != How.Equal || i + n == t.Length) && (!Word || (i == 0 || !char.IsLetterOrDigit(t[i - 1]) || !char.IsLetterOrDigit(t[i])) && (i + n == t.Length || !char.IsLetterOrDigit(t[i + n]) || !char.IsLetterOrDigit(t[i + n - 1])));
+        internal bool Fits(string t, int i, int n) => (How != How.Starts && How != How.Equal || i == 0) && (How != How.Ends && How != How.Equal || i + n == t.Length) && (!Word || (i == 0 || !char.IsLetterOrDigit(t[i - 1]) || !char.IsLetterOrDigit(t[i])) && (i + n == t.Length || !char.IsLetterOrDigit(t[i + n]) || !char.IsLetterOrDigit(t[i + n - 1])));
         bool Slow(string s, string w) { var t = Names.Fold(s, Case, Marks); for (int i = t.IndexOf(w, StringComparison.Ordinal); i >= 0; i = i + 1 < t.Length ? t.IndexOf(w, i + 1, StringComparison.Ordinal) : -1) if (Fits(t, i, w.Length)) return true; return false; }
         /// <summary>이름 하나만 볼 때 (경로 조각 · 화면의 강조)</summary>
         public bool One(string s) { if (Rx != null) return Rx.IsMatch(s); foreach (var w0 in Words) { var w = Names.Fold(w0, Case, Marks); if (w.Length == 0) return true; if (Cho && Names.HasCho(w)) { var t = Names.Fold(s, Case, Marks); for (int i = Names.FindCho(t, w); i >= 0; i = Names.FindCho(t, w, i + 1)) if (Fits(t, i, w.Length)) return true; } else if (Slow(s, w)) return true; } return false; }
@@ -183,6 +183,29 @@ namespace MapNow.Find
     public sealed class Query
     {
         public Node Root; public string Text; public string SortBy; public bool? SortDesc; public int Max = int.MaxValue; public List<string> Notes = new List<string>(); internal List<NameTerm> Shown = new List<NameTerm>();
+        /// <summary>이름에 그대로 나오는 말들 (친 차례). At · Len = 친 글에서의 자리</summary>
+        internal sealed class Spot { public int At, Len; public NameTerm T; public string Glob; } internal readonly List<Spot> Spots = new List<Spot>();
+        /// <summary>친 글에서 글자를 맞출 말의 자리 (없으면 -1)</summary>
+        public (int at, int len) Word => Spots.Count == 0 ? (-1, 0) : (Spots[0].At, Spots[0].Len);
+        /// <summary>글자를 맞출 자리: 처음 친 말이 이름에 있는 곳. 이름에 아무 말도 없으면 (-1, 0)</summary>
+        public (int at, int len) Line(string name)
+        {
+            foreach (var s in Spots)
+            {
+                if (s.Glob != null) { var p = Piece(s.Glob); if (p.len == 0) continue; var gt = new NameTerm { How = p.at == 0 ? How.Starts : p.at + p.len == s.Glob.Length ? How.Ends : How.Has }; gt.Words.Add(s.Glob.Substring(p.at, p.len)); var h = One_(gt, name); if (h.at >= 0) return h; continue; }
+                if (s.T.Rx != null) { try { var m = s.T.Rx.Match(name); if (m.Success && m.Length > 0) return (m.Index, m.Length); } catch (RegexMatchTimeoutException) { } continue; }
+                var r = One_(s.T, name); if (r.at >= 0) return r;
+            }
+            return (-1, 0);
+        }
+        static (int at, int len) One_(NameTerm t, string name)
+        {
+            var n = Names.Fold(name, t.Case, t.Marks); int[] map = null; if (n.Length != name.Length) n = Names.FoldMap(name, t.Case, t.Marks, out map);
+            foreach (var w0 in t.Words) { var w = Names.Fold(w0, t.Case, t.Marks); if (w.Length == 0) continue; bool cho = t.Cho && Names.HasCho(w); for (int i = 0; i + w.Length <= n.Length; i++) { i = cho ? Names.FindCho(n, w, i) : n.IndexOf(w, i, StringComparison.Ordinal); if (i < 0) break; if (!t.Fits(n, i, w.Length)) continue; if (map == null) return (i, w.Length); int a = map[i], b = map[i + w.Length]; return (a, Math.Max(1, b - a)); } }
+            return (-1, 0);
+        }
+        /// <summary>IMG_*.jpg 같은 말에서 * ? 가 아닌 첫 조각</summary>
+        internal static (int at, int len) Piece(string g) { int a = 0; while (a < g.Length && (g[a] == '*' || g[a] == '?')) a++; int b = a; while (b < g.Length && g[b] != '*' && g[b] != '?') b++; return (a, b - a); }
         /// <summary>이름에서 강조할 자리들 (화면용)</summary>
         public List<(int at, int len)> Marks(string name)
         {
@@ -215,7 +238,7 @@ namespace MapNow.Find
         }
         Node Whole(string t)
         {
-            _s = t; _i = 0; if (_opt.Regex) { var rs = _s.Trim(); return rs.Length == 0 ? new All() : Regex_(rs, _opt); }
+            _s = t; _i = 0; if (_opt.Regex) { var rs = _s.Trim(); if (rs.Length == 0) return new All(); var rn = Regex_(rs, _opt); int ra = _s.IndexOf(rs, StringComparison.Ordinal); _i = ra + rs.Length; Spot_(ra, 0, null, _opt); return rn; }
             var n = Ands(false); while (_i < _s.Length) { _i++; var m = Ands(false); n = new And(new[] { n, m }); } return n;
         }
         void Ws() { while (_i < _s.Length && char.IsWhiteSpace(_s[_i])) _i++; }
@@ -223,7 +246,7 @@ namespace MapNow.Find
         Node Ors() { var l = new List<Node>(); bool bar = false; while (true) { Ws(); if (_i >= _s.Length || _s[_i] == '>') break; if (_s[_i] == '|') { _i++; bar = true; continue; } if (l.Count > 0 && !bar) break; bar = false; l.Add(Nots()); } return l.Count == 0 ? null : l.Count == 1 ? l[0] : new Or(l); }
         Node Nots()
         {
-            Ws(); if (_i < _s.Length && _s[_i] == '!') { _i++; Ws(); if (_i >= _s.Length) return new All(); int k = Shown.Count; var n = Nots(); Shown.RemoveRange(k, Shown.Count - k); return new Not(n); }
+            Ws(); if (_i < _s.Length && _s[_i] == '!') { _i++; Ws(); if (_i >= _s.Length) return new All(); int k = Shown.Count, k2 = Spots.Count; var n = Nots(); Shown.RemoveRange(k, Shown.Count - k); Spots.RemoveRange(k2, Spots.Count - k2); return new Not(n); }
             if (_i < _s.Length && _s[_i] == '<') { _i++; if (++_deep > 60) throw new QueryError("묶음이 너무 깊습니다"); var n = Ands(true); _deep--; if (_i < _s.Length) _i++; return n; }
             return Term();
         }
@@ -245,8 +268,16 @@ namespace MapNow.Find
                 var mac = _deep < 20 ? Macro(f) : null; if (mac != null) { _i = j + 1; var sub = new Query(new QOpt { Keyboard = false }) { _deep = _deep + 1 }; extra = Join(extra, sub.Whole(mac)); if (!more) return extra; continue; }
                 var fn = Func(f, v, nv, o); if (fn != null) return Join(extra, fn); break;
             }
-            string t; if (o.Regex) { t = Raw(); return Join(extra, Regex_(t, o)); }
-            bool quoted; t = Text_(out quoted); if (t.Length == 0) return extra ?? new All(); return Join(extra, Word_(t, o, wild && !quoted, whole, starts, ends));
+            string t; int p0 = _i, k0 = Shown.Count; if (o.Regex) { t = Raw(); var rn = Regex_(t, o); Spot_(p0, k0, null, o); return Join(extra, rn); }
+            bool quoted; t = Text_(out quoted); if (t.Length == 0) return extra ?? new All(); var wn = Word_(t, o, wild && !quoted, whole, starts, ends); Spot_(p0, k0, wild && !quoted && t.IndexOfAny(new[] { '*', '?' }) >= 0 ? "*" : "", o); return Join(extra, wn);
+        }
+        /// <summary>방금 읽은 말의 자리를 적음. glob = null 정규식 · "*" 별표가 든 말 · "" 보통 말 (경로는 마지막 조각)</summary>
+        void Spot_(int from, int had, string glob, QOpt o)
+        {
+            int a = from, b = _i; while (a < b && _s[a] == '"') a++; while (b > a && _s[b - 1] == '"') b--; if (b <= a) return; if (glob == null) { if (Shown.Count > had) Spots.Add(new Spot { At = a, Len = b - a, T = Shown[had] }); return; }
+            int s = _s.LastIndexOfAny(new[] { '\\', '/' }, b - 1, b - a); if (s >= 0) { a = s + 1; if (b <= a) return; } var w = Entities(_s.Substring(a, b - a).Replace("\"", ""));
+            if (glob.Length > 0) { var p = Piece(w); if (p.len > 0 && p.at + p.len <= b - a) Spots.Add(new Spot { At = a + p.at, Len = p.len, Glob = w }); return; }
+            if (Shown.Count > had) { Spots.Add(new Spot { At = a, Len = b - a, T = Shown[had] }); return; } var t = new NameTerm { How = s >= 0 ? How.Starts : How.Has, Case = o.Case, Marks = o.Marks, Cho = o.Cho }; t.Words.Add(w); Spots.Add(new Spot { At = a, Len = b - a, T = t });
         }
         static Node Join(Node a, Node b) => a == null ? b : b == null ? a : new And(new[] { a, b });
         string Raw() { if (_i < _s.Length && _s[_i] == '"') return Value(); int j = _i; while (_i < _s.Length && !char.IsWhiteSpace(_s[_i])) _i++; return _s.Substring(j, _i - j); }

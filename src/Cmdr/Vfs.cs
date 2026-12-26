@@ -192,17 +192,34 @@ namespace MapNow
             return new List<VItem>();
         }
 
+        // 드라이브 물어보기: 끊긴 네트워크 드라이브 · 잠든 디스크는 수십 초도 걸림 → 0.4초만 기다리고, 늦는 것은 전에 본 것(없으면 '확인 중')으로 보인 뒤 답이 오면 DriveRev 로 알림
+        static readonly Dictionary<string, (System.Threading.Tasks.Task<VItem> run, VItem last)> _drv = new Dictionary<string, (System.Threading.Tasks.Task<VItem>, VItem)>(); public static int DriveRev;
+        static List<VItem> Drives_()
+        {
+            var ds = DriveInfo.GetDrives(); var run = new List<(DriveInfo d, System.Threading.Tasks.Task<VItem> t)>(); lock (_drv) foreach (var d in ds) { var x = d; _drv.TryGetValue(d.Name, out var o); var t = o.run != null && !o.run.IsCompleted ? o.run : System.Threading.Tasks.Task.Run(() => Drive_(x)); _drv[d.Name] = (t, o.last); run.Add((d, t)); }
+            return Drives_(run.Select(x => (x.d.Name, x.t)).ToList(), 400);
+        }
+        internal static List<VItem> Drives_(List<(string name, System.Threading.Tasks.Task<VItem> t)> run, int ms)
+        {
+            try { System.Threading.Tasks.Task.WaitAll(run.Select(x => (System.Threading.Tasks.Task)x.t).ToArray(), ms); } catch (AggregateException) { } var r = new List<VItem>(); foreach (var (n, t) in run)
+            {
+                if (t.Status == System.Threading.Tasks.TaskStatus.RanToCompletion) { lock (_drv) _drv[n] = (null, t.Result); r.Add(t.Result); continue; } VItem last; lock (_drv) last = _drv.TryGetValue(n, out var o) ? o.last : null;
+                r.Add(last ?? new VItem { Name = n.TrimEnd('\\'), Path = n, Dir = true, Size = -1, Extra = I18n.T("확인 중…"), Bar = -1, Tag = "drive" }); var nn = n; t.ContinueWith(x => { if (x.Status == System.Threading.Tasks.TaskStatus.RanToCompletion) lock (_drv) _drv[nn] = (null, x.Result); Interlocked.Increment(ref DriveRev); });
+            }
+            return r;
+        }
+        static VItem Drive_(DriveInfo d)
+        {
+            string lab = ""; long total = 0, free = 0; bool ready = false;
+            try { ready = d.IsReady; if (ready) { lab = d.VolumeLabel; total = d.TotalSize; free = d.AvailableFreeSpace; } } catch { }
+            string kind = "";
+            try { kind = ready ? MainForm.KindName(Native.Volume(d.Name).Kind) + " · " + d.DriveFormat : d.DriveType == DriveType.CDRom ? "CD" : I18n.T("준비 안 됨"); } catch { }
+            return new VItem { Name = d.Name.TrimEnd('\\') + (lab.Length > 0 ? "  " + lab : ""), Path = d.Name, Dir = true, Size = total > 0 ? total : -1, Extra = kind + (ready ? " · " + I18n.F("{0} 남음", Kit.Size(free)) : ""), Bar = total > 0 ? 1 - (double)free / total : -1, Tag = "drive" };
+        }
         static List<VItem> HomeItems()
         {
             var r = new List<VItem>(); if (App.Test.Length > 0) { foreach (var p in App.FakeDrives) r.Add(new VItem { Name = Path.GetFileName(p), Path = p, Dir = true, Size = 500L << 30, Extra = "SSD", Bar = 0.4, Tag = "drive" }); }   // 시험에서는 사용자의 드라이브 · 폴더 · 휴대폰 이름이 화면에 나오지 않게
-            else foreach (var d in DriveInfo.GetDrives())
-            {
-                string lab = ""; long total = 0, free = 0; bool ready = false;
-                try { ready = d.IsReady; if (ready) { lab = d.VolumeLabel; total = d.TotalSize; free = d.AvailableFreeSpace; } } catch { }
-                string kind = "";
-                try { kind = ready ? MainForm.KindName(Native.Volume(d.Name).Kind) + " · " + d.DriveFormat : d.DriveType == DriveType.CDRom ? "CD" : I18n.T("준비 안 됨"); } catch { }
-                r.Add(new VItem { Name = d.Name.TrimEnd('\\') + (lab.Length > 0 ? "  " + lab : ""), Path = d.Name, Dir = true, Size = total > 0 ? total : -1, Extra = kind + (ready ? " · " + I18n.F("{0} 남음", Kit.Size(free)) : ""), Bar = total > 0 ? 1 - (double)free / total : -1, Tag = "drive" });
-            }
+            else r.AddRange(Drives_());
             foreach (var (n, p) in KnownFolders()) r.Add(new VItem { Name = n, Path = p, Dir = true, Extra = p, Tag = "folder" });
             foreach (var s in ClientNow.Sites.All) r.Add(new VItem { Name = s.Name, Path = "net:" + s.Name + "|" + (s.Path.Length > 0 ? s.Path : ""), Dir = true, Extra = I18n.T(ClientNow.Site.ProtoLabel(s.Proto)) + " · " + s.Host, Tag = "server" });
             foreach (var n in Sets.Names()) r.Add(new VItem { Name = n, Path = "set:" + n, Dir = true, Extra = I18n.F("모음 · {0}개 항목", Sets.Count(n)), Tag = "set" });

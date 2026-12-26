@@ -49,10 +49,13 @@ namespace MapNow
         public static int Sh(string serial, string cmd, out string output, int timeoutMs = 60000) => Run("-s " + serial + " shell " + Arg(cmd), out output, timeoutMs);
 
         public sealed class Dev { public string Serial, Model; public override string ToString() => Model + " (" + Serial + ")"; }
+        /// <summary>시험용 지어낸 휴대폰: SWIFT_TEST_PHONE=느린 정도(ms)|이름</summary>
+        static (int ms, string model)? Fake { get { var p = (Environment.GetEnvironmentVariable("SWIFT_TEST_PHONE") ?? "").Split('|'); return p.Length == 2 && int.TryParse(p[0], out int ms) ? (ms, p[1]) : ((int, string)?)null; } }
         public static List<Dev> Devices()
         {
             var r = new List<Dev>();
-            if (App.Test.Length > 0 || Exe == null) return r;   // 시험 사본은 진짜 휴대폰을 찾지 않음
+            if (App.Test.Length > 0) { var fake = Fake; if (fake != null) { System.Threading.Thread.Sleep(fake.Value.ms); r.Add(new Dev { Serial = "TEST", Model = fake.Value.model }); } return r; }   // 시험 사본은 진짜 휴대폰을 찾지 않음
+            if (Exe == null) return r;
             try
             {
                 Run("devices -l", out string o, 10000);
@@ -72,7 +75,7 @@ namespace MapNow
         public static List<(string name, string path)> Storages(string serial)
         {
             var r = new List<(string, string)> { (I18n.T("내장 저장공간"), "/storage/emulated/0") };
-            Sh(serial, "ls /storage", out string o, 10000);
+            if (App.Test.Length > 0) return r; Sh(serial, "ls /storage", out string o, 10000);
             foreach (var n in o.Split(new[] { '\n', '\r' }, StringSplitOptions.RemoveEmptyEntries).Select(x => x.Trim()))
                 if (n.Length > 0 && n != "emulated" && n != "self" && !n.Contains(" ") && !n.StartsWith("ls:")) r.Add((I18n.T("SD 카드") + " " + n, "/storage/" + n));
             return r;

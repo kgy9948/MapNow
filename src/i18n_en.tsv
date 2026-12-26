@@ -1663,3 +1663,20 @@ FAT32 에는 4 GB 넘는 파일을 담을 수 없음: {0}	FAT32 can't hold files
 압축 파일 {0}개는 안을 볼 수 없었음	{0} archives could not be looked into
 압축 파일에서 꺼내지 못했습니다	Could not be taken out of the archive
 압축 파일을 다 읽지 못했습니다: {0} — {1}	The archive could not be read completely: {0} — {1}
+글자 맞춤	Letters line up
+모양 A: 기본	Look A: standard
+모양 B: 글자 맞춤	Look B: letters line up
+A 기본	A Standard
+B 글자 맞춤	B Letters line up
+이름을 왼쪽에 맞추고 맞은 글자를 칠합니다.	Names start at the left and the matching letters are marked.
+맞은 글자가 모든 줄에서 친 글 바로 아래 한 줄로 섭니다.	In every row the matching letters stand right below what you type.
+모양 — 막대와 찾기 창에 함께 쓰입니다 (B 는 막대에 가장 잘 맞습니다)	Look, for the bar and the search window (B is made for the bar)
+사진|가족사진|여행 사진 3|새 사진첩|사진 모음	photo|Family photos|Trip photo 3|My photo book|Photo box
+모양 · 설정 (F10)	Look and settings (F10)
+큰 창에서 찾기	Search in the big window
+열 때 찾던 말 남겨 두기	Keep the last search when it opens
+Enter 로 답 복사	Enter copies the result
+Enter 열기 · Ctrl+Enter 폴더 · ↑ ↓ 다른 것 · Tab · Esc 돌아가기	Enter opens · Ctrl+Enter folder · ↑ ↓ next · Tab or Esc goes back
+Enter 열기 · Ctrl+Enter 폴더 · Tab 자세히 · Ctrl+Tab 큰 창에서 · Esc 닫기	Enter opens · Ctrl+Enter folder · Tab details · Ctrl+Tab big window · Esc closes
+확인 중…	Checking…
+휴대폰을 찾는 중…	Looking for phones…

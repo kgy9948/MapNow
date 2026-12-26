@@ -4,7 +4,7 @@ import sys,os,time,shutil,json,ctypes as C
 HERE=os.path.dirname(os.path.abspath(__file__)); ROOT=os.path.dirname(os.path.dirname(HERE)); sys.path.insert(0,HERE); from desk import *
 u.PostMessageW.argtypes=[W.HWND,W.UINT,W.WPARAM,W.LPARAM]; u.SendMessageW.argtypes=[W.HWND,W.UINT,W.WPARAM,C.c_void_p]; k.SetEnvironmentVariableW.argtypes=[W.LPCWSTR,W.LPCWSTR]
 sys.stdout.reconfigure(encoding='utf-8'); import atexit; ALL=[]; atexit.register(lambda:[a.kill() for a in ALL if a.code() is None])   # only processes started here
-SRC=os.path.join(ROOT,'bin','dev'); RUN=os.path.join(ROOT,'bin','gui'); OUT=os.path.join(ROOT,'bin','shots'); os.makedirs(OUT,exist_ok=True)
+SRC=os.path.join(ROOT,'bin','dev'); RUN=os.path.join(ROOT,'bin',os.environ.get('SWIFT_GUI','gui')); OUT=os.path.join(ROOT,'bin','shots'); os.makedirs(OUT,exist_ok=True)
 def setup(settings,keep=False):
     if not keep:
         shutil.rmtree(RUN,ignore_errors=True); os.makedirs(RUN)

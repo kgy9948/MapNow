@@ -52,7 +52,7 @@ namespace MapNow
 
         void Begin()
         {
-            _hot = new Hotkey(Handle, 0x51F1); Ops.Queue = s => MainForm.StartQuiet(s); Kit.ShowRequested += () => Post(() => Open(null)); Kit.RebuildRequested += () => Post(Rebuild); { var sc = App.Test.Length > 0 ? Environment.GetEnvironmentVariable("SWIFT_SCALE") : null; if (sc != null) T.UiScale = float.Parse(sc, System.Globalization.CultureInfo.InvariantCulture); } T.DpiScale = T.FormScale(this);   /* 첫 창도 화면 배율대로 (제목 표시줄 높이가 창보다 먼저 정해짐) */ Shell.Listen(r => Post(() => Ask(r))); { var ft = new Timer { Interval = 900 }; ft.Tick += (s, e) => { ft.Dispose(); FindCli.Listen(); }; ft.Start(); } Updater.StateChanged += () => Post(TrayText); Ops.Touched += l => { var h = Hub.I; if (h != null) h.Touched(l.ToList()); };
+            Looks.Changed += () => Post(NewLook); _hot = new Hotkey(Handle, 0x51F1); Ops.Queue = s => MainForm.StartQuiet(s); Kit.ShowRequested += () => Post(() => Open(null)); Kit.RebuildRequested += () => Post(Rebuild); { var sc = App.Test.Length > 0 ? Environment.GetEnvironmentVariable("SWIFT_SCALE") : null; if (sc != null) T.UiScale = float.Parse(sc, System.Globalization.CultureInfo.InvariantCulture); } T.DpiScale = T.FormScale(this);   /* 첫 창도 화면 배율대로 (제목 표시줄 높이가 창보다 먼저 정해짐) */ Shell.Listen(r => Post(() => Ask(r))); { var ft = new Timer { Interval = 900 }; ft.Tick += (s, e) => { ft.Dispose(); FindCli.Listen(); }; ft.Start(); } Updater.StateChanged += () => Post(TrayText); Ops.Touched += l => { var h = Hub.I; if (h != null) h.Touched(l.ToList()); };
             Application.ApplicationExit += (s, e) => Shut(); if (App.Test.Length == 0) System.Threading.Tasks.Task.Run(() => { try { AutoStart.Repair(); } catch (Exception ex) { Kit.Log("자동 실행 고치기: " + ex.Message); } }); ApplyHotkey(false); if (_back) { Tray(true); if (Hotkey.Key.Length > 0) Hub.Start(); if (_first != null) Ask(_first); return; }
             if (_first != null) { var r = _first; _first = null; Ask(r); return; } var m = Modes.AtStart(); if (m == null && SetupWizard.Done) { m = ModePicker.Ask(null); if (m == null) { if (!Stay) { BeginInvoke(new Action(Close)); return; } return; } } Open(m ?? Modes.Command);
         }
@@ -95,17 +95,19 @@ namespace MapNow
             if (h == IntPtr.Zero) return false; if (SHQueryUserNotificationState(out int st) == 0 && st == 3) return true; if (!GetWindowRect(h, out var r)) return false; var s = Screen.FromHandle(h).Bounds; if (r.L > s.Left || r.T > s.Top || r.R < s.Right || r.B < s.Bottom) return false; if ((GetWindowLongW(h, -16) & 0x00C00000) == 0x00C00000) return false; var b = new StringBuilder(64); GetClassNameW(h, b, 64); var c = b.ToString(); if (c == "Progman" || c == "WorkerW" || c == "Shell_TrayWnd") return false;
             GetWindowThreadProcessId(h, out uint pid); if (pid == Process.GetCurrentProcess().Id) return false; try { using (var p = Process.GetProcessById((int)pid)) return Array.IndexOf(NotGames, p.ProcessName.ToLowerInvariant()) < 0; } catch { return true; }
         }
-        protected override void WndProc(ref Message m) { if (m.Msg == 0x312 && (int)m.WParam == 0x51F1) { HotPressed(Hotkey.Form_); return; } if (m.Msg == 0x219) Hub.I?.Wake(); base.WndProc(ref m); }
+        protected override void WndProc(ref Message m) { if (m.Msg == 0x312 && (int)m.WParam == 0x51F1) { HotPressed(Hotkey.Form_); return; } if (m.Msg == DevProbe.Msg && App.Test.Length > 0) { var pf = Environment.GetEnvironmentVariable("SWIFT_TEST_PROBE"); if (pf != null) DevProbe.Write(pf); return; } if (m.Msg == DevProbe.Msg + 1 && App.Test.Length > 0) { int w = (int)m.WParam; if (w < 2) Kit.Set("theme", w == 0 ? "dark" : "light"); else Kit.Set("lang", w == 2 ? "ko" : "en"); Kit.RequestRebuild(); return; } if (m.Msg == 0x219) Hub.I?.Wake(); base.WndProc(ref m); }
         /// <summary>단축키: 이미 앞에 있으면 숨기고, 아니면 마우스가 있는 화면에 바로</summary>
         public void HotPressed(string form)
         {
-            var fg = GetForegroundWindow(); Hub.Start(); if (form == "bar") { if (_bar != null && _bar.Visible) { _bar.Dismiss(true); return; } _prev = fg; if (_bar == null || _bar.IsDisposed) _bar = new QuickBar(this); _bar.Popup(); return; }
+            var fg = GetForegroundWindow(); Hub.Start(); if (form == "bar") { if (_bar != null && _bar.Visible) { _bar.Dismiss(true); return; } _prev = fg; if (_bar == null || _bar.IsDisposed || _bar.B != Looks.B) { _bar?.Dispose(); _bar = new QuickBar(this); } _bar.Popup(); return; }
             if (Main != null && Main.Visible && Modes.Now == Modes.Search && Main.Page == "search" && (_win == null || !_win.Visible)) { if (fg == Main.Handle) { Main.WindowState = FormWindowState.Minimized; return; } _prev = fg; Open(Modes.Search); Main.Search?.FocusBox(); return; }
             if (_win != null && _win.Visible && fg == _win.Handle) { _win.Dismiss(); return; } _prev = fg; Window_(null); _win.Popup();
         }
         void Window_(SearchWindow old) { if (_win == null || _win.IsDisposed) { _win = new SearchWindow(this); if (old != null) { _win.Take(old); _win.Show(); } } }
         /// <summary>숨길 때: 전에 쓰던 창으로 돌려줌</summary>
         public void GiveBack() { if (_prev != IntPtr.Zero && IsWindow(_prev)) SetForegroundWindow(_prev); _prev = IntPtr.Zero; Hub.I?.Seen(Main?.Visible == true && Main.Page == "search" || _win?.Visible == true); Trim(); }
+        /// <summary>모양을 바꿈: 보이는 막대는 친 글 그대로 새 모양으로, 찾기 창은 다시 만듦</summary>
+        void NewLook() { if (_bar != null) { var o = _bar; bool v = o.Visible; string q = o.Said; _bar = null; if (v) { _bar = new QuickBar(this); _bar.Popup(); _bar.Said = q; _bar.ToEnd(); } o.Dispose(); } if (_win != null) { var o = _win; bool w = o.Visible; _win = null; if (w) Window_(o); o.Real = true; o.Close(); o.Dispose(); } if (Main != null && !Main.IsDisposed && Main.Page == "search") Main.RefreshPage(); }
         public void OpenSearchWindow() { Hub.Start(); Window_(null); _win.Popup(); }
 
         /// <summary>숨은 뒤 잠시 지나면 화면용 메모리를 돌려줌 (색인은 그대로)</summary>

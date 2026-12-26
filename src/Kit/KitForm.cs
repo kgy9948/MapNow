@@ -116,23 +116,37 @@ namespace NowKit
         public void ShowPage(string key)
         {
             if (key == null || (!_pages.ContainsKey(key) && !_cards.ContainsKey(key))) return;
+            if (_paging) { _next = key; return; }   // 페이지를 만드는 동안 또 불림 (대화 상자 · COM 이 신호를 돌림): 다 만든 뒤에. 두 페이지가 나란히 들어가지 않게
             var scroll = key == Page && _cur is Panel sp && sp.AutoScroll ? sp.AutoScrollPosition : Point.Empty;   // 같은 페이지를 다시 그리면 보던 자리 유지
-            OnLeavePage(Page);
-            Page = _lastPage = key;
+            _paging = true; _next = null;
             // 그리기를 멈춘 채 페이지를 바꾸고 한 번에 그림 (바꾸는 동안 검은 칸 · 회색 칸이 보이지 않게)
-            NoFlicker.Freeze(Content, () =>
+            try
             {
-                Nav.SelectedKey = key;
-                Content.SuspendLayout();
-                if (_cur != null) { Content.Controls.Remove(_cur); _cur.Dispose(); }
-                if (_cards.TryGetValue(key, out var b)) _cur = CardHost(b);
-                else { _cur = _pages[key](); _cur.Dock = DockStyle.Fill; }
-                Content.Controls.Add(_cur);
-                Content.ResumeLayout(true);
-                if (_cur.Tag is Action relayout) relayout();
-                if (scroll.Y != 0 && _cur is Panel np && np.AutoScroll) np.AutoScrollPosition = new Point(-scroll.X, -scroll.Y);
-            }, this);
+                NoFlicker.Freeze(Content, () =>
+                {
+                    // 메뉴를 켜고 끄는 것도 가림막을 친 뒤에: 먼저 하면 옆으로 밀린 앞 화면이 가림막에 찍혀 왼쪽 막대가 두 개로 보임
+                    OnLeavePage(Page);
+                    Page = _lastPage = key;
+                    Nav.SelectedKey = key;
+                    Content.SuspendLayout();
+                    try
+                    {
+                        _cur = null; while (Content.Controls.Count > 0) { var old = Content.Controls[0]; Content.Controls.RemoveAt(0); old.Dispose(); }   // 페이지는 언제나 하나
+                        if (_cards.TryGetValue(key, out var b)) _cur = CardHost(b);
+                        else { _cur = _pages[key](); _cur.Dock = DockStyle.Fill; }
+                        Content.Controls.Add(_cur);
+                    }
+                    finally { Content.ResumeLayout(true); }
+                    if (_cur.Tag is Action relayout) relayout();
+                    if (scroll.Y != 0 && _cur is Panel np && np.AutoScroll) np.AutoScrollPosition = new Point(-scroll.X, -scroll.Y);
+                }, this);
+            }
+            finally { _paging = false; }
+            if (_next != null) { var n = _next; _next = null; if (n != Page) ShowPage(n); }
         }
+        bool _paging; string _next;
+        /// <summary>지금 들어 있는 페이지 수 (언제나 1)</summary>
+        internal int PageCount => Content.Controls.Count;
         protected virtual void OnLeavePage(string key) { }
         System.Windows.Forms.Timer _soon;
         /// <summary>사건이 몰려 올 때(접속 기록 등): 잇달아 불러도 0.5초에 한 번만 다시 그림 (그사이 다른 페이지로 갔으면 안 함)</summary>

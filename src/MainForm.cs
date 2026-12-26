@@ -445,17 +445,7 @@ namespace MapNow
                 var m = new ContextMenuStrip { Renderer = new TMenuRenderer() };
                 m.Items.Add(I18n.T("파일 고르기 (사진 · 동영상 …)"), null, (o, a) => { try { var l = Device.PickFiles(this, "휴대폰 · 기기의 파일"); if (l != null && l.Count > 0) AddSources(l.ToArray()); } catch (Exception ex) { Dialogs.Error(this, ex.Message); } });
                 m.Items.Add(I18n.T("폴더 고르기 (DCIM …)"), null, (o, a) => { try { var p = Device.PickFolder(this, "휴대폰 · 기기의 폴더", true); if (p != null) AddSources(new[] { p }); } catch (Exception ex) { Dialogs.Error(this, ex.Message); } });
-                try
-                {
-                    foreach (var dev in Adb.Pref && Adb.Exe != null ? Adb.Devices() : new List<Adb.Dev>())
-                        foreach (var (sname, spath) in Adb.Storages(dev.Serial))
-                        {
-                            string ser = dev.Serial, sp = spath, model = dev.Model;
-                            m.Items.Add(new ToolStripSeparator());
-                            m.Items.Add("⚡ " + model + " · " + sname + " (ADB)…", null, (o, a) => { var l = AdbBrowser.Pick(this, ser, model, sp, true); if (l != null) AddSources(l.ToArray()); });
-                        }
-                }
-                catch (Exception ex) { Kit.Log("ADB 목록 실패: " + ex.Message); }
+                Late.Run(this, () => Late.Phones(), ph => { if (m.IsDisposed || !m.Visible) return; foreach (var d in ph) { var x = d; m.Items.Add(new ToolStripSeparator()); m.Items.Add("⚡ " + x.model + " · " + x.store + " (ADB)…", null, (o, a) => { var l = AdbBrowser.Pick(this, x.serial, x.model, x.path, true); if (l != null) AddSources(l.ToArray()); }); } });
                 I18n.HookStrip(m);
                 m.Show(bP, new Point(0, bP.Height));
             };
@@ -467,8 +457,8 @@ namespace MapNow
             Pairs_(f); f.Controls.Add(c1);
 
             var c2 = new TCard("어디로");
-            var box = new TInput(520); box.Box.Text = _newDest ?? Prefs.Recent.FirstOrDefault(Directory.Exists) ?? "";
-            box.Box.TextChanged += (s, e) => _newDest = box.Box.Text;
+            var box = new TInput(520); box.Box.Text = _newDest ?? ""; bool own = false;
+            box.Box.TextChanged += (s, e) => { if (!own) _newDest = box.Box.Text; };
             var br = new TButton("찾아보기…", BtnKind.Normal, "");
             br.Click += (s, e) => { var p = FolderPicker.Pick(this, "대상 폴더 고르기", box.Box.Text); if (p != null) box.Box.Text = p; };
             Row(c2, "대상 폴더", L.Row(box, br));
@@ -476,11 +466,16 @@ namespace MapNow
             var ej = new TCheck("다 끝나면 USB · SD 카드 안전하게 꺼내기 (대상이 이동식일 때)") { Checked = Prefs.Eject };
             ej.CheckedChanged += (s, e) => Prefs.Eject = ej.Checked;
             Full(c2, ej);
-            var rec = Prefs.Recent.Where(x => Device.Is(x) || Directory.Exists(x)).Take(6).ToList();
-            if (rec.Count > 0)
+            var recent = Prefs.Recent.ToList();
+            if (recent.Count > 0)
             {
-                var rr = new FlowLayoutPanel { AutoSize = true, MaximumSize = new Size(T.Dpi(640), 0), BackColor = TCard.CardFill };
+                // 끊긴 네트워크 폴더는 있는지 보는 데 수십 초가 걸리기도 함 → 뒤에서
+                var rr = new FlowLayoutPanel { AutoSize = true, MaximumSize = new Size(T.Dpi(640), 0), MinimumSize = new Size(T.Dpi(40), T.Fh(34)), BackColor = TCard.CardFill };
+                Late.Run(rr, () => { var ok = new List<string>(); foreach (var x in recent) if (Device.Is(x) || Directory.Exists(x)) { ok.Add(x); if (ok.Count == 6) break; } return ok; }, rec =>
+                {
+                if (_newDest == null && box.Box.TextLength == 0 && rec.FirstOrDefault(x => !Device.Is(x)) is string first) { own = true; box.Box.Text = first; own = false; }
                 foreach (var d in rec) { string dd = d; var b = new TButton(Dlg.ShortName(d), BtnKind.Ghost, "") { Margin = new Padding(0, 0, T.Dpi(4), T.Dpi(4)) }; b.Click += (s, e) => box.Box.Text = dd; rr.Controls.Add(b); }
+                });
                 Row(c2, "최근", rr);
             }
             f.Controls.Add(c2);
@@ -578,10 +573,9 @@ namespace MapNow
             var sc = new TCombo(200, stOpts.Select(n => (object)I18n.F("{0}줄", n)).ToArray()) { SelectedIndex = Math.Max(0, Array.IndexOf(stOpts, Adb.Streams)) };
             sc.SelectedIndexChanged += (s, e) => Adb.Streams = stOpts[sc.SelectedIndex];
             Full(ac2, au); Row(ac2, "동시에 보내는 줄", sc);
-            string adbInfo;
-            try { var ds = Adb.Exe != null ? Adb.Devices() : null; adbInfo = Adb.Exe == null ? I18n.T("adb 를 찾지 못했습니다 — Android SDK Platform-Tools 를 설치하면 씁니다 (없으면 MTP 로).") : I18n.F("adb: {0}", Adb.Exe) + "\n" + (ds.Count == 0 ? I18n.T("연결된 기기 없음 (USB 디버깅을 켜고 '이 컴퓨터 허용')") : string.Join("   ", ds.Select(d => "📱 " + d.ToString()))); }
-            catch { adbInfo = ""; }
-            Full(ac2, Sub(adbInfo + "\n" + I18n.T("안드로이드는 SD 카드에 파일을 하나 만들 때마다 미디어 처리를 기다려 한 줄로는 매우 느립니다. 여러 줄로 동시에 보내 그 기다림을 겹칩니다 (SD 카드에 작은 파일 5,000개: adb push 약 33분 → SwiftHaul 8줄 2분).")));
+            var adbNow = Sub(Adb.Exe == null ? I18n.T("adb 를 찾지 못했습니다 — Android SDK Platform-Tools 를 설치하면 씁니다 (없으면 MTP 로).") : I18n.F("adb: {0}", App.Test.Length > 0 ? "adb.exe" : Adb.Exe) + "\n" + I18n.T("휴대폰을 찾는 중…")); Full(ac2, adbNow);
+            if (Adb.Exe != null || App.Test.Length > 0) Late.Run(adbNow, () => Adb.Devices(), ds => adbNow.Text = I18n.F("adb: {0}", App.Test.Length > 0 ? "adb.exe" : Adb.Exe) + "\n" + (ds.Count == 0 ? I18n.T("연결된 기기 없음 (USB 디버깅을 켜고 '이 컴퓨터 허용')") : string.Join("   ", ds.Select(d => "📱 " + d.ToString()))));
+            Full(ac2, Sub(I18n.T("안드로이드는 SD 카드에 파일을 하나 만들 때마다 미디어 처리를 기다려 한 줄로는 매우 느립니다. 여러 줄로 동시에 보내 그 기다림을 겹칩니다 (SD 카드에 작은 파일 5,000개: adb push 약 33분 → SwiftHaul 8줄 2분).")));
             f.Controls.Add(ac2);
 
             var fc = new TCard("파일 화면", "두 창 파일 관리자 — 자세한 것은 파일 화면에서 Ctrl+Shift+P (명령 찾기)");
@@ -620,9 +614,8 @@ namespace MapNow
             var q = new TCheck("같은 디스크를 쓰는 작업은 차례로 (다른 디스크끼리는 동시에)") { Checked = Jobs.QueueSameDisk };
             q.CheckedChanged += (s, e) => Jobs.QueueSameDisk = q.Checked;
             Row(pc, "작은 파일 동시 처리", th); Row(pc, "큰 파일 버퍼", bf); Row(pc, "무버퍼 입출력", nb); Full(pc, q);
-            string disks;
-            try { disks = string.Join("   ", DriveInfo.GetDrives().Where(d => d.IsReady).Select(d => d.Name.TrimEnd('\\') + " " + KindName(Native.Volume(d.RootDirectory.FullName).Kind))); } catch { disks = ""; }
-            Full(pc, Sub(I18n.T("이 PC 의 디스크") + ": " + disks + "\n" + I18n.T("SSD 끼리는 작은 파일을 여러 개 동시에, HDD 는 하나씩 큰 덩어리로, 같은 HDD 안에서는 읽기 · 쓰기를 64 MB 씩 번갈아 합니다. 큰 파일(8 MB 이상)은 무버퍼로 읽는 스레드와 쓰는 스레드가 동시에 일합니다.")));
+            var disks = Sub(I18n.T("이 PC 의 디스크") + ": …"); Full(pc, disks); Late.Run(disks, () => string.Join("   ", DriveInfo.GetDrives().Where(d => d.IsReady).Select(d => d.Name.TrimEnd('\\') + " " + KindName(Native.Volume(d.RootDirectory.FullName).Kind))), x => disks.Text = I18n.T("이 PC 의 디스크") + ": " + x);
+            Full(pc, Sub(I18n.T("SSD 끼리는 작은 파일을 여러 개 동시에, HDD 는 하나씩 큰 덩어리로, 같은 HDD 안에서는 읽기 · 쓰기를 64 MB 씩 번갈아 합니다. 큰 파일(8 MB 이상)은 무버퍼로 읽는 스레드와 쓰는 스레드가 동시에 일합니다.")));
             f.Controls.Add(pc);
 
             var nc = new TCard("다 끝나면");
